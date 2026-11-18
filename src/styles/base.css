@@ -1,0 +1,335 @@
+/*
+ * Base styles. Owned by the concept-system session.
+ * Reset, the night sky, text defaults, focus, and a few text helpers
+ * (.t-display, .t-h1 … .t-note). Components carry their own styles.
+ */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  color-scheme: dark;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  scroll-behavior: smooth;
+  scroll-padding-top: 5rem;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background-color: var(--night);
+  /* A sparse, still star field: two tiles of different size so the repeat does not show.
+     It scrolls with the page (no fixed attachment: cheap on slow machines). */
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='760' height='760'%3E%3Ccircle cx='328.5' cy='339.7' r='0.5' fill='%23d5e0ff' fill-opacity='0.75'/%3E%3Ccircle cx='700.3' cy='604.1' r='0.5' fill='%23d5e0ff' fill-opacity='0.4'/%3E%3Ccircle cx='738' cy='194.2' r='0.75' fill='%23d5e0ff' fill-opacity='0.75'/%3E%3Ccircle cx='350.9' cy='37.5' r='0.6' fill='%23d5e0ff' fill-opacity='0.28'/%3E%3Ccircle cx='555.6' cy='309.6' r='1' fill='%23d5e0ff' fill-opacity='0.75'/%3E%3Ccircle cx='405.1' cy='588.1' r='0.6' fill='%23d5e0ff' fill-opacity='0.55'/%3E%3Ccircle cx='134.4' cy='713.6' r='0.6' fill='%23d5e0ff' fill-opacity='0.55'/%3E%3Ccircle cx='102.8' cy='415.3' r='1' fill='%23d5e0ff' fill-opacity='0.28'/%3E%3Ccircle cx='9.3' cy='57.7' r='0.5' fill='%23d5e0ff' fill-opacity='0.75'/%3E%3Ccircle cx='594.9' cy='98' r='0.6' fill='%23d5e0ff' fill-opacity='0.28'/%3E%3Ccircle cx='566.8' cy='465.7' r='0.75' fill='%23d5e0ff' fill-opacity='0.75'/%3E%3Ccircle cx='122.7' cy='223.3' r='0.6' fill='%23d5e0ff' fill-opacity='0.75'/%3E%3Ccircle cx='251.5' cy='149.5' r='0.6' fill='%23d5e0ff' fill-opacity='0.4'/%3E%3Ccircle cx='93.7' cy='567.5' r='0.75' fill='%23d5e0ff' fill-opacity='0.55'/%3E%3Ccircle cx='698.8' cy='406.4' r='0.6' fill='%23d5e0ff' fill-opacity='0.55'/%3E%3Ccircle cx='544.5' cy='646.3' r='0.75' fill='%23d5e0ff' fill-opacity='0.75'/%3E%3Ccircle cx='134.8' cy='63.6' r='0.6' fill='%23d5e0ff' fill-opacity='0.4'/%3E%3Ccircle cx='479.4' cy='166.5' r='1' fill='%23d5e0ff' fill-opacity='0.55'/%3E%3Ccircle cx='445.6' cy='417.4' r='0.6' fill='%23d5e0ff' fill-opacity='0.28'/%3E%3Ccircle cx='261' cy='454' r='0.5' fill='%23d5e0ff' fill-opacity='0.55'/%3E%3C/svg%3E"),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='530' height='530'%3E%3Ccircle cx='365.6' cy='409.6' r='1' fill='%23d5e0ff' fill-opacity='0.75'/%3E%3Ccircle cx='132.1' cy='92.9' r='0.5' fill='%23d5e0ff' fill-opacity='0.55'/%3E%3Ccircle cx='441.8' cy='147.8' r='0.5' fill='%23d5e0ff' fill-opacity='0.4'/%3E%3Ccircle cx='173' cy='372.5' r='0.75' fill='%23d5e0ff' fill-opacity='0.75'/%3E%3Ccircle cx='340.9' cy='240' r='0.5' fill='%23d5e0ff' fill-opacity='0.28'/%3E%3Ccircle cx='22.3' cy='411.9' r='0.75' fill='%23d5e0ff' fill-opacity='0.75'/%3E%3Ccircle cx='262.9' cy='33.3' r='0.75' fill='%23d5e0ff' fill-opacity='0.75'/%3E%3Ccircle cx='57.1' cy='258' r='1' fill='%23d5e0ff' fill-opacity='0.55'/%3E%3C/svg%3E");
+  background-size:
+    760px 760px,
+    530px 530px;
+  background-position:
+    0 0,
+    170px 90px;
+  color: var(--star);
+  font-family: var(--font-sans);
+  font-size: var(--fs-body);
+  font-weight: var(--fw-regular);
+  line-height: var(--lh-body);
+  /* Veils, tilting photos and flowing strips may reach past the edge: never a sideways scrollbar. */
+  overflow-x: clip;
+  /* Hangul breaks between words, never inside one. */
+  word-break: keep-all;
+  overflow-wrap: break-word;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+h1,
+h2,
+h3,
+h4 {
+  margin: 0;
+  font-weight: var(--fw-bold);
+  line-height: var(--lh-heading);
+  letter-spacing: var(--ls-heading);
+  text-wrap: balance;
+}
+
+p {
+  margin: 0;
+  text-wrap: pretty;
+}
+
+ul,
+ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+figure {
+  margin: 0;
+}
+
+img,
+svg,
+video,
+picture {
+  display: block;
+  max-width: 100%;
+}
+
+img,
+video {
+  height: auto;
+}
+
+a {
+  color: inherit;
+  text-decoration-thickness: var(--line-hair);
+  text-underline-offset: 0.22em;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+}
+
+::selection {
+  background: var(--star);
+  color: var(--night);
+}
+
+:focus-visible {
+  outline: 2px solid var(--river);
+  outline-offset: 3px;
+}
+
+.skip-link {
+  position: absolute;
+  left: var(--gutter);
+  top: 0;
+  z-index: var(--z-skip);
+  transform: translateY(-120%);
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--r-pill);
+  background: var(--star);
+  color: var(--night);
+  font-weight: var(--fw-medium);
+  text-decoration: none;
+}
+
+.skip-link:focus {
+  transform: translateY(0.5rem);
+}
+
+/* ── text helpers ─────────────────────────────────────────────────────── */
+
+/* The name in the hero. One per page at most. */
+.t-display {
+  font-size: var(--fs-display);
+  font-weight: var(--fw-black);
+  line-height: var(--lh-display);
+  letter-spacing: var(--ls-display);
+}
+
+.t-h1 {
+  font-size: var(--fs-h1);
+  font-weight: var(--fw-black);
+  line-height: 1.02;
+  letter-spacing: -0.02em;
+}
+
+.t-h2 {
+  font-size: var(--fs-h2);
+  font-weight: var(--fw-bold);
+  line-height: 1.08;
+  letter-spacing: -0.03em;
+}
+
+.t-h3 {
+  font-size: var(--fs-h3);
+  font-weight: var(--fw-bold);
+  line-height: 1.25;
+  letter-spacing: var(--ls-heading);
+}
+
+/* The single line under a title. */
+.t-lead {
+  font-size: var(--fs-lead);
+  line-height: 1.5;
+  color: var(--star-80);
+}
+
+.t-small {
+  font-size: var(--fs-small);
+  line-height: 1.5;
+  color: var(--star-60);
+}
+
+/* Drawing annotation: numbers, years, EL marks. Not for sentences. */
+.t-note {
+  font-family: var(--font-mono);
+  font-size: var(--fs-note);
+  line-height: var(--lh-note);
+  letter-spacing: var(--ls-note);
+  font-variant-numeric: tabular-nums;
+  color: var(--star-60);
+}
+
+/* Numbers inside running text: mono figures without changing size. */
+.t-num {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0;
+}
+
+/* Page column: gutters + max width. */
+.wrap {
+  width: min(100% - 2 * var(--gutter), var(--page-max));
+  margin-inline: auto;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* ── UI over the 3D world ─────────────────────────────────────────────────
+ * The world is a fixed canvas behind the page. Anything that must be read sits on a veil:
+ * a gradient of the night colour (never a blur). Put data-veil on a <section> or a block.
+ *
+ *   data-veil="rise"   the world fades into a reading floor as the section comes up   (chapters)
+ *   data-veil="floor"  an even dark floor with soft top and bottom edges              (photo grids, lists)
+ *   data-veil="glow"   a soft dark pool right behind one block of text                (hero name, a line set on the open world)
+ *
+ * With no veil the world shows through untouched: use that for the spaces between chapters.
+ */
+[data-veil] {
+  position: relative;
+  isolation: isolate;
+}
+
+[data-veil]::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+
+[data-veil='rise']::before {
+  background: linear-gradient(
+    to bottom,
+    transparent,
+    var(--night-80) 16rem,
+    var(--night-92) 30rem,
+    var(--night-92) calc(100% - 9rem),
+    transparent
+  );
+}
+
+[data-veil='floor']::before {
+  background: linear-gradient(
+    to bottom,
+    transparent,
+    var(--night-92) 9rem,
+    var(--night-92) calc(100% - 9rem),
+    transparent
+  );
+}
+
+[data-veil='glow']::before {
+  inset: -2.5rem calc(var(--gutter) * -1);
+  background: radial-gradient(closest-side, var(--night-80), var(--night-60) 55%, transparent);
+}
+
+/* Text set straight on the world, with no veil under it (large titles only). */
+.on-world {
+  text-shadow: var(--text-halo);
+}
+
+/* ── entrance states ──────────────────────────────────────────────────────
+ * Hidden only when scripts run (.js), motion is allowed, and the UI script has not failed
+ * (.ui-static is set by src/scripts/ui/index.ts if it throws). Effects: see the README.
+ */
+@media (prefers-reduced-motion: no-preference) {
+  .js:not(.ui-static) [data-reveal='lines']:not([data-revealed]),
+  .js:not(.ui-static) [data-reveal='level']:not([data-revealed]) {
+    visibility: hidden;
+  }
+
+  .js:not(.ui-static) [data-reveal='rise']:not([data-revealed]),
+  .js:not(.ui-static) [data-reveal='stagger']:not([data-revealed]) > * {
+    opacity: 0;
+  }
+
+  /* sand reveal: the picture starts under a plate of sand; the script sweeps it off */
+  .js:not(.ui-static) [data-reveal='sand']:not([data-revealed]) {
+    --sweep: 0;
+    --grain: 1;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .js:not(.ui-static) [data-reveal='sand']:not([data-revealed])::before,
+  .js:not(.ui-static) [data-reveal='sand']:not([data-revealed])::after {
+    content: '';
+    position: absolute;
+    inset: 0 -22%;
+    z-index: 2;
+    pointer-events: none;
+  }
+
+  /* the plate */
+  .js:not(.ui-static) [data-reveal='sand']:not([data-revealed])::after {
+    background:
+      var(--hatch-sand) 0 0 / 64px,
+      var(--night-deep);
+    transform: translateX(calc(var(--sweep) * 1%)) skewX(-16deg);
+  }
+
+  /* loose grains trailing behind the plate */
+  .js:not(.ui-static) [data-reveal='sand']:not([data-revealed])::before {
+    z-index: 3;
+    background: var(--hatch-sand) 17px 9px / 128px;
+    opacity: var(--grain);
+    transform: translateX(calc(var(--sweep) * 0.62%));
+  }
+}
+
+/* line masks made by the script for data-reveal="lines" */
+.rv-line {
+  display: block;
+  overflow: hidden;
+  /* room for descenders and tight display leading inside the mask */
+  padding-block: 0.08em;
+  margin-block: -0.08em;
+}
+
+.rv-line > span {
+  display: block;
+  will-change: transform;
+}

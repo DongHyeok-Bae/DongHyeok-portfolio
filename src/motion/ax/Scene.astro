@@ -1,0 +1,216 @@
+---
+// AX 자율안전점검: 명단 → 알림톡 → 촬영(가이드 선) → AI 판독(6개 항목) → 점수·등급 → 통계·지도.
+// Six floating slabs, one per step. Artwork is drawn around each slab's top centre (see shared-services/iso.ts).
+import Stair, { type Step } from '../shared-services/Stair.astro';
+import { P, poly, card, floor, faceX } from '../shared-services/iso';
+
+interface Props {
+  layout: 'wide' | 'tall';
+  uid: string;
+}
+
+const { layout, uid } = Astro.props;
+
+const steps: Step[] = [
+  { label: '명단', top: 62 },
+  { label: '알림톡', top: 64 },
+  { label: '촬영', top: 92 },
+  { label: 'AI 판독', top: 54 },
+  { label: '점수·등급', top: 66 },
+  { label: '통계·지도', w: 96, d: 72, top: 46 },
+];
+
+// 01 the list the administrator uploads
+const list = card(-4, 22, 44, 58);
+const rows = [20, 28, 36, 44, 52].map((v, i) => ({ v, len: [20, 15, 22, 13, 18][i] }));
+
+// 02 the message that reaches the owner (floats, so it throws a shadow further off)
+const msg = card(-2, 23, 46, 34, 24);
+const msgTail = poly([-2, 24, 17], [-2, 24, 8], [-2, 15, 19]);
+const msgShadow = poly([4, 0, 25], [4, 0, -21], [18, 0, -21], [18, 0, 25]);
+
+// 03 the phone: guide outline on the viewfinder, the real thing sliding into it
+const phone = card(0, 22, 44, 86, 0, 5);
+const guide = 'M14 44a8 8 0 0 1 16 0v28h-16zM20 36v-5h4v5M17 31h12l5-3M20 32q-9 2-9 14v18';
+const dots = [0, 1, 2, 3, 4, 5].map((i) => 10 + 4.8 * i);
+
+// 04 six items, read one by one
+const glyphs = [
+  'M5.5 8a2.5 2.5 0 0 1 5 0v6.5h-5zM8 5.5v-2M5.5 3.5h5M10.5 4.5q2.5 .5 2.5 4', // 소화기
+  'M2 10h3.5M10.5 10H14M8 7.5v-3M5 4.5h6M5.5 10a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0-5 0', // 가스밸브
+  'M5 14.5V8a3 3 0 0 1 6 0v6.5zM6.5 5V3h3v2M4 14.5h8', // 가스용기
+  'M4.5 3h7A1.5 1.5 0 0 1 13 4.5v7a1.5 1.5 0 0 1-1.5 1.5h-7A1.5 1.5 0 0 1 3 11.5v-7A1.5 1.5 0 0 1 4.5 3zM6.4 8h.01M9.6 8h.01', // 벽체 콘센트
+  'M2.5 3h11M8 3v2.5M3.5 10a4.5 4.5 0 0 1 9 0zM5.5 12.5V14M8 12.5V14M10.5 12.5V14', // 자동확산소화기
+  'M6.5 3h3v3.5h-3zM2.5 11.5l3-5h5l3 5zM2.5 13.5h11', // 배기후드
+];
+const TW = 18;
+const tiles = glyphs.map((g, i) => {
+  const col = i % 3;
+  const row = Math.floor(i / 3);
+  return { g, col, c: card(0, 31 - col * (TW + 4), TW, TW, 30 - row * (TW + 4), 2) };
+});
+const tileShadow = poly([1, 0, 33], [1, 0, -31], [15, 0, -29], [15, 0, 35]);
+const beamPlane = faceX([1.5, 51, 33]);
+
+// 05 the report: score gauge and the four grades
+const report = card(-3, 23, 46, 62);
+const RING = 2 * Math.PI * 14;
+const score = 0.76;
+
+// 06 what the administrator sees: a risk map and a chart
+const mapSheet = poly([-24, 0.2, -30], [42, 0.2, -30], [42, 0.2, 30], [-24, 0.2, 30]);
+const mapPlane = floor([-22, 0.3, -28]);
+const regions = [
+  ['M3 3L24 3L27 16L15 24L3 20Z', 'f-sand-60'],
+  ['M26 3L59 3L59 20L42 26L29 16Z', 'f-sand-30'],
+  ['M3 22L15 26L20 40L10 53L3 53Z', 'f-sand-30'],
+  ['M17 25L28 18L41 28L38 44L22 40Z', 'f-sand'],
+  ['M43 28L59 22L59 53L40 53L40 45Z', 'f-sand-60'],
+  ['M12 53L21 42L38 46L38 53Z', 'f-sand-30'],
+];
+const pins = [
+  [13, 12],
+  [44, 11],
+  [29, 33],
+  [50, 40],
+].map(([u, v]) => P([-22 + u, 0.3, -28 + v]));
+const chart = card(-32, 22, 34, 28, 9, 2);
+const bars = [
+  [5, 10],
+  [12, 16],
+  [19, 12],
+  [26, 19],
+];
+---
+
+<Stair layout={layout} uid={uid} steps={steps}>
+  <g slot="s0">
+    <path class="sh" d={list.shadow}></path>
+    <path class="b-edge" d={list.edge}></path>
+    <path class="b-top" d={list.top}></path>
+    <path class="b-face" d={list.face}></path>
+    <g transform={list.plane}>
+      <path class="ln" d="M6 9.5h15"></path>
+      <g class="a-up">
+        <circle class="f-sand" cx="35" cy="9.5" r="5"></circle>
+        <path class="ln-night" d="M35 12v-5M32.8 9.2L35 7l2.2 2.2"></path>
+      </g>
+      {
+        rows.map((r) => (
+          <g class="a-row">
+            <rect class="f-sand-60" x="6" y={r.v - 2} width="4" height="4" />
+            <path class="ln-soft" d={`M14 ${r.v}h${r.len}`} />
+          </g>
+        ))
+      }
+    </g>
+  </g>
+
+  <g slot="s1">
+    <path class="sh" d={msgShadow}></path>
+    <g class="a-msg">
+      <path class="b-edge" d={msg.edge}></path>
+      <path class="b-top" d={msg.top}></path>
+      <path class="b-face" d={`${msg.face}${msgTail}`}></path>
+      <g transform={msg.plane}>
+        <circle class="f-sand-60" cx="9" cy="10" r="4"></circle>
+        <path class="ln" d="M17 8h19M17 13h12"></path>
+        <rect class="f-sand" x="6" y="20.5" width="34" height="8.5" rx="4.25"></rect>
+        <path class="ln-night" d="M15 24.75h16"></path>
+      </g>
+    </g>
+    <g transform={msg.plane}>
+      <path class="ln-sand a-ping" d="M48-4a7 7 0 0 1 4 4"></path>
+      <path class="ln-sand a-ping" d="M48-10a12 12 0 0 1 10 10"></path>
+    </g>
+  </g>
+
+  <g slot="s2">
+    <path class="sh" d={phone.shadow}></path>
+    <path class="b-edge" d={phone.edge}></path>
+    <path class="b-top" d={phone.top}></path>
+    <path class="b-face" d={phone.face}></path>
+    <g transform={phone.plane}>
+      <rect class="b-screen" x="3" y="3" width="38" height="80" rx="3"></rect>
+      <path class="f-sand-30 a-obj" d={guide}></path>
+      <path class="ln-dash" d={guide}></path>
+      <circle class="ln-riv a-lock" cx="22" cy="40" r="4.5"></circle>
+      {dots.map((u) => <circle class="f-sand a-dot" cx={u} cy="10" r="1.6" />)}
+      <circle class="ln" cx="22" cy="77.5" r="3"></circle>
+      <rect class="f-star a-flash" x="3" y="3" width="38" height="80" rx="3" opacity="0"></rect>
+    </g>
+  </g>
+
+  <g slot="s3">
+    <path class="sh" d={tileShadow}></path>
+    {
+      tiles.map((t) => (
+        <g class="a-tile" data-col={t.col}>
+          <path class="b-edge" d={t.c.edge} />
+          <path class="b-top" d={t.c.top} />
+          <path class="b-face" d={t.c.face} />
+          <g transform={t.c.plane}>
+            <path class="ln a-gl" d={t.g} transform="translate(1 1)" />
+            <g class="a-tick">
+              <circle class="f-sand" cx="16" cy="2" r="3.4" />
+              <path class="ln-night" d="M14.4 2l1.2 1.2l2-2.3" />
+            </g>
+          </g>
+        </g>
+      ))
+    }
+    <g transform={beamPlane}>
+      <g class="a-beam" opacity="0">
+        <rect x="-16" y="0" width="16" height="44" fill={`url(#${uid}-beam)`}></rect>
+        <path class="ln-riv" d="M0-2v48"></path>
+      </g>
+    </g>
+  </g>
+
+  <g slot="s4">
+    <path class="sh" d={report.shadow}></path>
+    <path class="b-edge" d={report.edge}></path>
+    <path class="b-top" d={report.top}></path>
+    <path class="b-face" d={report.face}></path>
+    <g transform={report.plane}>
+      <circle class="sc ring-track" cx="23" cy="24" r="14"></circle>
+      <circle
+        class="sc ring-arc a-ring"
+        cx="23"
+        cy="24"
+        r="14"
+        transform="rotate(-90 23 24)"
+        stroke-dasharray={`${(RING * score).toFixed(1)} ${RING.toFixed(1)}`}
+        data-len={(RING * score).toFixed(1)}></circle>
+      <text class="num a-num" x="23" y="28.5" text-anchor="middle" font-size="12.5">76</text>
+      {[5, 14.5, 24, 33.5].map((x) => <rect class="f-soft" x={x} y="46" width="8" height="4.5" rx="1" />)}
+      <rect class="f-sand a-grade" x="24" y="46" width="8" height="4.5" rx="1"></rect>
+      <path class="ln-soft" d="M15 56h16"></path>
+    </g>
+  </g>
+
+  <g slot="s5">
+    <path class="b-screen map-sheet" d={mapSheet}></path>
+    <g transform={mapPlane}>
+      {regions.map(([d, c]) => <path class={`${c} a-reg`} d={d} />)}
+    </g>
+    <path class="b-edge" d={chart.edge}></path>
+    <path class="b-top" d={chart.top}></path>
+    <path class="b-face" d={chart.face}></path>
+    <g transform={chart.plane}>
+      <path class="ln-soft" d="M3 24.5h28"></path>
+      {bars.map(([x, h]) => <rect class="f-sand a-bar" x={x} y={24 - h} width="4.5" height={h} />)}
+    </g>
+    {
+      pins.map(([x, y]) => (
+        <g transform={`translate(${x} ${y})`}>
+          <g class="a-pin">
+            <path class="ln" d="M0 0v-12" />
+            <circle class="f-star" cy="-15.5" r="3.8" />
+            <circle class="f-night" cy="-15.5" r="1.4" />
+          </g>
+        </g>
+      ))
+    }
+  </g>
+</Stair>

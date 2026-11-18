@@ -1,0 +1,101 @@
+---
+// 필터 칩. A toggle button with an optional count.
+//
+//   <Chip pressed count={12} data-filter="all">전체</Chip>
+//   <Chip count={4} data-filter="ai-vision">AI·비전</Chip>
+// Scripts flip aria-pressed="true|false"; the look follows the attribute.
+interface Props {
+  pressed?: boolean;
+  count?: number;
+  /** Render a link instead of a button (chips that navigate). */
+  href?: string;
+  class?: string;
+  [key: string]: unknown;
+}
+
+const { pressed = false, count, href, class: className, ...rest } = Astro.props;
+const Tag = href ? 'a' : 'button';
+---
+
+<Tag
+  class:list={['chip', className]}
+  href={href}
+  type={href ? undefined : 'button'}
+  aria-pressed={href ? undefined : pressed ? 'true' : 'false'}
+  aria-current={href && pressed ? 'true' : undefined}
+  {...rest}
+>
+  <span class="chip__label"><slot /></span>
+  {count !== undefined && <span class="chip__count">{count}</span>}
+</Tag>
+
+<style>
+  .chip {
+    position: relative;
+    overflow: hidden;
+    isolation: isolate;
+    display: inline-flex;
+    align-items: baseline;
+    gap: 0.4rem;
+    height: 2.25rem;
+    padding: 0 0.875rem;
+    border: var(--line) solid var(--star-20);
+    border-radius: var(--r-pill);
+    background: var(--night-60);
+    color: var(--star-80);
+    font-size: var(--fs-small);
+    font-weight: var(--fw-medium);
+    line-height: calc(2.25rem - 2 * var(--line));
+    white-space: nowrap;
+    text-decoration: none;
+    cursor: pointer;
+    transition:
+      border-color var(--dur) var(--ease),
+      color var(--dur) var(--ease),
+      scale var(--dur-fast) var(--ease);
+  }
+
+  /* the pressed fill pours in from the left instead of switching on */
+  .chip::before {
+    content: '';
+    position: absolute;
+    inset: -1px;
+    z-index: -1;
+    border-radius: inherit;
+    background: var(--star);
+    transform: scaleX(0);
+    transform-origin: left center;
+    transition: transform 320ms var(--ease-out);
+  }
+
+  .chip:active {
+    scale: 0.96;
+  }
+
+  .chip__count {
+    font-family: var(--font-mono);
+    font-size: 0.6875rem;
+    font-variant-numeric: tabular-nums;
+    color: var(--star-60);
+    transform: translateY(-0.3em);
+    transition: color var(--dur) var(--ease);
+  }
+
+  .chip:hover {
+    border-color: var(--star-60);
+    color: var(--star);
+  }
+
+  .chip:is([aria-pressed='true'], [aria-current='true']) {
+    border-color: var(--star);
+    color: var(--night);
+  }
+
+  .chip:is([aria-pressed='true'], [aria-current='true'])::before {
+    transform: scaleX(1);
+  }
+
+  .chip:is([aria-pressed='true'], [aria-current='true']) .chip__count {
+    color: rgb(2 10 24 / 0.7);
+  }
+</style>

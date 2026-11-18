@@ -1,0 +1,129 @@
+/*
+ * Design tokens — 「별을 보며 쌓는 모래 계단」
+ * Owned by the concept-system session. Usage notes: src/components/ui/README.md
+ *
+ * Two layers: a live 3D desert world behind (src/world), and this UI layer on top of it.
+ * The UI reads like drawing annotations laid over a real landscape.
+ * Rule of thumb for the UI layer:
+ *   - things you LOOK at (photos, drawings) have square corners,
+ *   - things you PRESS (buttons, chips) are pills,
+ *   - text and photos over the world always sit on a dark veil (gradient, never blur),
+ *   - in the UI, river colour is for "in progress" marks and focus only (the world owns the river).
+ */
+
+:root {
+  /* ── colour ─────────────────────────────────────────────────────────── */
+  --night: #020a18; /* page background (the sky) */
+  --night-deep: #071226; /* raised surface: photo frame back, menu, chip pressed back */
+  --night-rise: #0d1b36; /* one step above night-deep: hover back, placeholder */
+
+  /* veils: night at partial opacity, laid between the 3D world and anything that must be read */
+  --night-60: rgb(2 10 24 / 0.6); /* light veil: large display text only */
+  --night-80: rgb(2 10 24 / 0.8); /* reading veil: titles, one-liners */
+  --night-92: rgb(2 10 24 / 0.92); /* floor: photo grids, tables, long lists */
+  --surface: rgb(7 18 38 / 0.94); /* panels and menus floating over the world */
+  --surface-raised: rgb(13 27 54 / 0.96); /* a panel on a panel, pressed backs */
+
+  --star: #d5e0ff; /* body text, drawing lines                      15.1:1 on night */
+  --star-80: rgb(213 224 255 / 0.8); /* long paragraphs                          9.7:1 */
+  --star-60: rgb(213 224 255 / 0.6); /* secondary text, captions, annotations     5.8:1 */
+  --star-40: rgb(213 224 255 / 0.4); /* thin drawing lines, never text (3.1:1) */
+  --star-20: rgb(213 224 255 / 0.2); /* borders, dimension lines */
+  --star-10: rgb(213 224 255 / 0.1); /* hairlines, level datum lines */
+  --star-05: rgb(213 224 255 / 0.05); /* faint fills */
+
+  --river: #4de1ff; /* the river line and "in progress" marks ONLY (≤ 3% of a screen) */
+  --river-40: rgb(77 225 255 / 0.4); /* datum extension of the river line */
+  --river-12: rgb(77 225 255 / 0.12); /* glow above the water */
+
+  --sand: #cdbb95; /* what has been built: hatch dots, finished marks  10.5:1 */
+  --sand-60: rgb(205 187 149 / 0.6); /* lines and dots, not small text (4.3:1) */
+  --sand-30: rgb(205 187 149 / 0.3);
+
+  --magno-teal: #14938a; /* MAGNO chapter only: logo, large marks      5.3:1 */
+  --magno-teal-light: #55c7bd; /* MAGNO chapter small text               9.7:1 */
+
+  /* ── type ───────────────────────────────────────────────────────────── */
+  --font-sans: 'Wanted Sans Variable', 'Apple SD Gothic Neo', 'Malgun Gothic', system-ui,
+    sans-serif;
+  /* numbers, years, EL marks, dimension text. Hangul falls through to the sans. */
+  --font-mono: 'Commit Mono', 'Wanted Sans Variable', ui-monospace, Consolas, monospace;
+
+  --fs-note: 0.75rem; /* 12  drawing annotations (mono) */
+  --fs-small: 0.875rem; /* 14  captions, meta */
+  --fs-body: 1.0625rem; /* 17  running text */
+  --fs-lead: 1.25rem; /* 20  the one line under a title */
+  --fs-h3: 1.5rem; /* 24  card titles */
+  --fs-h2: clamp(2rem, 1.1rem + 3.4vw, 3.75rem); /* chapter titles */
+  --fs-h1: clamp(2.75rem, 1rem + 7vw, 6.5rem); /* detail page titles */
+  --fs-display: clamp(4rem, 1rem + 11.5vw, 11.5rem); /* the name in the hero */
+
+  --fw-regular: 400;
+  --fw-medium: 500;
+  --fw-bold: 700;
+  --fw-black: 800; /* display only */
+
+  --lh-display: 0.96;
+  --lh-heading: 1.14;
+  --lh-body: 1.65;
+  --lh-note: 1.4;
+
+  --ls-display: -0.025em;
+  --ls-heading: -0.022em;
+  --ls-note: 0.02em;
+
+  /* ── space ──────────────────────────────────────────────────────────── */
+  --space-1: 0.25rem; /* 4 */
+  --space-2: 0.5rem; /* 8 */
+  --space-3: 0.75rem; /* 12 */
+  --space-4: 1rem; /* 16 */
+  --space-5: 1.5rem; /* 24 */
+  --space-6: 2rem; /* 32 */
+  --space-7: 3rem; /* 48 */
+  --space-8: 4.5rem; /* 72 */
+  --space-9: clamp(5rem, 3rem + 8vw, 10rem); /* between chapters */
+
+  --gutter: clamp(1rem, 4vw, 3rem);
+  --measure: 68ch;
+  --page-max: 90rem; /* 1440 */
+
+  /* ── line weights (drawing pens) ────────────────────────────────────── */
+  --line-hair: 1px; /* dimension lines, datum lines */
+  --line: 1.25px; /* default drawing line, icons */
+  --line-cut: 2.25px; /* cut line: outline of whatever the section slices through */
+
+  /* ── corners: different by rank, not one radius for everything ──────── */
+  --r-sheet: 0; /* photos, drawings, frames */
+  --r-tag: 2px; /* tags, tiny labels */
+  --r-panel: 6px; /* menus, tooltips, panels */
+  --r-pill: 999px; /* buttons, chips: anything pressable */
+
+  /* ── depth: things float above the world, lit from above ──────────── */
+  --edge-light: inset 0 1px 0 rgb(213 224 255 / 0.14); /* top edge catching starlight */
+  --shadow-lift: 0 14px 32px -14px rgb(0 0 0 / 0.75); /* photos */
+  --shadow-float: 0 30px 70px -26px rgb(0 0 0 / 0.85), 0 3px 10px rgb(0 0 0 / 0.35); /* panels, menus */
+  --text-halo: 0 0 1.5em rgb(2 10 24 / 0.85), 0 1px 3px rgb(2 10 24 / 0.7); /* text set straight on the world */
+
+  /* ── stacking ───────────────────────────────────────────────────────── */
+  --z-world: -1; /* the fixed 3D canvas */
+  --z-base: 0;
+  --z-raised: 10;
+  --z-header: 50;
+  --z-progress: 60;
+  --z-menu: 70;
+  --z-zoom: 90;
+  --z-skip: 100;
+
+  /* ── time ───────────────────────────────────────────────────────────── */
+  --dur-fast: 120ms; /* press, colour */
+  --dur: 220ms; /* open, slide */
+  --dur-slow: 480ms; /* stair progress, large moves */
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1); /* reveals: fast start, long settle */
+  --ease-stack: cubic-bezier(0.34, 1.45, 0.64, 1); /* a step dropping into place, slight overshoot */
+  --dur-reveal: 900ms; /* titles, photo reveals */
+
+  /* ── sand hatch for CSS backgrounds (same dots as src/art/SandPattern) ─ */
+  --hatch-size: 96px;
+  --hatch-sand: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='96'%3E%3Cg fill='none' stroke='%23cdbb95' stroke-linecap='round'%3E%3Cpath stroke-width='1.4' d='M1.1 5.9h0M53.2 59.7h0M11.2 50.9h0M60.5 1.4h0M82.7 70.6h0M76.6 39.6h0M36.8 28.4h0M21.7 94h0M9.8 27.5h0M29.1 66.4h0M74.8 15.6h0M88.4 26.2h0M40.2 90.7h0M4.1 67.3h0M55.2 74.6h0M58.5 37.1h0M89.7 85.3h0M74.1 83.1h0M87.4 50.7h0M63.2 22.6h0M21.2 14.1h0M85.9 7.1h0M35.5 47.5h0M7.3 88.9h0M49 5.5h0M49.2 68.2h0M44.9 37.5h0M48.2 24.9h0M32.2 8.5h0M16.2 80.5h0M71.1 61.7h0M26.6 84.2h0M24.9 40.3h0M39.7 79.1h0M50.4 50.1h0M72.2 50.1h0M17.4 59.5h0M20 28h0M76 30.6h0M58.8 12.3h0M97.1 5.9h0M60.5 97.4h0'/%3E%3Cpath stroke-width='2' d='M2.5 38.5h0M10.1 15.2h0M51.4 89.7h0M70.8 71.7h0M20.8 71.8h0M80.1 91.7h0M31.9 56.6h0M27.6 20.9h0M72 0.1h0M87.9 62h0M14.9 35.5h0M93.7 17.1h0M63.5 49.5h0M41.4 17.1h0M34.3 73.7h0M63.3 65.4h0M8.5 2.7h0M3.5 58.9h0M34 0.7h0M43.8 46.1h0M0.4 77h0M72 96.1h0M34 96.7h0M96.4 77h0'/%3E%3Cpath stroke-width='2.7' d='M41.7 55.6h0M1 30.8h0M22.5 51.2h0M49.9 78.9h0M40.7 64.1h0M80 21.8h0M13.7 74.6h0M54.1 19.3h0M83.6 78.7h0M31 79.1h0M41.8 72.5h0M97 30.8h0'/%3E%3C/g%3E%3C/svg%3E");
+}

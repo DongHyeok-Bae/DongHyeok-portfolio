@@ -1,0 +1,97 @@
+---
+// 어린 나 표식: a quiet silhouette looking up. Use only in the contact section and on the 404 page.
+//
+//   <ChildMark />                      the site's pose (childDefault in child.ts)
+//   <ChildMark pose="side" size={96} ground />
+import { childPoses, childDefault, type ChildPoseName } from './child';
+import { scatter, dotsPath } from './sand';
+
+interface Props {
+  pose?: ChildPoseName;
+  /** Rendered height in px. */
+  size?: number;
+  /** Draw the ground line with a few grains of sand under the figure. */
+  ground?: boolean;
+  /** Draw a small star up and to the right, where the figure is looking. */
+  star?: boolean;
+  /** Accessible name. Leave empty when the mark is decoration next to text. */
+  label?: string;
+  class?: string;
+}
+
+const { pose = childDefault, size = 64, ground = false, star = false, label, class: className } = Astro.props;
+const p = childPoses[pose];
+const [w, h] = p.box;
+// extra room: sky above for the star, a little ground to both sides
+const padX = ground || star ? 10 : 0;
+const padTop = star ? 22 : 0;
+const vw = w + padX * 2;
+const vh = h + padTop;
+const floor = 'prop' in p ? null : p.ground;
+const grains = floor ? dotsPath(scatter({ x: -padX + 1, y: floor + 1.6, w: vw - 2, h: 2.4 }, 22, 3, 'down')) : '';
+const sx = w + padX - 5;
+const sy = -padTop + 9;
+---
+
+<svg
+  class:list={['child-mark', className]}
+  viewBox={`${-padX} ${-padTop} ${vw} ${vh}`}
+  width={Math.round((size * vw) / vh)}
+  height={size}
+  fill="none"
+  role={label ? 'img' : undefined}
+  aria-label={label}
+  aria-hidden={label ? undefined : 'true'}
+>
+  {
+    star && (
+      <>
+        <path class="cm-dim" d={`M${p.eye[0]} ${p.eye[1]}L${sx - 5} ${sy + 6}`} />
+        <path class="cm-fill" d={`M${sx} ${sy - 6}q.6 5.4 4.4 6q-3.8.6-4.4 6q-.6-5.4-4.4-6q3.8-.6 4.4-6z`} />
+      </>
+    )
+  }
+  {'prop' in p && <Fragment set:html={p.prop} />}
+  {
+    ground && floor && (
+      <>
+        <path class="cm-line" d={`M${-padX} ${floor + 0.4}h${vw}`} />
+        <path class="cm-sand" d={grains} />
+      </>
+    )
+  }
+  <Fragment set:html={p.body} />
+</svg>
+
+<style is:global>
+  .child-mark {
+    color: var(--star);
+    flex: none;
+    overflow: visible;
+  }
+
+  .child-mark .cm-fill {
+    fill: currentColor;
+  }
+
+  .child-mark .cm-line,
+  .child-mark .cm-dim {
+    stroke: currentColor;
+    stroke-width: var(--line);
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    vector-effect: non-scaling-stroke;
+  }
+
+  .child-mark .cm-dim {
+    stroke: var(--star-40);
+    stroke-width: var(--line-hair);
+    stroke-dasharray: 2 4;
+  }
+
+  .child-mark .cm-sand {
+    stroke: var(--sand);
+    stroke-width: 0.8;
+    stroke-linecap: round;
+  }
+</style>

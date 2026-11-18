@@ -1,0 +1,37 @@
+---
+// Home page. Owned by the main (orchestrating) session.
+// Scrolling down climbs the sand stairs in the 3D world behind the page:
+// desert → work → path → craft → proof → over the river → MAGNO → the stars.
+import Base from '../layouts/Base.astro';
+import World from '../components/world/World.astro';
+import Header from '../components/shell/Header.astro';
+import Footer from '../components/shell/Footer.astro';
+import Lightbox from '../components/shell/Lightbox.astro';
+import Hero from '../components/sections/personal/Hero.astro';
+import Work from '../components/sections/personal/Work.astro';
+import Path from '../components/sections/personal/Path.astro';
+import Craft from '../components/sections/personal/Craft.astro';
+import Proof from '../components/sections/personal/Proof.astro';
+import RiverCrossing from '../components/sections/magno/RiverCrossing.astro';
+import Magno from '../components/sections/magno/Magno.astro';
+import Contact from '../components/sections/magno/Contact.astro';
+---
+
+<Base>
+  <World slot="world" />
+  <Header slot="header" home />
+
+  <Hero />
+  <Work />
+  <Path />
+  <Craft />
+  <Proof />
+
+  <!-- The river is crossed without stopping; nothing may sit between MAGNO and contact. -->
+  <RiverCrossing />
+  <Magno />
+  <Contact />
+
+  <Footer slot="footer" top="#top" />
+  <Lightbox />
+</Base>

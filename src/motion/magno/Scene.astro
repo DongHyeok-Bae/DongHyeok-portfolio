@@ -1,0 +1,182 @@
+---
+// One drawing of the MAGNO process for one layout. Used by Motion.astro only.
+// With no script this is the finished picture: every stage visible at once.
+// Class names are short on purpose (they repeat hundreds of times); timeline.ts animates them.
+import { scene, type LayoutName } from './scene';
+
+interface Props {
+  layout: LayoutName;
+  /** unique per drawing on the page */
+  uid: string;
+}
+
+const { layout, uid } = Astro.props;
+const S = scene(layout);
+const step = (k: number) => `translate(${S.sx * k} ${S.sy * k})`;
+const lh = S.fs * 1.2;
+const tread = `<path class="ts" d="${S.tread.left}"/><path class="ts tr" d="${S.tread.right}"/><path class="tp" d="${S.tread.top}"/><path class="tg" d="${S.tread.grid}"/>`;
+---
+
+<svg
+  class={`mg__svg mg__${layout}`}
+  viewBox={`0 0 ${S.w} ${S.h}`}
+  role="img"
+  aria-labelledby={`${uid}-t`}
+  data-scene={layout}
+  data-sx={S.sx}
+  data-sy={S.sy}
+  data-ux={S.sheet.ux}
+  data-uy={S.sheet.uy}
+  data-from={S.sheet.from}
+  data-to={S.sheet.to}
+  data-wall={S.masks.len}
+  data-dim={S.vector.dimLen}
+  data-rise={S.wire.h}
+  style={`--fs:${S.fs}px;--mw:${S.masks.width}px`}
+>
+  <title id={`${uid}-t`}>
+    평면도 이미지에서 벽·창·문·계단실을 인식하고, 벽을 벡터로 바꿔 치수를 환산한 뒤, 계단실로 층을 이어 3D 건물로 쌓고 IFC로 내보내 화재 피난 시뮬레이션까지 잇는 MAGNO의 과정
+  </title>
+
+  <!-- 01 paper sheet -->
+  <g>
+    <Fragment set:html={tread} />
+    <path class="sh" d={S.sheet.paper} />
+    <path class="ik" d={S.sheet.ink} />
+    <g class="sc">
+      {S.sheet.bands.map((d, i) => <path class={`sb sb${i}`} d={d} />)}
+      <path class="sl" d={S.sheet.beam} />
+    </g>
+  </g>
+
+  <!-- 02 recognised classes -->
+  <g transform={step(1)}>
+    <path class="dr" d={S.tread.drops} />
+    <Fragment set:html={tread} />
+    <g class="c c1">
+      <path class="mw" d={S.masks.walls} />
+      <path class="mk mn" d={S.masks.windows} />
+      <path class="mk md" d={S.masks.doors} />
+      <g class="mk">
+        <path class="ms" d={S.masks.stair} />
+        <path class="msl" d={S.masks.stairLines} />
+      </g>
+    </g>
+  </g>
+
+  <!-- 03 vector lines, 04 dimension -->
+  <g transform={step(2)}>
+    <path class="dr" d={S.tread.drops} />
+    <Fragment set:html={tread} />
+    <g class="c c2">
+      <path class="vl" d={S.vector.lines} />
+      <path class="vn" d={S.vector.nodes} />
+      <path class="dm" d={S.vector.dim} />
+    </g>
+  </g>
+
+  <!-- 05 stacked floors, 06 model, 07 evacuation -->
+  <g transform={step(3)}>
+    <path class="dr" d={S.tread.drops} />
+    <Fragment set:html={tread} />
+    <g class="c c3">
+      {
+        S.floors.map((f, i) => (
+          <>
+            {i > 0 && (
+              <g class={`rn rn${i - 1}`}>
+                <path class="rf" d={S.runs[i - 1].d} />
+                <path class="rl" d={S.runs[i - 1].treads} />
+              </g>
+            )}
+            <g class={`fl fl${i}`}>
+              {f.edge && <path class="se" d={f.edge} />}
+              <path class="sa" d={f.slab} />
+              {i === 0 && (
+                <g class="wr" opacity="0">
+                  <path class="wb" d={S.wire.base} />
+                  <path class="wv" d={S.wire.verticals} />
+                  <path class="wt" d={S.wire.top} />
+                </g>
+              )}
+              {i === 2 && (
+                <>
+                  <path class="ho" d={S.hole.d} />
+                  <path class="rl" d={S.hole.lines} />
+                </>
+              )}
+              <g class="so">
+                {f.paint.map((p) => <path class={p.c} d={p.d} />)}
+                <path class="ft" d={f.tops} />
+              </g>
+              {i > 0 && (
+                <g class="fm">
+                  <path class="ld" d={f.mark.d} />
+                  <text class="fmt" x={f.mark.x} y={f.mark.y} text-anchor="end">{f.mark.text}</text>
+                </g>
+              )}
+              {i === 2 && (
+                <>
+                  <g class="fi">
+                    <ellipse class="fr" cx={S.fire.x} cy={S.fire.y} rx={S.fire.rx} ry={S.fire.ry} />
+                    <ellipse class="fr fr2" cx={S.fire.x} cy={S.fire.y} rx={S.fire.rx * 0.5} ry={S.fire.ry * 0.5} />
+                    <path
+                      class="ff"
+                      transform={`translate(${S.fire.x} ${S.fire.y - 2})`}
+                      d="M0-7C3-3 4.2-.6 4.2 1.6a4.2 4.2 0 0 1-8.4 0C-4.2-.3-2.6-1.4-2-3.4-1.2-2.4-.6-1.8 0-.8.6-3 .2-5 0-7Z"
+                    />
+                  </g>
+                  {S.people.map((p) => <circle class="pp" cx={p.x} cy={p.y} r={S.dot} data-p={p.p} />)}
+                </>
+              )}
+            </g>
+          </>
+        ))
+      }
+      {S.outside.map((p) => <circle class="ex" cx={p.x} cy={p.y} r={S.dot} data-p={p.p} />)}
+    </g>
+  </g>
+
+  <!-- the plan climbing from one tread to the next (only ever seen in motion) -->
+  <path class="gh" d={S.ghost} opacity="0" />
+
+  <!-- annotations -->
+  <g class="lg">
+    {
+      S.legend.items.map(([c, word], i) => (
+        <g class="lgi">
+          <path class={`lgs ${c}`} d={`M${S.legend.x} ${S.legend.y + i * S.legend.gap - S.fs * 0.32}h12`} />
+          <text class="lgt" x={S.legend.x + 19} y={S.legend.y + i * S.legend.gap}>{word}</text>
+        </g>
+      ))
+    }
+  </g>
+  {
+    S.labels.map((l) => (
+      <g class="lb" data-s={l.step}>
+        {l.lead && <path class="ld" d={l.lead} />}
+        {l.mark && <path class="lm" d={l.mark} />}
+        {S.stack ? (
+          <>
+            <text class="n" x={l.x} y={l.y - lh * 0.5} text-anchor={l.end ? 'end' : 'start'}>{l.n}</text>
+            <text x={l.x} y={l.y + lh * 0.5} text-anchor={l.end ? 'end' : 'start'}>{l.word}</text>
+          </>
+        ) : (
+          <text x={l.x} y={l.y} text-anchor={l.end ? 'end' : 'start'}>
+            <tspan class="n">{l.n}</tspan>
+            <tspan dx="5">{l.word}</tspan>
+          </text>
+        )}
+        {l.sub && <text class="n su" x={l.x} y={l.y + lh * (S.stack ? 1.55 : 1.1)}>{l.sub}</text>}
+      </g>
+    ))
+  }
+  <g class="tag">
+    <path
+      class="tf"
+      transform={`translate(${S.tag.x - S.fs * 1.9 - 17} ${S.tag.y - S.fs * 0.95})`}
+      d="M0 0h7l4 4v10H0zM7 0v4h4"
+    />
+    <text class="n" x={S.tag.x} y={S.tag.y} text-anchor="end">IFC</text>
+  </g>
+</svg>

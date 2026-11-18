@@ -1,0 +1,77 @@
+---
+// Page shell. Owned by the main (orchestrating) session. Sub-sessions: do not edit.
+// Usage: <Base title="…" description="…"> … </Base>
+// Named slots: "header" (site navigation), "footer".
+import '../styles/fonts.css';
+import '../styles/tokens.css';
+import '../styles/base.css';
+import '../styles/motion.css';
+import { site } from '../data/site';
+// The two site font subsets (see src/styles/fonts.css): fetched with the HTML, not after the CSS.
+import wantedSubset from '../styles/fonts/wanted-sans-site.woff2?url';
+import monoSubset from '../styles/fonts/commit-mono-site.woff2?url';
+
+interface Props {
+  title?: string;
+  description?: string;
+  /** Absolute or site-relative URL of the social preview image. */
+  image?: string;
+  /** Internal pages (concept sheet, 3D check): keep them out of search results. */
+  noindex?: boolean;
+}
+
+const { title, description = site.description, image = '/og.jpg', noindex = false } = Astro.props;
+const pageTitle = title ? `${title} — ${site.name}` : `${site.name} — 건축 × AI`;
+const canonical = new URL(Astro.url.pathname, Astro.site);
+const ogImage = new URL(image, Astro.site);
+---
+
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{pageTitle}</title>
+    <meta name="description" content={description} />
+    {noindex && <meta name="robots" content="noindex, nofollow" />}
+    <link rel="canonical" href={canonical} />
+    <link rel="preload" href={wantedSubset} as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href={monoSubset} as="font" type="font/woff2" crossorigin />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="theme-color" content="#020A18" />
+    <meta name="color-scheme" content="dark" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content={pageTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={ogImage} />
+    {image === '/og.jpg' && <meta property="og:image:width" content="1200" />}
+    {image === '/og.jpg' && <meta property="og:image:height" content="630" />}
+    <meta property="og:locale" content="ko_KR" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <!-- Marks that scripts run, so entrance effects may hide content only when they can reveal it. -->
+    <!-- If the UI script never arrives (blocked, failed, a very slow line), stop hiding after 6s. -->
+    <script is:inline>
+      document.documentElement.classList.add('js');
+      setTimeout(function () {
+        var c = document.documentElement.classList;
+        if (!c.contains('ui-ready')) c.add('ui-static');
+      }, 6000);
+    </script>
+    <slot name="head" />
+  </head>
+  <body>
+    <!-- The 3D world sits behind everything: <World slot="world" /> -->
+    <slot name="world" />
+    <a class="skip-link" href="#main">본문으로 건너뛰기</a>
+    <slot name="header" />
+    <main id="main">
+      <slot />
+    </main>
+    <slot name="footer" />
+    <script>
+      import '../scripts/motion.ts';
+      import '../scripts/ui/index.ts';
+    </script>
+  </body>
+</html>

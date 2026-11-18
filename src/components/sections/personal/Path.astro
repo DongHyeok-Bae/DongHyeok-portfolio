@@ -1,0 +1,287 @@
+---
+// 3 이력 (#path). Every career entry is one step of a staircase drawn in section (src/art/StairList + StairStep).
+// The newest step is at the top. Built steps are solid, the ones in progress are lit, and attempts that
+// stopped are dashed ghosts with a name and a year only. Each step lands as it scrolls in
+// (src/scripts/personal/path.ts): the cut drops from above, the text rises to meet it.
+import { getCollection } from 'astro:content';
+import Icon from '../../../icons/Icon.astro';
+import Photo from '../../ui/Photo.astro';
+import Status from '../../ui/Status.astro';
+import ChapterTitle from '../../ui/ChapterTitle.astro';
+import StairList from '../../../art/StairList.astro';
+import StairStep from '../../../art/StairStep.astro';
+import { chapters } from '../../../data/site';
+
+const projects = new Map((await getCollection('projects')).map((p) => [p.id, p]));
+// sort is yyyymm, or yyyymmdd where two entries share a month (see content.config.ts)
+const sortKey = (n: number) => (n < 1_000_000 ? n * 100 : n);
+const entries = (await getCollection('career')).sort(
+  (a, b) => sortKey(a.data.sort) - sortKey(b.data.sort) || a.id.localeCompare(b.id),
+);
+
+// Step index from the bottom. A crumbled attempt adds no step: it hangs on the step built before it.
+let built = -1;
+const rows = entries
+  .map((e) => {
+    const real = e.data.state !== 'crumbled';
+    if (real) built += 1;
+    return { id: e.id, data: e.data, k: built, project: e.data.project ? projects.get(e.data.project) : undefined };
+  })
+  .reverse();
+const steps = built + 1;
+const stopped = rows.filter((r) => r.data.state === 'crumbled').length;
+
+const level = chapters.find((c) => c.id === 'path')!.level;
+const first = entries[0]?.data.date.slice(0, 4);
+const last = entries[entries.length - 1]?.data.date.slice(0, 4);
+---
+
+<section class="path" id="path" data-chapter="path" data-veil="rise" data-path>
+  <div class="wrap">
+    <ChapterTitle level={level} title="이력" line="쌓은 단은 실선, 멈춘 단은 점선입니다.">
+      <Fragment slot="aside">{first} – {last}</Fragment>
+    </ChapterTitle>
+
+    <ul class="path__key" aria-label="단의 종류">
+      <li><span class="path__swatch" data-state="built"></span>쌓은 단 <span class="t-num">{steps - rows.filter((r) => r.data.state === 'ongoing').length}</span></li>
+      <li><span class="path__swatch" data-state="ongoing"></span>진행 중 <span class="t-num">{rows.filter((r) => r.data.state === 'ongoing').length}</span></li>
+      <li><span class="path__swatch" data-state="crumbled"></span>멈춘 단 <span class="t-num">{stopped}</span></li>
+    </ul>
+
+    <div class="path__stairs">
+      <StairList steps={steps} run="clamp(4px, 0.86vw, 12px)">
+        {
+          rows.map((r) =>
+            r.data.state === 'crumbled' ? (
+              <StairStep k={r.k} state="crumbled" date={r.data.date}>
+                <p class="path__ghost">
+                  <Icon name="attempt" size={16} />
+                  {r.project ? <a href={`/work/${r.project.id}`}>{r.data.title}</a> : r.data.title}
+                  {r.data.note && <span class="t-note">{r.data.note}</span>}
+                </p>
+              </StairStep>
+            ) : (
+              <StairStep k={r.k} state={r.data.state} date={r.data.date}>
+                <div class="path__step">
+                  <div class="path__text">
+                    <h3 class="path__title">
+                      {r.data.kind === 'award' && <Icon name="award" size={18} class="path__award" />}
+                      {r.data.title}
+                    </h3>
+                    {r.data.note && <p class="path__note">{r.data.note}</p>}
+                    {(r.data.state === 'ongoing' || r.project) && (
+                      <p class="path__more">
+                        {r.data.state === 'ongoing' && <Status state="live">진행 중</Status>}
+                        {r.project && (
+                          <a class="path__open" href={`/work/${r.project.id}`}>
+                            {r.project.data.title} 작업 보기
+                            <Icon name="arrow-right" size={16} />
+                          </a>
+                        )}
+                      </p>
+                    )}
+                  </div>
+                  {r.data.photos.length > 0 ? (
+                    <div class="path__thumbs" data-zoom-group>
+                      {r.data.photos.slice(0, 2).map((p) => (
+                        <Photo src={p.src} alt={p.alt} caption={undefined} ratio="4 / 3" frame="sm" zoom sizes="9rem" widths={[160, 320]} />
+                      ))}
+                    </div>
+                  ) : (
+                    r.project && (
+                      <a class="path__thumbs path__cover" href={`/work/${r.project.id}`} tabindex="-1" aria-hidden="true">
+                        <Photo src={r.project.data.cover} alt="" ratio="4 / 3" frame="sm" sizes="9rem" widths={[160, 320]} />
+                      </a>
+                    )
+                  )}
+                </div>
+              </StairStep>
+            ),
+          )
+        }
+      </StairList>
+    </div>
+  </div>
+</section>
+
+<script>
+  import '../../../scripts/personal/path.ts';
+</script>
+
+<style>
+  .path {
+    padding-block: var(--space-9);
+  }
+
+  /* legend: the three kinds of step, drawn the way the stairs draw them */
+  .path__key {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2) var(--space-6);
+    margin-block: var(--space-5) var(--space-6);
+    font-size: var(--fs-small);
+    color: var(--star-80);
+  }
+
+  .path__key li {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
+
+  .path__key .t-num {
+    color: var(--star-60);
+  }
+
+  .path__swatch {
+    width: 1.5rem;
+    height: 0.6rem;
+    border-top: var(--line-cut) solid var(--star);
+    border-left: var(--line-cut) solid var(--star);
+  }
+
+  .path__swatch[data-state='ongoing'] {
+    border-top-color: var(--river);
+  }
+
+  .path__swatch[data-state='crumbled'] {
+    border-top: var(--line) dashed var(--star-60);
+    border-left: var(--line) dashed var(--star-60);
+  }
+
+  /* a narrower column than the page: a staircase reads best when the eye does not travel far */
+  .path__stairs {
+    max-width: 68rem;
+    padding-bottom: 2rem;
+  }
+
+  .path__step {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: var(--space-5);
+  }
+
+  .path__text {
+    min-width: 0;
+  }
+
+  .path__title {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    font-size: 1.1875rem;
+    line-height: 1.35;
+  }
+
+  .path__title :global(.path__award) {
+    color: var(--sand);
+  }
+
+  .path__note {
+    margin-top: 0.15rem;
+    font-size: var(--fs-small);
+    line-height: 1.5;
+    color: var(--star-60);
+  }
+
+  .path__more {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1) var(--space-4);
+  }
+
+  .path__open {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    min-height: 2rem;
+    font-size: var(--fs-small);
+    color: var(--star-80);
+    text-decoration: none;
+  }
+
+  .path__open:hover {
+    color: var(--star);
+    text-decoration: underline;
+  }
+
+  .path__open :global(.icon) {
+    transition: transform var(--dur) var(--ease-out);
+  }
+
+  .path__open:hover :global(.icon) {
+    transform: translateX(3px);
+  }
+
+  .path__thumbs {
+    flex: none;
+    display: flex;
+    gap: var(--space-2);
+    margin-bottom: var(--space-1);
+  }
+
+  .path__thumbs :global(.photo) {
+    width: clamp(4.75rem, 10vw, 9rem);
+  }
+
+  .path__ghost {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+    font-size: var(--fs-small);
+    color: var(--star-60);
+  }
+
+  .path__ghost a {
+    color: inherit;
+    text-decoration-style: dashed;
+  }
+
+  .path__ghost a:hover {
+    color: var(--star);
+  }
+
+  @media (max-width: 40rem) {
+    .path__step {
+      gap: var(--space-3);
+    }
+
+    .path__title {
+      font-size: 1.0625rem;
+    }
+
+    /* one thumbnail per step is enough on a phone */
+    .path__thumbs :global(.photo + .photo) {
+      display: none;
+    }
+  }
+</style>
+
+<style is:global>
+  /* ── landing: armed by src/scripts/personal/path.ts, so nothing hides unless it can be shown ── */
+  @media (prefers-reduced-motion: no-preference) {
+    [data-path][data-armed] .stair-step > * {
+      transition:
+        opacity 0.5s var(--ease),
+        transform 0.8s var(--ease-stack);
+    }
+
+    [data-path][data-armed] .stair-step:not([data-landed]) > :is(.stair-step__body, .stair-step__level) {
+      opacity: 0;
+      transform: translateY(1.1rem);
+    }
+
+    /* the step itself comes down from above and settles */
+    [data-path][data-armed] .stair-step:not([data-landed]) > .stair-step__cut {
+      opacity: 0;
+      transform: translateY(-1.5rem);
+    }
+
+    [data-path][data-armed] .stair-step[data-landed] > .stair-step__body {
+      transition-delay: 0.08s;
+    }
+  }
+</style>

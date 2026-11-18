@@ -1,0 +1,647 @@
+---
+// Concept sheet: everything the other sessions build from, on one page.
+// Owned by the concept-system session.
+//
+// The site has two layers. The 3D world (src/world, another session) sits behind; this sheet shows
+// the UI layer on top of a stand-in for it: veils, depth, motion, the stair indicator, the child mark.
+import type { ImageMetadata } from 'astro';
+import Base from '../layouts/Base.astro';
+import { site } from '../data/site';
+
+import HeroArt from '../art/HeroArt.astro';
+import River from '../art/River.astro';
+import StairProgress from '../art/StairProgress.astro';
+import StairList from '../art/StairList.astro';
+import StairStep from '../art/StairStep.astro';
+import ChildMark from '../art/ChildMark.astro';
+import { childPoses, childDefault, type ChildPoseName } from '../art/child';
+
+import Icon from '../icons/Icon.astro';
+import { iconNames } from '../icons/icons';
+
+import Photo from '../components/ui/Photo.astro';
+import Frame from '../components/ui/Frame.astro';
+import Panel from '../components/ui/Panel.astro';
+import Strip from '../components/ui/Strip.astro';
+import Button from '../components/ui/Button.astro';
+import Chip from '../components/ui/Chip.astro';
+import Tag from '../components/ui/Tag.astro';
+import Status from '../components/ui/Status.astro';
+import ChapterTitle from '../components/ui/ChapterTitle.astro';
+import Note from '../components/ui/Note.astro';
+import Dim from '../components/ui/Dim.astro';
+import '../components/ui/concept-sheet.css';
+
+// Photos are imported by other sessions: use what is there, draw an empty frame when something is missing.
+const photos = import.meta.glob<{ default: ImageMetadata }>('../assets/photos/**/*.webp', { eager: true });
+const pick = (p: string) => photos[`../assets/photos/${p}`]?.default;
+const workCover = pick('2dto3d/viewer-door-info.webp');
+const stepThumb = pick('2dto3d/revit-autobuild-3d.webp') ?? pick('2dto3d/viewer-wireframe.webp');
+const certificate = pick('awards-personal/goormthon-univ-certificate.webp');
+
+// One landscape picture per project folder, for the strip and the filter sample.
+const groups: [string, string, string][] = [
+  ['magno', 'ai', 'MAGNO'],
+  ['ax-safety', 'ai', 'AX 자율안전점검'],
+  ['2dto3d', 'ai', '2Dto3D'],
+  ['talksensei', 'service', '톡센세'],
+  ['p2200', 'ai', 'P2200'],
+  ['villa-savoye', 'arch', '빌라 사보아'],
+  ['structure-lab', 'arch', '구조 실험'],
+  ['energy-sim', 'arch', '에너지 해석'],
+];
+const tiles = groups
+  .map(([dir, tag, name]) => {
+    const found = Object.entries(photos)
+      .filter(([key]) => key.includes(`/photos/${dir}/`) && !/logo|poster|certificate|deck|mobile|symbol/.test(key))
+      .map(([, mod]) => mod.default)
+      .find((img) => img.width >= img.height && img.width >= 900);
+    return found ? { src: found, tag, name } : null;
+  })
+  .filter((t): t is { src: ImageMetadata; tag: string; name: string } => t !== null);
+
+const colors = [
+  { name: '--night', hex: '#020A18', use: '바탕. 밤하늘', ratio: null, css: 'var(--night)' },
+  { name: '--night-deep', hex: '#071226', use: '사진 틀 뒤', ratio: null, css: 'var(--night-deep)' },
+  { name: '--night-rise', hex: '#0D1B36', use: '눌린 면, 빈 틀', ratio: null, css: 'var(--night-rise)' },
+  { name: '--star', hex: '#D5E0FF', use: '글자와 도면 선', ratio: '15.1', css: 'var(--star)' },
+  { name: '--sand', hex: '#CDBB95', use: '쌓은 것, 받은 상', ratio: '10.5', css: 'var(--sand)' },
+  { name: '--river', hex: '#4DE1FF', use: "UI에서는 '진행 중'과 초점에만", ratio: '12.8', css: 'var(--river)' },
+  { name: '--magno-teal', hex: '#14938A', use: 'MAGNO 장의 로고', ratio: '5.3', css: 'var(--magno-teal)' },
+  { name: '--magno-teal-light', hex: '#55C7BD', use: 'MAGNO 장의 작은 글자', ratio: '9.7', css: 'var(--magno-teal-light)' },
+];
+
+const veils = [
+  { name: '--night-60', use: '아주 큰 제목 뒤' },
+  { name: '--night-80', use: '제목, 한 줄 뒤' },
+  { name: '--night-92', use: '사진 격자, 목록의 바닥' },
+  { name: '--surface', use: '패널, 메뉴' },
+  { name: '--surface-raised', use: '패널 위의 패널' },
+];
+
+const typeScale = [
+  { token: '--fs-display', cls: 't-display', sample: '모래 계단', spec: '800 / 0.96' },
+  { token: '--fs-h1', cls: 't-h1', sample: '도면을 읽는 AI', spec: '800 / 1.02' },
+  { token: '--fs-h2', cls: 't-h2', sample: '작업 Work 2026', spec: '700 / 1.08' },
+  { token: '--fs-h3', cls: 't-h3', sample: '평면도 한 장이 3D 모델이 되기까지', spec: '700 / 1.25' },
+  { token: '--fs-lead', cls: 't-lead', sample: site.line, spec: '400 / 1.5' },
+  { token: '--fs-body', cls: 't-body', sample: '겉은 가볍게 사진과 한 줄로, 안은 깊게 과정과 판본으로 보여 줍니다.', spec: '400 / 1.65' },
+  { token: '--fs-note', cls: 't-note', sample: 'EL +03   2025.11.22   ver A2   1,280 × 720', spec: 'Commit Mono 400' },
+];
+
+const sections = [
+  ['#layers', '월드 위의 UI'],
+  ['#motion', '움직임'],
+  ['#progress', '계단 진행'],
+  ['#child', '어린 나'],
+  ['#tokens', '색과 글자'],
+  ['#icons', '아이콘'],
+  ['#parts', '부품'],
+  ['#examples', '조합'],
+];
+
+const poseNames = Object.keys(childPoses) as ChildPoseName[];
+const starOnly = 'M16 3.5q1.4 11.1 11 12.5-9.6 1.4-11 12.5-1.4-11.1-11-12.5 9.6-1.4 11-12.5z';
+---
+
+<Base title="컨셉 시트" description="별을 보며 쌓는 모래 계단: 포트폴리오의 컨셉과 디자인 시스템." noindex>
+  <!-- Stand-in for the 3D world. The real one (src/world) takes this slot. -->
+  <div slot="world" class="standin" aria-hidden="true">
+    <div class="standin__sky"></div>
+    <div class="standin__dune standin__dune--far"></div>
+    <div class="standin__river"><span></span></div>
+    <div class="standin__dune standin__dune--near"></div>
+  </div>
+
+  <!-- ─────────────── hero: UI set straight on the world ─────────────── -->
+  <section id="top" class="hero">
+    <div class="hero__text wrap">
+      <Status state="live" pulse>{site.status}</Status>
+      <h1 class="t-display on-world" data-reveal="lines">{site.name}</h1>
+      <p class="t-lead hero__line" data-veil="glow" data-reveal="rise" data-reveal-delay="0.35">{site.line}</p>
+      <div class="hero__actions" data-reveal="stagger" data-reveal-delay="0.5">
+        <Button variant="solid" href="#motion" iconEnd="arrow-down" magnet>움직임 보기</Button>
+        <Button href="#child" magnet>어린 나 시안</Button>
+      </div>
+    </div>
+    <p class="hero__tag"><Icon name="box3d" size={16} /> 뒤에 보이는 배경은 3D 월드가 들어올 자리입니다</p>
+    {
+      tiles.length > 2 && (
+        <Strip label="대표 작업 사진" class="hero__strip">
+          {tiles.map((t) => <Photo src={t.src} alt={`${t.name} 작업 화면`} ratio="4 / 3" sizes="20rem" widths={[320, 640]} />)}
+        </Strip>
+      )
+    }
+  </section>
+
+  <!-- ─────────────── what this sheet is ─────────────── -->
+  <section class="sheet" data-veil="rise">
+    <div class="wrap intro">
+      <p class="t-small">컨셉 시트</p>
+      <h2 class="t-h1" data-reveal="lines">별을 보며 쌓는<br />모래 계단</h2>
+      <p class="t-lead" data-reveal="rise">
+        사이트는 두 겹입니다. 뒤에는 살아 움직이는 3D 사막이 있고, 그 위에 글과 사진이 도면 주석처럼 얹힙니다. 이 시트는 위 겹을 보여 줍니다.
+      </p>
+      <nav class="intro__nav" aria-label="이 시트의 차례">
+        {sections.map(([href, label]) => <Chip href={href}>{label}</Chip>)}
+      </nav>
+    </div>
+  </section>
+
+  <!-- ─────────────── layers: reading over a moving world ─────────────── -->
+  <section id="layers" class="sheet sheet--open">
+    <div class="wrap">
+      <Panel pad="lg" class="sheet__head">
+        <ChapterTitle title="월드 위의 UI" line="배경이 밝아지고 움직여도 글과 사진은 읽혀야 합니다. 블러 없이 밤색 막과 그림자로만 띄웁니다." />
+      </Panel>
+
+      <div class="veil-row">
+        <div class="veil-demo">
+          <p class="t-h2 on-world">막 없이</p>
+          <p class="veil-demo__tag t-small">아주 큰 글자에만 씁니다. <span class="t-num">.on-world</span></p>
+        </div>
+        <div class="veil-demo" data-veil="glow">
+          <p class="t-h3">글 뒤에 번지는 막</p>
+          <p class="t-small">Hero의 한 줄처럼 열린 풍경 위에. <span class="t-num">data-veil="glow"</span></p>
+        </div>
+        <Panel class="veil-demo">
+          <p class="t-h3">패널</p>
+          <p class="t-small">연락처, 표, 메뉴처럼 묶인 정보. <span class="t-num">&lt;Panel&gt;</span></p>
+        </Panel>
+      </div>
+    </div>
+
+    <div class="veil-band" data-veil="floor">
+      <div class="wrap veil-band__in">
+        <div>
+          <p class="t-h3">바닥 막</p>
+          <p class="t-small">사진 격자와 목록은 위아래가 풍경으로 풀리는 어두운 바닥 위에 놓습니다. <span class="t-num">data-veil="floor"</span></p>
+          <ul class="veil-list">
+            {
+              veils.map((v) => (
+                <li>
+                  <span class="veil-list__chip"><span style={`background:var(${v.name})`} /></span>
+                  <span class="t-note">{v.name}</span>
+                  <span class="t-small">{v.use}</span>
+                </li>
+              ))
+            }
+          </ul>
+        </div>
+        {
+          workCover ? (
+            <Photo src={workCover} alt="평면도에서 만든 3D 모델이 웹 뷰어에 표시된 화면" ratio="16 / 10" sizes="(min-width: 60rem) 40rem, 100vw" frame caption="사진은 가는 테두리와 아래로 떨어지는 그림자로 띄웁니다." tilt />
+          ) : (
+            <Frame empty ratio="16 / 10" note="사진" />
+          )
+        }
+      </div>
+    </div>
+  </section>
+
+  <!-- ─────────────── motion ─────────────── -->
+  <section id="motion" class="sheet" data-veil="rise">
+    <div class="wrap">
+      <ChapterTitle title="움직임" line="속성 하나로 붙입니다. 화면에 들어올 때 한 번 재생되고, 버튼으로 다시 볼 수 있습니다." />
+
+      <div class="samples">
+        <article class="sample sample--wide" id="s-lines">
+          <header class="sample__head">
+            <Note tone="bright">data-reveal="lines"</Note>
+            <Button size="sm" icon="play" data-replay="#s-lines">다시 재생</Button>
+          </header>
+          <p class="t-h1" data-reveal="lines">건축을 배웠고,<br />도면을 읽는 AI를 만듭니다</p>
+          <p class="t-small">큰 제목이 줄마다 가려졌다 올라옵니다.</p>
+        </article>
+
+        <article class="sample sample--wide" id="s-level">
+          <header class="sample__head">
+            <Note tone="bright">&lt;ChapterTitle&gt; data-reveal="level"</Note>
+            <Button size="sm" icon="play" data-replay="#s-level">다시 재생</Button>
+          </header>
+          <ChapterTitle level={2} title="이력" line="장이 바뀌면 레벨선이 그어지고 표식이 그 위에 내려앉습니다." />
+        </article>
+
+        <article class="sample" id="s-sand">
+          <header class="sample__head">
+            <Note tone="bright">&lt;Photo reveal&gt; data-reveal="sand"</Note>
+            <Button size="sm" icon="play" data-replay="#s-sand">다시 재생</Button>
+          </header>
+          {
+            workCover ? (
+              <Photo src={workCover} alt="평면도에서 만든 3D 모델이 웹 뷰어에 표시된 화면" ratio="16 / 10" sizes="(min-width: 60rem) 36rem, 100vw" reveal />
+            ) : (
+              <Frame empty ratio="16 / 10" />
+            )
+          }
+          <p class="t-small">사진을 덮은 모래가 바람에 쓸려 나갑니다.</p>
+        </article>
+
+        <article class="sample" id="s-count">
+          <header class="sample__head">
+            <Note tone="bright">&lt;Dim count&gt; data-count</Note>
+            <Button size="sm" icon="play" data-replay="#s-count">다시 재생</Button>
+          </header>
+          <div class="sample__dims" data-reveal="stagger">
+            <Dim value="153" label="magno.kr 서비스 코드 커밋" count />
+            <Dim value="0.92" label="벽 검출 정확도 (검증 IoU)" count />
+            <Dim value="6단계" label="AI 분석 파이프라인" count />
+          </div>
+          <p class="t-small">숫자가 0에서 세어 올라옵니다. 묶음은 <span class="t-num">data-reveal="stagger"</span>로 차례로 나옵니다.</p>
+        </article>
+
+        <article class="sample" id="s-press">
+          <header class="sample__head">
+            <Note tone="bright">&lt;Button magnet&gt; data-magnet</Note>
+          </header>
+          <div class="sample__row sample__row--roomy">
+            <Button variant="solid" iconEnd="arrow-right" magnet>작업 보기</Button>
+            <Button icon="copy" magnet>이메일 복사</Button>
+            <Button icon="repo" label="GitHub 열기" magnet />
+            <Button icon="chat" label="카카오톡으로 연락" magnet />
+          </div>
+          <p class="t-small">누르면 살짝 눌리고, 마우스를 올리면 그쪽으로 끌려옵니다.</p>
+        </article>
+
+        <article class="sample" id="s-tilt">
+          <header class="sample__head">
+            <Note tone="bright">&lt;Photo tilt parallax&gt;</Note>
+          </header>
+          {
+            stepThumb ? (
+              <Photo src={stepThumb} alt="Revit에서 자동으로 만들어진 3D 모델" ratio="16 / 10" sizes="(min-width: 60rem) 36rem, 100vw" tilt parallax />
+            ) : (
+              <Frame empty ratio="16 / 10" />
+            )
+          }
+          <p class="t-small">마우스를 따라 기울고, 스크롤하면 틀 안에서 사진이 천천히 밀립니다.</p>
+        </article>
+
+        <article class="sample sample--wide" id="s-filter">
+          <header class="sample__head">
+            <Note tone="bright">data-filter-chips, data-filter, data-tags</Note>
+          </header>
+          <div class="sample__row" data-filter-chips="#filter-grid">
+            <Chip pressed count={tiles.length} data-filter="all">전체</Chip>
+            <Chip count={tiles.filter((t) => t.tag === 'ai').length} data-filter="ai">AI·비전</Chip>
+            <Chip count={tiles.filter((t) => t.tag === 'arch').length} data-filter="arch">건축</Chip>
+            <Chip count={tiles.filter((t) => t.tag === 'service').length} data-filter="service">운영한 서비스</Chip>
+          </div>
+          <ul class="filter-grid" id="filter-grid">
+            {
+              tiles.map((t) => (
+                <li data-tags={t.tag}>
+                  <Photo src={t.src} alt={`${t.name} 작업 화면`} ratio="4 / 3" sizes="(min-width: 60rem) 18rem, 50vw" widths={[320, 640]} caption={t.name} />
+                </li>
+              ))
+            }
+          </ul>
+          <p class="t-small">칩의 채움이 왼쪽에서 차오르고, 사진들이 가라앉았다 다시 올라옵니다.</p>
+        </article>
+      </div>
+    </div>
+
+    <div class="sample-strip">
+      <div class="wrap">
+        <div class="sample__head"><Note tone="bright">&lt;Strip&gt; data-marquee</Note></div>
+      </div>
+      {
+        tiles.length > 2 && (
+          <Strip label="사진 띠 견본" direction="right" speed={28}>
+            {tiles.map((t) => <Photo src={t.src} alt={`${t.name} 작업 화면`} ratio="4 / 3" sizes="20rem" widths={[320, 640]} />)}
+          </Strip>
+        )
+      }
+      <p class="wrap t-small">사진 띠는 끝없이 흐르고, 스크롤하면 그 방향으로 빨라집니다. 마우스를 올리면 멈춥니다.</p>
+    </div>
+  </section>
+
+  <!-- ─────────────── stair progress ─────────────── -->
+  <section id="progress" class="sheet sheet--open">
+    <div class="wrap progress">
+      <Panel pad="lg" class="progress__text">
+        <ChapterTitle title="계단 진행 표시" line="화면 구석에 떠 있는 작은 계단. 장을 지날 때마다 단이 솟아 쌓이고, 되돌아가면 가라앉습니다." />
+        <ul class="legend">
+          <li><span class="legend__mark legend__mark--done"></span>지나온 단: 달빛 받은 모래</li>
+          <li><span class="legend__mark legend__mark--now"></span>지금 있는 단: 강의 색</li>
+          <li><span class="legend__mark legend__mark--todo"></span>아직 없는 단: 먹줄만</li>
+        </ul>
+        <div class="progress__keys" data-progress-keys>
+          <Button size="sm" icon="arrow-down" data-step-by="-1">한 단 아래</Button>
+          <Button size="sm" variant="solid" icon="arrow-up" data-step-by="1">한 단 위</Button>
+        </div>
+        <p class="t-small">단을 직접 눌러도 됩니다. 실제 화면에서는 스크롤이 이 일을 합니다.</p>
+      </Panel>
+      <div class="progress__live" data-progress-demo>
+        <StairProgress current={2} uid="-live" manual />
+      </div>
+      <ul class="progress__sizes">
+        <li><StairProgress current={5} uid="-md" manual /><span class="t-small">실제 크기</span></li>
+        <li><StairProgress current={3} size="sm" uid="-sm" manual /><span class="t-small">작은 크기</span></li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- ─────────────── child mark ─────────────── -->
+  <section id="child" class="sheet" data-veil="rise">
+    <div class="wrap">
+      <ChapterTitle title="어린 나" line="얼굴도 웃음도 그리지 않습니다. 고개를 들어 위를 보는 조용한 실루엣 하나. 세 가지 중에 골라 주세요." />
+      <ul class="poses">
+        {
+          poseNames.map((pose, i) => (
+            <li class="pose">
+              <div class="pose__stage">
+                <ChildMark pose={pose} size={220} ground star label={`어린 나 시안 ${i + 1}: ${childPoses[pose].name}`} />
+              </div>
+              <div class="pose__foot">
+                <p class="pose__name">
+                  <Note tone="bright">{['A', 'B', 'C'][i]}</Note> {childPoses[pose].name}
+                  {pose === childDefault && <Tag tone="sand">지금 쓰는 것</Tag>}
+                </p>
+                <div class="pose__small">
+                  <ChildMark pose={pose} size={56} />
+                  <ChildMark pose={pose} size={28} />
+                </div>
+              </div>
+            </li>
+          ))
+        }
+      </ul>
+
+      <div class="favicons">
+        <div>
+          <p class="t-h3">파비콘</p>
+          <p class="t-small">16px에서는 사람이 읽히지 않아, 별과 계단 두 단으로 바꿨습니다.</p>
+        </div>
+        <ul class="favicons__list">
+          <li>
+            <img src="/favicon.svg" width="64" height="64" alt="파비콘: 별과 계단" />
+            <img src="/favicon.svg" width="32" height="32" alt="" />
+            <img src="/favicon.svg" width="16" height="16" alt="" />
+            <span class="t-small">별과 계단 (지금 쓰는 것)</span>
+          </li>
+          <li>
+            {
+              [64, 32, 16].map((px) => (
+                <svg viewBox="0 0 32 32" width={px} height={px} role={px === 64 ? 'img' : undefined} aria-label={px === 64 ? '파비콘 대안: 별만' : undefined} aria-hidden={px === 64 ? undefined : 'true'}>
+                  <rect width="32" height="32" rx="7" fill="#020a18" />
+                  <path d={starOnly} fill="#d5e0ff" />
+                </svg>
+              ))
+            }
+            <span class="t-small">별만</span>
+          </li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- ─────────────── colour and type ─────────────── -->
+  <section id="tokens" class="sheet" data-veil="floor">
+    <div class="wrap">
+      <ChapterTitle title="색과 글자" line="그대로 둡니다. 밤 위에 별빛으로 쓰고, 쌓은 것만 모래색. Wanted Sans 한 종에 숫자만 Commit Mono." />
+      <ul class="swatches" data-reveal="stagger">
+        {
+          colors.map((c) => (
+            <li class="swatch">
+              <span class="swatch__chip" style={`background:${c.css}`} />
+              <span class="t-note swatch__name">{c.name}</span>
+              <span class="t-note">{c.hex}</span>
+              <span class="swatch__use">{c.use}</span>
+              {c.ratio && <span class="t-small">밤 위 대비 <span class="t-num">{c.ratio}:1</span></span>}
+            </li>
+          ))
+        }
+      </ul>
+      <div class="type-scale">
+        {
+          typeScale.map((t) => (
+            <div class="type-row">
+              <div class="type-row__meta">
+                <Note tone="bright">{t.token}</Note>
+                <Note>{t.spec}</Note>
+              </div>
+              <p class={t.cls}>{t.sample}</p>
+            </div>
+          ))
+        }
+      </div>
+    </div>
+  </section>
+
+  <!-- ─────────────── icons ─────────────── -->
+  <section id="icons" class="sheet" data-veil="floor">
+    <div class="wrap">
+      <ChapterTitle title="아이콘" line="24 격자, 1.25px 선, 도면 기호의 문법. 그대로 둡니다.">
+        <Fragment slot="aside">{iconNames.length}</Fragment>
+      </ChapterTitle>
+      <ul class="icon-grid">
+        {
+          iconNames.map((name) => (
+            <li>
+              <Icon name={name} size={32} />
+              <span class="t-note">{name}</span>
+            </li>
+          ))
+        }
+      </ul>
+    </div>
+  </section>
+
+  <!-- ─────────────── UI parts ─────────────── -->
+  <section id="parts" class="sheet" data-veil="floor">
+    <div class="wrap">
+      <ChapterTitle title="부품" line="누르는 것은 알약, 보는 것은 직각. 월드 위에서도 읽히게 버튼과 칩에 어두운 바탕을 넣었습니다." />
+      <div class="parts">
+        <div class="part">
+          <Note tone="bright">Button</Note>
+          <div class="part__row">
+            <Button variant="solid" iconEnd="arrow-right">작업 보기</Button>
+            <Button icon="copy">이메일 복사</Button>
+            <Button variant="quiet" iconEnd="arrow-out">magno.kr</Button>
+            <Button size="sm" icon="play">과정 재생</Button>
+            <Button icon="close" label="닫기" size="sm" />
+          </div>
+        </div>
+        <div class="part">
+          <Note tone="bright">Tag, Status</Note>
+          <div class="part__row">
+            <Tag>Next.js</Tag>
+            <Tag icon="tool">Revit</Tag>
+            <Tag tone="sand" icon="award">대상</Tag>
+            <Tag tone="teal">MAGNO</Tag>
+          </div>
+          <div class="part__row part__row--wide">
+            <Status state="live" />
+            <Status state="done" />
+            <Status state="paused" />
+          </div>
+        </div>
+        <div class="part">
+          <Note tone="bright">Note</Note>
+          <div class="part__row part__row--wide">
+            <Note>2025.10 – 2025.12</Note>
+            <Note tone="bright">EL +03</Note>
+            <Note tone="sand">ver A2</Note>
+            <Note tone="river">EL +05</Note>
+            <span class="leader-demo">독립 3D 뷰어<Note leader>2026.01.17</Note></span>
+          </div>
+        </div>
+        <div class="part">
+          <Note tone="bright">Panel corners</Note>
+          <Panel corners>
+            <p class="t-small">도면 모서리 표시가 붙은 패널. 연락 섹션처럼 한 화면에 하나만 씁니다.</p>
+          </Panel>
+        </div>
+        <div class="part">
+          <Note tone="bright">Frame (빈 틀)</Note>
+          <Frame empty ratio="16 / 9" note="사진 16:9" />
+        </div>
+        <div class="part">
+          <Note tone="bright">Photo frame zoom</Note>
+          {
+            stepThumb ? (
+              <Photo src={stepThumb} alt="Revit에서 자동으로 만들어진 3D 모델" ratio="16 / 9" sizes="(min-width: 60rem) 28rem, 100vw" caption="Master JSON으로 Revit 모델을 자동 생성" frame note="2025.12.17" zoom />
+            ) : (
+              <Frame empty ratio="16 / 9" />
+            )
+          }
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ─────────────── compositions ─────────────── -->
+  <section id="examples" class="sheet" data-veil="floor">
+    <div class="wrap">
+      <ChapterTitle title="조합 예시" line="부품과 움직임을 실제 쓰임대로 맞춘 세 가지. 사진이 가장 크고, 글은 한 줄입니다." />
+      <div class="examples">
+        <div class="example">
+          <p class="t-small">작업 카드</p>
+          <article class="work-card">
+            <a class="work-card__media" href="#examples" aria-label="2Dto3D 자세히 보기">
+              {
+                workCover ? (
+                  <Photo src={workCover} alt="평면도에서 만든 3D 모델의 벽과 문이 웹 뷰어에 표시된 화면" ratio="16 / 10" sizes="(min-width: 60rem) 52rem, 100vw" frame reveal tilt />
+                ) : (
+                  <Frame empty ratio="16 / 10" note="대표 사진 16:10" />
+                )
+              }
+            </a>
+            <div class="work-card__foot" data-reveal="stagger" data-reveal-delay="0.3">
+              <div>
+                <h3 class="t-h3">2Dto3D</h3>
+                <p class="work-card__line">평면도 이미지 한 장을 AI가 읽어 3D BIM 모델로 바꾸는 웹 서비스</p>
+              </div>
+              <Button href="#examples" icon="arrow-right" label="2Dto3D 자세히 보기" magnet />
+            </div>
+            <div class="work-card__meta">
+              <Status state="done" />
+              <Note>2025.10 – 2025.12</Note>
+              <Tag>Next.js</Tag>
+              <Tag>Three.js</Tag>
+              <Tag>Gemini API</Tag>
+            </div>
+          </article>
+        </div>
+
+        <div class="example">
+          <p class="t-small">수상 사진 타일</p>
+          <article class="award-tile">
+            {
+              certificate ? (
+                <Photo src={certificate} alt="구름톤 유니브 4기 수료증" ratio="4 / 3" fit="contain" sizes="(min-width: 60rem) 24rem, 100vw" frame="sm" note="2025.09.20" zoom reveal revealDelay={0.15} />
+              ) : (
+                <Frame empty gap="sm" ratio="4 / 3" note="상장 사진 4:3" />
+              )
+            }
+            <div class="award-tile__foot">
+              <p class="award-tile__title">구름톤 유니브 4기 수료</p>
+              <Tag icon="document">수료증</Tag>
+              <span class="award-tile__zoom"><Icon name="zoom" size={18} /></span>
+            </div>
+          </article>
+        </div>
+
+        <div class="example example--career">
+          <p class="t-small">이력 계단. 위에서부터 진행 중인 단, 쌓은 단, 부서진 단, 쌓은 단</p>
+          <StairList steps={3}>
+            <StairStep k={2} state="ongoing" date="2026">
+              <div class="step-body">
+                <h3 class="step-body__title">매그노(MAGNO)</h3>
+                <Status state="live" />
+              </div>
+            </StairStep>
+            <StairStep k={1} date="2025.12">
+              <div class="step-body">
+                {stepThumb && <Photo class="step-body__thumb" src={stepThumb} alt="Revit에서 자동으로 만들어진 3D 모델" ratio="4 / 3" widths={[160, 320]} sizes="6rem" frame="sm" />}
+                <div>
+                  <h3 class="step-body__title">2Dto3D 최종 발표</h3>
+                  <p class="t-small">평면도 한 장으로 Revit 모델까지</p>
+                </div>
+              </div>
+            </StairStep>
+            <StairStep k={0} state="crumbled" date="2025">
+              <p>디고라</p>
+            </StairStep>
+            <StairStep k={0} date="2025.09">
+              <div class="step-body">
+                {certificate && <Photo class="step-body__thumb" src={certificate} alt="구름톤 유니브 4기 수료증" ratio="4 / 3" fit="contain" widths={[160, 320]} sizes="6rem" frame="sm" />}
+                <div>
+                  <h3 class="step-body__title">구름톤 유니브 4기 수료</h3>
+                  <p class="t-small">PM</p>
+                </div>
+              </div>
+            </StairStep>
+          </StairList>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ─────────────── still pictures kept for devices without 3D ─────────────── -->
+  <section id="fallback" class="sheet" data-veil="floor">
+    <div class="wrap">
+      <ChapterTitle title="3D를 끈 기기용 그림" line="평면 단면도와 강 구분선은 주인공 자리에서 내렸습니다. 지우지 않고, 3D가 꺼진 기기의 정지 그림이나 작은 장식으로 남겨 둡니다." as="h3" />
+      <figure class="fallback">
+        <div class="fallback__art"><HeroArt /></div>
+        <figcaption class="t-small"><span class="t-num">HeroArt</span>: 단면도 한 장, 약 15KB</figcaption>
+      </figure>
+    </div>
+    <River note="강 구분선의 평면 판. 3D 강이 없을 때만 씁니다." />
+  </section>
+
+  <footer class="sheet-foot" data-veil="floor">
+    <p class="wrap t-small">토큰, 아이콘 이름, 부품과 움직임 사용법은 <span class="t-num">src/components/ui/README.md</span>에 있습니다.</p>
+  </footer>
+
+  <script>
+    // Sheet-only helpers: replay buttons and the hand-driven stair indicator.
+    document.addEventListener('click', (event) => {
+      const button = (event.target as Element).closest<HTMLElement>('[data-replay]');
+      if (!button) return;
+      document.querySelector(button.dataset.replay!)?.dispatchEvent(new CustomEvent('ui:replay', { bubbles: true }));
+    });
+
+    const demo = document.querySelector('[data-progress-demo] [data-stair-progress]');
+    const setLevel = (level: number) => {
+      demo?.querySelectorAll<HTMLElement>('a[data-step]').forEach((a) => {
+        const n = Number(a.dataset.step);
+        a.dataset.state = n < level ? 'done' : n === level ? 'current' : 'todo';
+        if (n === level) a.setAttribute('aria-current', 'true');
+        else a.removeAttribute('aria-current');
+      });
+    };
+    const currentLevel = () => Number(demo?.querySelector<HTMLElement>('a[data-state="current"]')?.dataset.step ?? 0);
+    demo?.addEventListener('click', (event) => {
+      const link = (event.target as Element).closest<HTMLElement>('a[data-step]');
+      if (!link) return;
+      event.preventDefault();
+      setLevel(Number(link.dataset.step));
+    });
+    document.querySelector('[data-progress-keys]')?.addEventListener('click', (event) => {
+      const button = (event.target as Element).closest<HTMLElement>('[data-step-by]');
+      if (button) setLevel(Math.max(0, Math.min(6, currentLevel() + Number(button.dataset.stepBy))));
+    });
+  </script>
+</Base>

@@ -1,0 +1,327 @@
+---
+// 연락 (EL +06). The end of the climb: the sky takes the screen, and the ways to reach the
+// owner sit in the bottom corner like the title block of a drawing.
+//
+//   <Contact />               home: <section id="contact" data-chapter="contact">, one screen tall
+//   <Contact standalone />    another page (/magno): no chapter mark, no level number, shorter
+//
+// Email and KakaoTalk ID copy on press (src/scripts/magno/copy.ts). Without script the email
+// row is a mailto link. No phone number, by the owner's decision.
+import ChapterTitle from '@/components/ui/ChapterTitle.astro';
+import Panel from '@/components/ui/Panel.astro';
+import Icon from '@/icons/Icon.astro';
+import ChildMark from '@/art/ChildMark.astro';
+import { site, chapters } from '@/data/site';
+
+interface Props {
+  standalone?: boolean;
+  /** The line under the title. */
+  line?: string;
+}
+
+const { standalone = false, line = '계단은 여기서 끝나지 않습니다. 함께 쌓을 일이 있으면 알려 주세요.' } = Astro.props;
+const level = chapters.find((c) => c.id === 'contact')?.level;
+const { email, github, kakao } = site.contact;
+const [githubHost, ...githubPath] = github.replace(/^https?:\/\//, '').split('/');
+---
+
+<section
+  class="ct"
+  id="contact"
+  data-chapter={standalone ? undefined : 'contact'}
+  data-standalone={standalone ? '' : undefined}
+  data-magno-contact
+>
+  <div class="ct__in wrap">
+    <div class="ct__head">
+      <ChapterTitle level={standalone ? undefined : level} title="연락" line={line} />
+    </div>
+
+    <div class="ct__sky" aria-hidden="true"></div>
+
+    <div class="ct__foot">
+      <div class="ct__child">
+        <ChildMark size={148} label="첫 단에 앉아 별을 올려다보는 어린 나" />
+      </div>
+
+      <Panel class="ct__block" pad="none" corners>
+        <p class="ct__name">
+          <span>{site.name}</span>
+          <span class="t-note">{site.nameEn}</span>
+        </p>
+        <ul class="ct__rows">
+          <li>
+            <a class="ct__row" href={`mailto:${email}`} data-magno-copy={email} data-copy-name="이메일">
+              <span class="ct__key">
+                <Icon name="mail" size={20} />
+                이메일
+              </span>
+              <span class="ct__value">{email}</span>
+              <span class="ct__act">
+                <Icon name="copy" size={16} class="ct__icon-idle" />
+                <Icon name="check" size={16} class="ct__icon-done" />
+                <span data-copy-label>복사</span>
+              </span>
+            </a>
+          </li>
+          <li>
+            <a class="ct__row" href={github} target="_blank" rel="noopener">
+              <span class="ct__key">
+                <Icon name="repo" size={20} />
+                GitHub
+              </span>
+              <span class="ct__value">
+                <span class="ct__host">{githubHost}/</span>
+                {githubPath.join('/')}
+              </span>
+              <span class="ct__act">
+                <Icon name="arrow-out" size={16} />
+                <span>열기</span>
+              </span>
+            </a>
+          </li>
+          <li>
+            <button class="ct__row" type="button" data-magno-copy={kakao} data-copy-name="카카오톡 ID">
+              <span class="ct__key">
+                <Icon name="chat" size={20} />
+                카카오톡
+              </span>
+              <span class="ct__value">{kakao}</span>
+              <span class="ct__act">
+                <Icon name="copy" size={16} class="ct__icon-idle" />
+                <Icon name="check" size={16} class="ct__icon-done" />
+                <span data-copy-label>복사</span>
+              </span>
+            </button>
+          </li>
+        </ul>
+      </Panel>
+    </div>
+    <p class="visually-hidden" aria-live="polite" data-magno-copy-status></p>
+  </div>
+</section>
+
+<script>
+  import '@/scripts/magno/copy.ts';
+</script>
+
+<style>
+  .ct {
+    position: relative;
+  }
+
+  .ct__in {
+    display: grid;
+    grid-template-rows: auto minmax(12rem, 1fr) auto;
+    min-height: 100vh;
+    min-height: 100svh;
+    padding-block: var(--space-9) var(--space-7);
+  }
+
+  .ct[data-standalone] .ct__in {
+    grid-template-rows: auto minmax(5rem, 1fr) auto;
+    min-height: 70vh;
+    min-height: 70svh;
+  }
+
+  .ct__head {
+    max-width: 44rem;
+  }
+
+  .ct__head :global(.chapter-title__text),
+  .ct__head :global(.chapter-title__line) {
+    text-shadow: var(--text-halo);
+  }
+
+  /* the ground: one line across the page. The child sits on it, the block stands on it. */
+  .ct__foot {
+    position: relative;
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: var(--space-6);
+    padding-bottom: var(--space-5);
+  }
+
+  .ct__foot::after {
+    content: '';
+    position: absolute;
+    inset: auto 0 0 0;
+    height: var(--line-hair);
+    background: linear-gradient(to right, var(--star-60), var(--star-20) 45%, var(--star-20));
+  }
+
+  .ct__child {
+    flex: none;
+    /* the floor of the figure's step (y 62 of 64) meets the ground line */
+    margin-bottom: calc(var(--space-5) * -1 - 4px);
+    filter: drop-shadow(0 0 14px rgb(2 10 24 / 0.9));
+  }
+
+  .ct__foot :global(.ct__block) {
+    width: min(100%, 31rem);
+  }
+
+  /* ── the title block ────────────────────────────────────────────────── */
+  .ct__name {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-4);
+    padding: var(--space-4) var(--space-5);
+    font-size: var(--fs-h3);
+    font-weight: var(--fw-bold);
+    letter-spacing: var(--ls-heading);
+    line-height: 1.2;
+  }
+
+  .ct__rows > li {
+    border-top: var(--line-hair) solid var(--star-20);
+  }
+
+  .ct__row {
+    display: grid;
+    grid-template-columns: 6.75rem minmax(0, 1fr) auto;
+    align-items: stretch;
+    width: 100%;
+    min-height: 3.5rem;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    text-align: left;
+    text-decoration: none;
+    cursor: pointer;
+    transition: background-color var(--dur-fast) var(--ease);
+  }
+
+  .ct__row:hover {
+    background: var(--star-05);
+  }
+
+  .ct__row:active {
+    background: var(--star-10);
+  }
+
+  .ct__row:focus-visible {
+    outline-offset: -3px;
+  }
+
+  .ct__rows > li:last-child .ct__row {
+    border-radius: 0 0 var(--r-panel) var(--r-panel);
+  }
+
+  .ct__key,
+  .ct__value,
+  .ct__act {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    padding-inline: var(--space-4);
+  }
+
+  .ct__key {
+    padding-left: var(--space-5);
+    border-right: var(--line-hair) solid var(--star-20);
+    font-size: var(--fs-small);
+    color: var(--star-80);
+  }
+
+  .ct__value {
+    gap: 0;
+    min-width: 0;
+    font-family: var(--font-mono);
+    font-size: 0.9375rem;
+    letter-spacing: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .ct__act {
+    padding-right: var(--space-5);
+    font-size: var(--fs-small);
+    color: var(--star-60);
+    white-space: nowrap;
+    transition: color var(--dur-fast) var(--ease);
+  }
+
+  .ct__row:hover .ct__act,
+  .ct__row:focus-visible .ct__act {
+    color: var(--star);
+  }
+
+  .ct__row :global(.ct__icon-done) {
+    display: none;
+  }
+
+  /* copied: the mark settles like a finished step */
+  .ct__row[data-copied] .ct__act {
+    color: var(--sand);
+  }
+
+  .ct__row[data-copied] :global(.ct__icon-idle) {
+    display: none;
+  }
+
+  .ct__row[data-copied] :global(.ct__icon-done) {
+    display: block;
+    animation: ct-done var(--dur-slow) var(--ease-stack);
+  }
+
+  @keyframes ct-done {
+    from {
+      transform: scale(0.3) translateY(-6px);
+      opacity: 0;
+    }
+  }
+
+  @media (max-width: 52rem) {
+    .ct__in {
+      grid-template-rows: auto minmax(42vh, 1fr) auto;
+      padding-bottom: var(--space-6);
+    }
+
+    /* block first, then the child alone on the ground line: the last thing on the page */
+    .ct__foot {
+      flex-direction: column-reverse;
+      align-items: stretch;
+      gap: var(--space-7);
+    }
+
+    .ct__child {
+      align-self: flex-start;
+    }
+
+    .ct__child :global(.child-mark) {
+      width: auto;
+      height: 112px;
+    }
+
+    .ct__foot :global(.ct__block) {
+      width: 100%;
+    }
+
+    .ct__row {
+      grid-template-columns: 5.75rem minmax(0, 1fr) auto;
+    }
+
+    .ct__key {
+      padding-inline: var(--space-4) var(--space-2);
+    }
+
+    .ct__key :global(.icon) {
+      display: none;
+    }
+
+    .ct__value,
+    .ct__act {
+      padding-inline: var(--space-3);
+    }
+
+    .ct__name {
+      padding-inline: var(--space-4);
+    }
+
+    .ct__host {
+      display: none;
+    }
+  }
+</style>

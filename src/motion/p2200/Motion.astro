@@ -1,0 +1,31 @@
+---
+// 과정 모션그래픽: 2200. <MotionSlot name="p2200" /> 가 이 파일을 그린다.
+//   variant="full"     상세 페이지용(넓은 그림, 좁은 화면에서는 세로 그림으로 바뀜)
+//   variant="compact"  좁은 자리용(세로 그림)
+import Figure from '../shared-services/Figure.astro';
+import Scene from './Scene.astro';
+
+interface Props {
+  variant?: 'full' | 'compact';
+}
+
+const { variant = 'full' } = Astro.props;
+const uid = `p22-${variant === 'full' ? 'f' : 'c'}`;
+---
+
+<Figure
+  name="p2200"
+  variant={variant}
+  label="2200이 동작하는 과정"
+  caption="책 정보를 넣으면 책에 맞는 인스타그램 채널을 넓게 찾고, 근거가 되는 게시물이 있는 채널만 걸러 낸 뒤, 순위를 매긴 목록으로 보여 준다."
+>
+  {variant === 'full' && <Scene layout="wide" uid={`${uid}w`} />}
+  <Scene layout="tall" uid={`${uid}t`} />
+</Figure>
+
+<script>
+  import { mount } from '../shared-services/player';
+  import { script } from './script';
+
+  mount('p2200', script);
+</script>

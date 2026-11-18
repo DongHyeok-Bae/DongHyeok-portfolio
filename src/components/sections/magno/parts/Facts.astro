@@ -1,0 +1,72 @@
+---
+// 확인된 숫자: the `fact` entries of the magno collection as dimension figures.
+// A label written "무엇 — 범위" is split: the part after the dash becomes a quieter second line.
+import Dim from '@/components/ui/Dim.astro';
+import { loadMagno, splitLabel } from '../data';
+
+const { facts } = await loadMagno();
+---
+
+<ul class="facts" data-reveal="stagger">
+  {
+    facts.map((fact) => {
+      const [label, scope] = splitLabel(fact.label);
+      return (
+        <li class="facts__item">
+          <Dim value={fact.value} label={label} count />
+          {scope && <p class="facts__scope">{scope}</p>}
+        </li>
+      );
+    })
+  }
+</ul>
+
+<style>
+  .facts {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: var(--space-6) var(--space-5);
+  }
+
+  .facts__item {
+    min-width: 0;
+  }
+
+  /* the figure in MAGNO's own colour: this chapter only */
+  .facts__item :global(.dim) {
+    display: grid;
+  }
+
+  .facts__item :global(.dim__value) {
+    font-family: var(--font-mono);
+    font-size: clamp(2.5rem, 1.6rem + 3vw, 4.25rem);
+    font-weight: var(--fw-medium);
+    letter-spacing: -0.04em;
+    color: var(--magno-teal-light);
+  }
+
+  .facts__item :global(.dim__line) {
+    max-width: 9rem;
+  }
+
+  .facts__item :global(.dim__label) {
+    max-width: 22ch;
+    color: var(--star);
+    font-weight: var(--fw-medium);
+  }
+
+  .facts__scope {
+    padding-inline: 7px;
+    margin-top: 2px;
+    max-width: 26ch;
+    font-size: var(--fs-small);
+    line-height: 1.45;
+    color: var(--star-60);
+  }
+
+  @media (max-width: 60rem) {
+    .facts {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+</style>

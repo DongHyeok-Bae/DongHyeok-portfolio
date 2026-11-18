@@ -1,0 +1,67 @@
+---
+// 도면 주석 글자: mono, small. For numbers, years, EL marks, versions, sheet labels.
+// Sentences belong in normal text.
+//
+//   <Note>2025.11</Note>   <Note leader>ver A2</Note>   <Note tone="sand">EL +03</Note>
+interface Props {
+  /** Short leader line with a dot in front, as on a drawing callout. */
+  leader?: boolean;
+  /** dim = default grey, bright = star, sand = built, river = in progress only. */
+  tone?: 'dim' | 'bright' | 'sand' | 'river';
+  as?: 'span' | 'p' | 'time' | 'div';
+  class?: string;
+}
+
+const { leader = false, tone = 'dim', as: Tag = 'span', class: className } = Astro.props;
+// The mono face draws the en dash of a range ("2025.10 – 2025.12", "2026.01 – 진행 중") like a
+// minus sign. Set that one glyph in the sans face, as the MAGNO dates already did.
+const html = Astro.slots.has('default') ? await Astro.slots.render('default') : '';
+const content = html.replace(/\s*–\s*/g, '<span class="note__dash">–</span>');
+---
+
+<Tag class:list={['note', className]} data-tone={tone} data-leader={leader ? '' : undefined} set:html={content} />
+
+<style>
+  .note {
+    font-family: var(--font-mono);
+    font-size: var(--fs-note);
+    line-height: var(--lh-note);
+    letter-spacing: var(--ls-note);
+    font-variant-numeric: tabular-nums;
+    color: var(--star-60);
+  }
+
+  .note :global(.note__dash) {
+    margin-inline: 0.35em;
+    font-family: var(--font-sans);
+  }
+
+  .note[data-tone='bright'] {
+    color: var(--star);
+  }
+
+  .note[data-tone='sand'] {
+    color: var(--sand);
+  }
+
+  .note[data-tone='river'] {
+    color: var(--river);
+  }
+
+  .note[data-leader] {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  /* dot + line: a leader pointing at whatever sits to the left */
+  .note[data-leader]::before {
+    content: '';
+    width: 1.75rem;
+    height: 5px;
+    background:
+      radial-gradient(circle at 2.5px 50%, currentColor 0 2px, transparent 2.5px),
+      linear-gradient(currentColor, currentColor) left center / 100% var(--line-hair) no-repeat;
+    opacity: 0.8;
+  }
+</style>

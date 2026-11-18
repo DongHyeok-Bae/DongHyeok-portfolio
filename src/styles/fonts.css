@@ -1,0 +1,19 @@
+/*
+ * Fonts. Owned by the concept-system session. No external requests: package files only.
+ *
+ *   Wanted Sans Variable (wanted-sans)   titles and running text, Hangul + Latin, weight 400–1000.
+ *                                        Split into unicode-range subsets: the browser downloads
+ *                                        only the slices a page actually uses.
+ *   Commit Mono (@fontsource/commit-mono) drawing annotations only: numbers, years, EL marks,
+ *                                        dimension text. Latin subset, weight 400, one 28KB file.
+ *
+ * Site subsets (src/styles/fonts/, made by scripts/subset-fonts.mjs): one small file per face with
+ * exactly the characters the pages use, declared last so it wins for every character it covers.
+ * The package faces stay as the fallback for characters added later (the whole Commit Mono file is
+ * declared in site.css with the range it really covers). Base.astro preloads both subsets.
+ *
+ * Not used: pretendard (can be removed from package.json).
+ */
+
+@import 'wanted-sans/fonts/webfonts/variable/split/WantedSansVariable.css';
+@import './fonts/site.css';

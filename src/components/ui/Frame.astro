@@ -1,0 +1,79 @@
+---
+// 도면 모서리 표시가 있는 사진 틀. Corner marks sit just outside whatever is inside.
+//
+//   <Frame><Photo … /></Frame>
+//   <Frame note="2025.11"><Photo … /></Frame>
+//   <Frame empty ratio="4 / 3" note="사진 4:3" />      ← placeholder: a box with its diagonals, as on a drawing
+interface Props {
+  /** Mono annotation under the bottom-left corner (a date, a sheet number). */
+  note?: string;
+  /** Draw an empty box with diagonals instead of content. */
+  empty?: boolean;
+  /** Aspect ratio of the empty box. */
+  ratio?: string;
+  /** Distance between the content and the corner marks. */
+  gap?: 'sm' | 'md';
+  class?: string;
+}
+
+const { note, empty = false, ratio = '4 / 3', gap = 'md', class: className } = Astro.props;
+---
+
+<div class:list={['frame', className]} data-gap={gap}>
+  <div class="frame__in">
+    {empty ? <div class="frame__void" style={`aspect-ratio:${ratio}`} /> : <slot />}
+  </div>
+  {note && <span class="frame__note t-note">{note}</span>}
+</div>
+
+<style>
+  .frame {
+    --g: 10px; /* gap to the marks */
+    --l: 14px; /* mark length */
+    --c: var(--star-60);
+    position: relative;
+    min-width: 0;
+  }
+
+  .frame[data-gap='sm'] {
+    --g: 6px;
+    --l: 9px;
+  }
+
+  .frame__in {
+    position: relative;
+    padding: var(--g);
+  }
+
+  /* four corner marks: eight short lines, one background each */
+  .frame__in::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background:
+      linear-gradient(var(--c), var(--c)) left top / var(--l) var(--line) no-repeat,
+      linear-gradient(var(--c), var(--c)) left top / var(--line) var(--l) no-repeat,
+      linear-gradient(var(--c), var(--c)) right top / var(--l) var(--line) no-repeat,
+      linear-gradient(var(--c), var(--c)) right top / var(--line) var(--l) no-repeat,
+      linear-gradient(var(--c), var(--c)) left bottom / var(--l) var(--line) no-repeat,
+      linear-gradient(var(--c), var(--c)) left bottom / var(--line) var(--l) no-repeat,
+      linear-gradient(var(--c), var(--c)) right bottom / var(--l) var(--line) no-repeat,
+      linear-gradient(var(--c), var(--c)) right bottom / var(--line) var(--l) no-repeat;
+  }
+
+  .frame__void {
+    width: 100%;
+    border: var(--line-hair) solid var(--star-20);
+    background:
+      linear-gradient(to top right, transparent calc(50% - 0.5px), var(--star-10) calc(50% - 0.5px) calc(50% + 0.5px), transparent calc(50% + 0.5px)),
+      linear-gradient(to bottom right, transparent calc(50% - 0.5px), var(--star-10) calc(50% - 0.5px) calc(50% + 0.5px), transparent calc(50% + 0.5px)),
+      var(--night-deep);
+  }
+
+  .frame__note {
+    display: block;
+    padding-left: var(--g);
+    margin-top: 2px;
+  }
+</style>

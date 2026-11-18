@@ -1,0 +1,357 @@
+/*
+ * Service motion graphics (ax, p2200, talksensei): shared look.
+ * Floating sand slabs lit from above, dark objects with starlight lines on them,
+ * river colour only for what is being worked on right now.
+ * Nothing here hides anything: with no script the figure is the finished picture.
+ */
+
+.svc {
+  container-type: inline-size;
+  margin-inline: auto;
+  inline-size: 100%;
+  max-inline-size: 70rem;
+}
+
+.svc[data-variant='compact'] {
+  max-inline-size: 30rem;
+}
+
+/* a drawing sheet: square corners, night floor so it reads over the moving world */
+.svc__sheet {
+  position: relative;
+  background:
+    radial-gradient(120% 90% at 78% 0%, rgb(13 27 54 / 0.9), transparent 62%),
+    var(--night-92);
+  box-shadow:
+    inset 0 0 0 var(--line-hair) var(--star-10),
+    var(--shadow-lift);
+}
+
+.svc__svg {
+  inline-size: 100%;
+  block-size: auto;
+  overflow: hidden;
+}
+
+/* full: wide drawing, tall one when the figure itself is narrow */
+.svc[data-variant='full'] .svc__svg[data-layout='tall'] {
+  display: none;
+}
+
+@container (max-width: 44rem) {
+  .svc[data-variant='full'] .svc__svg[data-layout='wide'] {
+    display: none;
+  }
+
+  .svc[data-variant='full'] .svc__svg[data-layout='tall'] {
+    display: block;
+    max-inline-size: 30rem;
+    margin-inline: auto;
+  }
+}
+
+/* ── pause button: only once the script has armed the figure ── */
+.svc__toggle {
+  position: absolute;
+  inset-block-end: var(--space-3);
+  inset-inline-end: var(--space-3);
+  display: grid;
+  place-items: center;
+  inline-size: 2.75rem;
+  block-size: 2.75rem;
+  padding: 0;
+  border: var(--line-hair) solid var(--star-20);
+  border-radius: var(--r-pill);
+  background: var(--night-80);
+  color: var(--star);
+  cursor: pointer;
+  transition:
+    border-color var(--dur-fast) var(--ease),
+    transform var(--dur-fast) var(--ease);
+}
+
+.svc:not([data-armed]) .svc__toggle {
+  visibility: hidden;
+}
+
+.svc__toggle:hover {
+  border-color: var(--star-60);
+}
+
+.svc__toggle:active {
+  transform: scale(0.94);
+}
+
+.svc__toggle:focus-visible {
+  outline: 2px solid var(--river);
+  outline-offset: 2px;
+}
+
+.svc__toggle[aria-pressed='false'] .svc__play,
+.svc__toggle[aria-pressed='true'] .svc__pause {
+  display: none;
+}
+
+/* ── pens ── */
+.svc__svg :is(path, circle, rect, line, ellipse) {
+  vector-effect: non-scaling-stroke;
+}
+
+.svc__svg .sc {
+  vector-effect: none; /* dash-drawn gauges need the dash to scale with the drawing */
+}
+
+.svc__svg .g-grid {
+  stroke-width: var(--line-hair);
+}
+
+.svc__svg .g-chain {
+  stroke: var(--star-20);
+  stroke-width: var(--line-hair);
+  stroke-dasharray: 7 3 1 3;
+}
+
+.svc__svg .g-star {
+  fill: var(--star);
+}
+
+/* ── slabs: moonlit sand. top bright, left-front in half shade, right-front dark ── */
+.svc__svg .st-ghost {
+  stroke: var(--star-20);
+  stroke-width: var(--line-hair);
+  stroke-linejoin: round;
+}
+
+.svc__svg :is(.s-top, .s-left, .s-right) {
+  stroke: var(--night);
+  stroke-width: 0.75px;
+  stroke-linejoin: round;
+}
+
+.svc__svg .s-top {
+  fill: var(--sand);
+}
+
+.svc__svg .s-left {
+  fill: #7d7460;
+}
+
+.svc__svg .s-right {
+  fill: #3a3a3c;
+}
+
+/* contact shadow of whatever stands on the sand */
+.svc__svg .sh {
+  fill: rgb(40 30 12 / 0.34);
+}
+
+/* ── objects: night-coloured bodies ── */
+.svc__svg .b-face {
+  fill: var(--night-deep);
+  stroke: var(--star-40);
+  stroke-width: var(--line-hair);
+  stroke-linejoin: round;
+}
+
+.svc__svg .b-top {
+  fill: #33415f;
+  stroke: var(--night);
+  stroke-width: 0.5px;
+  stroke-linejoin: round;
+}
+
+.svc__svg .b-edge {
+  fill: #17233f;
+  stroke: var(--night);
+  stroke-width: 0.5px;
+  stroke-linejoin: round;
+}
+
+.svc__svg .b-screen {
+  fill: #0a1630;
+}
+
+/* lines drawn on objects */
+.svc__svg .ln {
+  stroke: var(--star);
+  stroke-width: var(--line);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.svc__svg .ln-soft {
+  stroke: var(--star-40);
+  stroke-width: var(--line);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.svc__svg .ln-dash {
+  stroke: var(--star);
+  stroke-width: var(--line);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 2.5 2.5;
+}
+
+.svc__svg .ln-sand {
+  stroke: var(--sand);
+  stroke-width: var(--line);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.svc__svg .ln-riv {
+  stroke: var(--river);
+  stroke-width: var(--line);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.svc__svg .ln-night {
+  stroke: var(--night-deep);
+  stroke-width: var(--line);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* gauges drawn with a dash (score ring) */
+.svc__svg .ring-track {
+  stroke: var(--star-20);
+  stroke-width: 3.2;
+}
+
+.svc__svg .ring-arc {
+  stroke: var(--sand);
+  stroke-width: 3.2;
+  stroke-linecap: round;
+}
+
+.svc__svg .map-sheet {
+  stroke: var(--night);
+  stroke-width: 0.75px;
+}
+
+.svc__svg .f-star {
+  fill: var(--star);
+}
+
+.svc__svg .f-soft {
+  fill: var(--star-20);
+}
+
+.svc__svg .f-sand {
+  fill: var(--sand);
+}
+
+.svc__svg .f-sand-60 {
+  fill: var(--sand-60);
+}
+
+.svc__svg .f-sand-30 {
+  fill: var(--sand-30);
+}
+
+.svc__svg .f-riv {
+  fill: var(--river);
+}
+
+.svc__svg .f-night {
+  fill: var(--night-deep);
+}
+
+.svc__svg .num {
+  fill: var(--star);
+  font-family: var(--font-mono);
+  font-weight: 700;
+}
+
+/* ── annotations: flat, like notes on a drawing ── */
+.svc__svg .lb {
+  fill: var(--star);
+  font-family: var(--font-sans);
+  font-weight: var(--fw-bold);
+  letter-spacing: -0.01em;
+  paint-order: stroke;
+  stroke: var(--night);
+  stroke-width: 3px;
+  stroke-linejoin: round;
+}
+
+.svc__svg .lb-n {
+  fill: var(--star-60);
+  font-family: var(--font-mono);
+  font-weight: 400;
+}
+
+.svc__svg .lb-mark {
+  fill: var(--sand);
+}
+
+.svc__svg .lb-lead {
+  stroke: var(--star-40);
+  stroke-width: var(--line-hair);
+}
+
+/* ── the travelling mark: where the work is right now ── */
+.svc__svg .pk-core {
+  fill: var(--river);
+}
+
+/* ── marks and bubbles shared by 2200 and 톡센세 ── */
+.svc__svg .pin-h {
+  fill: var(--night-deep);
+  stroke: var(--star);
+  stroke-width: var(--line);
+}
+
+.svc__svg .pin-h.is-sand {
+  stroke: var(--sand);
+}
+
+.svc__svg .pin-h.is-first {
+  fill: var(--sand);
+  stroke: var(--night-deep);
+}
+
+/* the page edge of a closed book */
+.svc__svg .pg {
+  fill: #aeb9da;
+  stroke: var(--night);
+  stroke-width: 0.5px;
+}
+
+/* a suggested reply: dashed outline, as in the product */
+.svc__svg .bub {
+  fill: #1b2338;
+  stroke: var(--sand);
+  stroke-width: var(--line);
+  stroke-dasharray: 4 2.5;
+}
+
+.svc__svg .bub-in {
+  fill: var(--night-rise);
+  stroke: var(--star-40);
+  stroke-width: var(--line-hair);
+}
+
+.svc__svg .bub-me {
+  fill: var(--sand-60);
+}
+
+/* the reply that gets sent */
+.svc__svg .bub-pick {
+  fill: var(--sand);
+}
+
+.svc__svg .ln-dot {
+  stroke: var(--sand);
+  stroke-width: 1.8px;
+  stroke-linecap: round;
+  stroke-dasharray: 0.01 3.2;
+}
+
+/* a channel that was found but did not pass: still there, dimmed */
+.svc__svg .is-out {
+  opacity: 0.45;
+}

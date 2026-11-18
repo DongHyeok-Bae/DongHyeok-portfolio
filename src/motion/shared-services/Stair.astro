@@ -1,0 +1,150 @@
+---
+// The stage every service figure is drawn on: floating sand slabs that climb to the upper right,
+// one per step of the process. Artwork for step i goes into the slot named `s{i}` and is drawn
+// around the local origin (centre of the slab top). See iso.ts for the projection.
+//
+// Markup the player (player.ts) relies on:
+//   svg[data-layout][data-hops]            hops = where the travelling mark rests at each step
+//   g.st[data-st=i] > .st-ghost            setting-out lines of the slab (always visible)
+//                   > .st-slab             the sand slab
+//                   > .st-obj              the artwork of the step
+//   g.st-lb[data-lb=i]                     the annotation of the step
+//   g.pk > g.pk-in                         the travelling mark (rests on the last step when still)
+import { P, slab, stairLayout, type V3 } from './iso';
+
+export interface Step {
+  /** One or two words. */
+  label: string;
+  /** Slab footprint: width along x, depth along z. */
+  w?: number;
+  d?: number;
+  /** Height of the artwork above the slab, so the annotation clears it. */
+  top?: number;
+  /** Fine adjustment of the annotation, in drawing units. */
+  nudge?: [number, number];
+}
+
+interface Props {
+  layout: 'wide' | 'tall';
+  /** Unique within the page: prefixes the gradient ids. */
+  uid: string;
+  steps: Step[];
+}
+
+const { layout, uid, steps } = Astro.props;
+const n = steps.length;
+const L = stairLayout(layout, n);
+const k = L.k;
+const tall = layout === 'tall';
+const fs = tall ? 15.5 : 15;
+
+const stations = steps.map((s, i) => {
+  const w = s.w ?? 84;
+  const d = s.d ?? 64;
+  const sl = slab(w, d);
+  const [x, y] = L.at[i];
+  // the travelling mark rests above the left-front corner of the slab
+  const hover = P([-w / 2 + 8, 6, d / 2 - 8]);
+  const [nx, ny] = s.nudge ?? [0, 0];
+  return {
+    ...s,
+    i,
+    x,
+    y,
+    sl,
+    hop: [Math.round(x + hover[0] * k), Math.round(y + hover[1] * k)],
+    lx: Math.round(x + 14 + nx),
+    ly: Math.round(y - (s.top ?? 96) * k - 15 + ny),
+    num: String(i + 1).padStart(2, '0'),
+  };
+});
+
+// faint setting-out grid on the ground, along the two isometric axes (fades out toward the sky)
+const G = 46;
+const [gx, gy] = [stations[0].x, stations[0].y + 40];
+const gp = (v: V3) => {
+  const [a, b] = P(v);
+  return `${Math.round(gx + a)} ${Math.round(gy + b)}`;
+};
+const grid: string[] = [];
+for (let k = -8; k <= 28; k++) {
+  grid.push(`M${gp([k * G, 0, -30 * G])}L${gp([k * G, 0, 30 * G])}`);
+  grid.push(`M${gp([-30 * G, 0, (k - 10) * G])}L${gp([30 * G, 0, (k - 10) * G])}`);
+}
+
+// the star the stair points at
+const last = stations[n - 1];
+const sx = Math.min(L.vw - 26, last.x + (tall ? 70 : 104));
+const sy = tall ? 30 : 34;
+const star = `M${sx} ${sy - 11}q.9 10 7.6 11q-6.7 1-7.6 11q-.9-10-7.6-11q6.7-1 7.6-11z`;
+const mark = 'M0 0h8.4l-4.2 7z';
+---
+
+<svg
+  class="svc__svg"
+  data-layout={layout}
+  data-hops={JSON.stringify(stations.map((s) => s.hop))}
+  viewBox={`0 0 ${L.vw} ${L.vh}`}
+  fill="none"
+  aria-hidden="true"
+>
+  <defs>
+    <radialGradient id={`${uid}-glow`}>
+      <stop offset="0" stop-color="var(--river)" stop-opacity="0.55"></stop>
+      <stop offset="1" stop-color="var(--river)" stop-opacity="0"></stop>
+    </radialGradient>
+    <linearGradient id={`${uid}-beam`} x1="0" x2="1" y1="0" y2="0">
+      <stop offset="0" stop-color="var(--river)" stop-opacity="0"></stop>
+      <stop offset="1" stop-color="var(--river)" stop-opacity="0.42"></stop>
+    </linearGradient>
+    <linearGradient id={`${uid}-beamv`} x1="0" x2="0" y1="0" y2="1">
+      <stop offset="0" stop-color="var(--river)" stop-opacity="0"></stop>
+      <stop offset="1" stop-color="var(--river)" stop-opacity="0.42"></stop>
+    </linearGradient>
+    <linearGradient id={`${uid}-fade`} gradientUnits="userSpaceOnUse" x1="0" x2="0" y1={L.vh * 0.2} y2={L.vh}>
+      <stop offset="0" stop-color="var(--star)" stop-opacity="0"></stop>
+      <stop offset="1" stop-color="var(--star)" stop-opacity="0.1"></stop>
+    </linearGradient>
+  </defs>
+
+  <path class="g-grid" d={grid.join('')} stroke={`url(#${uid}-fade)`}></path>
+
+  <path class="g-chain" d={`M${last.x + 26} ${Math.round(last.y - (last.top ?? 96) * k)}L${sx - 6} ${sy + 9}`}></path>
+  <path class="g-star" d={star}></path>
+
+  {
+    [...stations].reverse().map((s) => (
+      <g class="st" data-st={s.i} transform={`translate(${s.x} ${s.y}) scale(${k})`}>
+        <path class="st-ghost" d={s.sl.outline} />
+        <g class="st-slab">
+          <path class="s-right" d={s.sl.right} />
+          <path class="s-left" d={s.sl.left} />
+          <path class="s-top" d={s.sl.top} />
+        </g>
+        <g class="st-obj">
+          <slot name={`s${s.i}`} />
+        </g>
+      </g>
+    ))
+  }
+
+  {
+    stations.map((s) => (
+      <g class="st-lb" data-lb={s.i} transform={`translate(${s.lx} ${s.ly})`}>
+        <path class="lb-lead" d="M-2 6v8" />
+        <text class="lb" text-anchor="end" x="-8" y="0" font-size={fs}>
+          <tspan class="lb-n" font-size={fs - 3}>{s.num}</tspan>
+          <tspan dx="5">{s.label}</tspan>
+        </text>
+        <path class="lb-mark" d={mark} transform="translate(-6.2 4)" />
+      </g>
+    ))
+  }
+
+  <g class="pk" transform={`translate(${last.hop[0]} ${last.hop[1]})`}>
+    <g class="pk-in">
+      <circle r="13" fill={`url(#${uid}-glow)`}></circle>
+      <path class="pk-core" d="M0-5.5L5 0L0 5.5L-5 0z"></path>
+    </g>
+  </g>
+</svg>

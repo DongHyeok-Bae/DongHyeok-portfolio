@@ -1,0 +1,100 @@
+---
+// 상태 표시: a mark and a short word.
+//   live    filled dot inside a ring, river colour   "운영 중"
+//   done    sand dot                                  "완료"
+//   paused  dashed ring                               "멈춤"
+//
+//   <Status state="live" />   <Status state="live" pulse>MAGNO 대표 · 운영 중</Status>
+interface Props {
+  state: 'live' | 'done' | 'paused';
+  /** Slow ring pulse. Use on one element per screen at most (the header status). */
+  pulse?: boolean;
+  class?: string;
+}
+
+const { state, pulse = false, class: className } = Astro.props;
+const words = { live: '운영 중', done: '완료', paused: '멈춤' };
+---
+
+<span class:list={['status', className]} data-state={state} data-pulse={pulse ? '' : undefined}>
+  <span class="status__mark" aria-hidden="true"></span>
+  <span class="status__text"><slot>{words[state]}</slot></span>
+</span>
+
+<style>
+  .status {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: var(--fs-small);
+    line-height: 1.2;
+    color: var(--star-80);
+    white-space: nowrap;
+  }
+
+  .status__mark {
+    position: relative;
+    flex: none;
+    width: 0.875rem;
+    height: 0.875rem;
+    border-radius: 50%;
+  }
+
+  .status__mark::before {
+    content: '';
+    position: absolute;
+    inset: 0.25rem;
+    border-radius: 50%;
+    background: currentColor;
+  }
+
+  .status[data-state='live'] .status__mark {
+    color: var(--river);
+    border: var(--line-hair) solid var(--river-40);
+  }
+
+  .status[data-state='done'] .status__mark {
+    color: var(--sand);
+  }
+
+  .status[data-state='paused'] {
+    color: var(--star-60);
+  }
+
+  .status[data-state='paused'] .status__mark {
+    border: var(--line) dashed var(--star-60);
+  }
+
+  .status[data-state='paused'] .status__mark::before {
+    display: none;
+  }
+
+  .status[data-pulse] .status__mark::after {
+    content: '';
+    position: absolute;
+    inset: -1px;
+    border-radius: 50%;
+    border: var(--line-hair) solid var(--river);
+    animation: status-pulse 2.8s var(--ease) infinite;
+  }
+
+  @keyframes status-pulse {
+    0% {
+      transform: scale(0.6);
+      opacity: 0.9;
+    }
+
+    70%,
+    100% {
+      transform: scale(1.9);
+      opacity: 0;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .status[data-pulse] .status__mark::after {
+      animation: none;
+      opacity: 0;
+    }
+  }
+</style>

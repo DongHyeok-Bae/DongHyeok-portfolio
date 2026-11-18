@@ -1,0 +1,41 @@
+/*
+ * Motion contract. Owned by the main (orchestrating) session.
+ *
+ * A process motion graphic is a <figure data-motion> holding one inline SVG.
+ *
+ *   1. With no attributes the figure is a complete, finished picture.
+ *      Never hide things in the base styles; hide them in keyframes.
+ *   2. src/scripts/motion.ts adds [data-armed] the first time the figure
+ *      scrolls into view. Declare every animation under [data-armed]:
+ *        [data-motion][data-armed] .wall { animation: draw 9s linear infinite; }
+ *   3. The script toggles [data-playing] while the figure is on screen,
+ *      the tab is visible, and the viewer has not paused it.
+ *   4. Animate transform and opacity only (stroke-dashoffset is allowed for
+ *      line drawing). One loop lasts 12 seconds or less.
+ *   5. A <button data-motion-toggle> inside the figure pauses and resumes it.
+ */
+
+[data-motion][data-armed] *,
+[data-motion][data-armed] *::before,
+[data-motion][data-armed] *::after {
+  animation-play-state: paused;
+}
+
+[data-motion][data-armed][data-playing] *,
+[data-motion][data-armed][data-playing] *::before,
+[data-motion][data-armed][data-playing] *::after {
+  animation-play-state: running;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-motion] *,
+  [data-motion] *::before,
+  [data-motion] *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+
+  [data-motion-toggle] {
+    display: none;
+  }
+}

@@ -1,0 +1,31 @@
+---
+// 과정 모션그래픽: 톡센세. <MotionSlot name="talksensei" /> 가 이 파일을 그린다.
+//   variant="full"     상세 페이지용(넓은 그림, 좁은 화면에서는 세로 그림으로 바뀜)
+//   variant="compact"  좁은 자리용(세로 그림)
+import Figure from '../shared-services/Figure.astro';
+import Scene from './Scene.astro';
+
+interface Props {
+  variant?: 'full' | 'compact';
+}
+
+const { variant = 'full' } = Astro.props;
+const uid = `ts-${variant === 'full' ? 'f' : 'c'}`;
+---
+
+<Figure
+  name="talksensei"
+  variant={variant}
+  label="톡센세가 동작하는 과정"
+  caption="메신저 대화 캡처를 올리면 글자를 읽어 내고, 상대의 특징을 반영해 답장 다섯 개를 추천한다."
+>
+  {variant === 'full' && <Scene layout="wide" uid={`${uid}w`} />}
+  <Scene layout="tall" uid={`${uid}t`} />
+</Figure>
+
+<script>
+  import { mount } from '../shared-services/player';
+  import { script } from './script';
+
+  mount('talksensei', script);
+</script>

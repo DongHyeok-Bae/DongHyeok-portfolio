@@ -1,0 +1,71 @@
+---
+// 패널: a dark surface that floats above the 3D world. For grouped information that must stay readable
+// whatever moves behind it: the contact block, a facts table, a menu, a caption box on the open world.
+// Not a card for every item: photos carry their own depth, lists sit on a veil (data-veil).
+//
+//   <Panel>…</Panel>
+//   <Panel tone="raised" pad="lg" corners>…</Panel>
+interface Props {
+  /** surface = default, raised = one step lighter (a panel inside a panel, the header menu). */
+  tone?: 'surface' | 'raised';
+  pad?: 'none' | 'sm' | 'md' | 'lg';
+  /** Drawing corner marks outside the panel. */
+  corners?: boolean;
+  as?: 'div' | 'section' | 'aside' | 'nav' | 'article';
+  class?: string;
+  [key: string]: unknown;
+}
+
+const { tone = 'surface', pad = 'md', corners = false, as: Tag = 'div', class: className, ...rest } = Astro.props;
+---
+
+<Tag class:list={['panel', className]} data-tone={tone} data-pad={pad} data-corners={corners ? '' : undefined} {...rest}>
+  <slot />
+</Tag>
+
+<style>
+  .panel {
+    position: relative;
+    border: var(--line-hair) solid var(--star-10);
+    border-radius: var(--r-panel);
+    background: var(--surface);
+    /* lit from above, shadow thrown down onto the world */
+    box-shadow: var(--edge-light), var(--shadow-float);
+  }
+
+  .panel[data-tone='raised'] {
+    background: var(--surface-raised);
+    border-color: var(--star-20);
+  }
+
+  .panel[data-pad='sm'] {
+    padding: var(--space-4);
+  }
+
+  .panel[data-pad='md'] {
+    padding: var(--space-5);
+  }
+
+  .panel[data-pad='lg'] {
+    padding: clamp(var(--space-5), 4vw, var(--space-7));
+  }
+
+  /* four corner marks just outside the edge, as on a drawing */
+  .panel[data-corners]::before {
+    --c: var(--star-60);
+    --l: 12px;
+    content: '';
+    position: absolute;
+    inset: -9px;
+    pointer-events: none;
+    background:
+      linear-gradient(var(--c), var(--c)) left top / var(--l) var(--line) no-repeat,
+      linear-gradient(var(--c), var(--c)) left top / var(--line) var(--l) no-repeat,
+      linear-gradient(var(--c), var(--c)) right top / var(--l) var(--line) no-repeat,
+      linear-gradient(var(--c), var(--c)) right top / var(--line) var(--l) no-repeat,
+      linear-gradient(var(--c), var(--c)) left bottom / var(--l) var(--line) no-repeat,
+      linear-gradient(var(--c), var(--c)) left bottom / var(--line) var(--l) no-repeat,
+      linear-gradient(var(--c), var(--c)) right bottom / var(--l) var(--line) no-repeat,
+      linear-gradient(var(--c), var(--c)) right bottom / var(--line) var(--l) no-repeat;
+  }
+</style>

@@ -1,0 +1,177 @@
+---
+// 톡센세: 대화 캡처 → 글자 읽기 → 상대 특징 → 답장 5개.
+// Bubbles carry lines and dots only: no real conversation text anywhere.
+import Stair, { type Step } from '../shared-services/Stair.astro';
+import { P, poly, card, faceX, stairLayout } from '../shared-services/iso';
+
+interface Props {
+  layout: 'wide' | 'tall';
+  uid: string;
+}
+
+const { layout, uid } = Astro.props;
+
+const steps: Step[] = [
+  { label: '대화 캡처', top: 92 },
+  { label: '글자 읽기', d: 92, top: 78 },
+  { label: '상대 특징', top: 64 },
+  { label: '답장 5개', w: 98, d: 78, top: 104, nudge: [-12, 0] },
+];
+const L = stairLayout(layout, steps.length);
+const r1 = (v: number) => Math.round(v * 10) / 10;
+
+// the conversation: [x, y, width, mine?]. Drawn on the phone and again on the captured sheet.
+const chat: [number, number, number, boolean][] = [
+  [6, 15, 22, false],
+  [20, 27, 18, true],
+  [6, 39, 17, false],
+  [15, 51, 23, true],
+  [6, 63, 20, false],
+];
+
+// 01 the phone with the conversation, and the frame of the capture
+const phone = card(0, 22, 44, 86, 0, 5);
+const corners = 'M4.5 17.5v-5h5M34.5 12.5h5v5M39.5 69.5v5h-5M9.5 74.5h-5v-5';
+
+// 02 the captured sheet, and the text read off it
+const sheet = card(-2, 44, 38, 64, 8, 1.5);
+const text = card(-2, -4, 36, 64, 8, 1.5);
+const lines = [
+  [9, 17, false],
+  [20, 11, true],
+  [31, 13, false],
+  [42, 18, true],
+  [53, 15, false],
+] as [number, number, boolean][];
+const beam = faceX([-1.4, 72, 45]);
+const pairShadow = poly([-2, 0, 45], [-2, 0, -41], [16, 0, -37], [16, 0, 49]);
+// the sheet lifts off the phone of step 01: that offset, in this slab's own units
+const [pa, pb] = P([0, 75, 19]);
+const [sa, sb] = P([-2, 72, 44]);
+const sheetFrom = [r1((L.at[0][0] - L.at[1][0]) / L.k + pa - sa), r1((L.at[0][1] - L.at[1][1]) / L.k + pb - sb)];
+
+// 03 who the other person is
+const who = card(-3, 22, 44, 54, 6, 2);
+const traits = [
+  [5, 31, 15],
+  [22, 31, 17],
+  [5, 41, 24],
+];
+
+// 04 five replies, dealt out like a hand of cards climbing away
+const widths = [48, 56, 42, 54, 46];
+const replies = widths.map((w, j) => {
+  const o: [number, number, number] = [26 - 11 * j, 23 + 16 * j, -35 + w];
+  return { w, j, o, plane: faceX(o) };
+});
+const first = P(replies[0].o);
+const fan = replies
+  .map((b) => {
+    const [x, y] = P(b.o);
+    return { ...b, fx: r1(first[0] - x), fy: r1(first[1] - y) };
+  })
+  .reverse();
+const replyShadow = poly([-22, 0, 22], [-22, 0, -35], [36, 0, -35], [36, 0, 22]);
+---
+
+<Stair layout={layout} uid={uid} steps={steps}>
+  <g slot="s0">
+    <path class="sh" d={phone.shadow}></path>
+    <path class="b-edge" d={phone.edge}></path>
+    <path class="b-top" d={phone.top}></path>
+    <path class="b-face" d={phone.face}></path>
+    <g transform={phone.plane}>
+      <rect class="b-screen" x="3" y="3" width="38" height="80" rx="3"></rect>
+      <path class="ln-soft" d="M8 8.5h12"></path>
+      {
+        chat.map(([x, y, w, me]) => (
+          <g class="a-msg">
+            <rect class={me ? 'bub-me' : 'bub-in'} x={x} y={y} width={w} height="9" rx="4.5" />
+            <path class={me ? 'ln-night' : 'ln'} d={`M${x + 4} ${y + 4.5}h${w - 8}`} />
+          </g>
+        ))
+      }
+      <path class="ln-sand a-cap" d={corners}></path>
+      <rect class="f-star a-flash" x="3" y="3" width="38" height="80" rx="3" opacity="0"></rect>
+    </g>
+  </g>
+
+  <g slot="s1">
+    <path class="sh" d={pairShadow}></path>
+    <g class="a-text">
+      <path class="b-edge" d={text.edge}></path>
+      <path class="b-top" d={text.top}></path>
+      <path class="b-face" d={text.face}></path>
+      <g transform={text.plane}>
+        {
+          lines.map(([v, len, me]) => (
+            <g class="a-line">
+              <circle class={me ? 'f-sand' : 'f-star'} cx="6" cy={v} r="1.7" />
+              <path class="ln-dot" d={`M11 ${v}h${len}`} />
+            </g>
+          ))
+        }
+      </g>
+    </g>
+    <g class="a-sheet" data-fx={sheetFrom[0]} data-fy={sheetFrom[1]}>
+      <path class="b-edge" d={sheet.edge}></path>
+      <path class="b-top" d={sheet.top}></path>
+      <path class="b-face" d={sheet.face}></path>
+      <g transform={sheet.plane}>
+        <g transform="translate(-3 -11)">
+          {
+            chat.map(([x, y, w, me]) => (
+              <g>
+                <rect class={me ? 'bub-me' : 'bub-in'} x={x} y={y} width={w} height="9" rx="4.5" />
+                <path class={me ? 'ln-night' : 'ln'} d={`M${x + 4} ${y + 4.5}h${w - 8}`} />
+              </g>
+            ))
+          }
+        </g>
+      </g>
+    </g>
+    <g transform={beam}>
+      <g class="a-beam" opacity="0">
+        <rect x="-2" y="-16" width="42" height="16" fill={`url(#${uid}-beamv)`}></rect>
+        <path class="ln-riv" d="M-3 0h44"></path>
+      </g>
+    </g>
+  </g>
+
+  <g slot="s2">
+    <path class="sh" d={who.shadow}></path>
+    <path class="b-edge" d={who.edge}></path>
+    <path class="b-top" d={who.top}></path>
+    <path class="b-face" d={who.face}></path>
+    <g transform={who.plane}>
+      <g class="a-who">
+        <circle class="ln" cx="22" cy="15" r="9.5"></circle>
+        <circle class="f-star" cx="22" cy="12.3" r="3.1"></circle>
+        <path class="f-star" d="M15.4 21.6a6.8 5.6 0 0 1 13.2 0a9.5 9.5 0 0 1-13.2 0z"></path>
+      </g>
+      {
+        traits.map(([x, y, w]) => (
+          <g>
+            <rect class="f-soft" x={x} y={y} width={w} height="6.5" rx="3.25" />
+            <rect class="f-sand a-trait" x={x} y={y} width={w} height="6.5" rx="3.25" />
+          </g>
+        ))
+      }
+      <path class="ln-soft" d="M33 44.2h6"></path>
+    </g>
+  </g>
+
+  <g slot="s3">
+    <path class="sh" d={replyShadow}></path>
+    {
+      fan.map((b) => (
+        <g class="a-reply" data-j={b.j} data-fx={b.fx} data-fy={b.fy}>
+          <g transform={b.plane}>
+            <rect class={b.j ? 'bub' : 'bub-me bub-pick'} width={b.w} height="14" rx="7" />
+            <path class={b.j ? 'ln-sand' : 'ln-night'} d={`M7.5 7h${b.w - 15}`} />
+          </g>
+        </g>
+      ))
+    }
+  </g>
+</Stair>

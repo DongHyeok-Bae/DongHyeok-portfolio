@@ -1,0 +1,85 @@
+---
+// 치수선으로 그린 숫자 표기: one fact, measured. The dimension line is as long as the value.
+// Only for numbers with a source (project `facts`, MAGNO `fact`).
+//
+//   <Dim value="5개 층" label="한 번에 올린 도면" />
+//   <Dim value="ver A2" label="세 번째 판본" size="sm" />
+//   <Dim value="153" label="커밋" count />        ← counts up when it scrolls in
+interface Props {
+  value: string;
+  label: string;
+  size?: 'md' | 'sm';
+  /** Count the number up from zero when it scrolls in (data-count). */
+  count?: boolean;
+  class?: string;
+}
+
+const { value, label, size = 'md', count = false, class: className } = Astro.props;
+---
+
+<div class:list={['dim', className]} data-size={size}>
+  <span class="dim__value" data-count={count ? '' : undefined}>{value}</span>
+  <span class="dim__line" aria-hidden="true"></span>
+  <span class="dim__label">{label}</span>
+</div>
+
+<style>
+  .dim {
+    display: inline-grid;
+    justify-items: start;
+    min-width: 6.5rem;
+  }
+
+  .dim__value {
+    padding-inline: 7px;
+    font-size: clamp(2rem, 1.4rem + 2vw, 3rem);
+    font-weight: var(--fw-bold);
+    line-height: 1.1;
+    letter-spacing: -0.03em;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  .dim[data-size='sm'] .dim__value {
+    font-size: var(--fs-h3);
+  }
+
+  /* dimension line: two extension lines, the line, a slash tick at each end */
+  .dim__line {
+    position: relative;
+    justify-self: stretch;
+    height: 17px;
+    margin-top: 2px;
+    background:
+      linear-gradient(var(--star-40), var(--star-40)) left 7px top / var(--line-hair) 100% no-repeat,
+      linear-gradient(var(--star-40), var(--star-40)) right 7px top / var(--line-hair) 100% no-repeat,
+      linear-gradient(var(--star-40), var(--star-40)) center 9px / 100% var(--line-hair) no-repeat;
+  }
+
+  .dim__line::before,
+  .dim__line::after {
+    content: '';
+    position: absolute;
+    top: 9px;
+    width: 13px;
+    height: var(--line);
+    background: var(--star);
+    transform: translateY(-50%) rotate(-45deg);
+  }
+
+  .dim__line::before {
+    left: 1px;
+  }
+
+  .dim__line::after {
+    right: 1px;
+  }
+
+  .dim__label {
+    padding-inline: 7px;
+    margin-top: 3px;
+    font-size: var(--fs-small);
+    line-height: 1.4;
+    color: var(--star-60);
+  }
+</style>

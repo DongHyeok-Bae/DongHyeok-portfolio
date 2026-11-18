@@ -1,0 +1,36 @@
+---
+// Shell of a service motion graphic: the <figure data-motion> the contract asks for, the pause button,
+// and the switch between the wide and the tall drawing.
+//
+//   <Figure name="ax" variant={variant} label="…" caption="…">
+//     {variant === 'full' && <Scene layout="wide" uid="…" />}
+//     <Scene layout="tall" uid="…" />
+//   </Figure>
+//
+// full    = wide drawing; below 44rem of own width it swaps to the tall one (so 390px phones can read it)
+// compact = tall drawing only
+import Icon from '../../icons/Icon.astro';
+import './services.css';
+
+interface Props {
+  name: 'ax' | 'p2200' | 'talksensei';
+  variant?: 'full' | 'compact';
+  /** Short accessible name of the picture. */
+  label: string;
+  /** The whole process in one sentence, for screen readers. */
+  caption: string;
+}
+
+const { name, variant = 'full', label, caption } = Astro.props;
+---
+
+<figure class="svc" data-motion={name} data-variant={variant} role="group" aria-label={label}>
+  <div class="svc__sheet">
+    <slot />
+    <button class="svc__toggle" type="button" data-motion-toggle aria-pressed="false" aria-label="움직임 멈춤">
+      <Icon name="pause" size={18} class="svc__pause" />
+      <Icon name="play" size={18} class="svc__play" />
+    </button>
+  </div>
+  <figcaption class="visually-hidden">{caption}</figcaption>
+</figure>

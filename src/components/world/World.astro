@@ -1,0 +1,73 @@
+---
+// The 3D desert behind every page: one fixed canvas, plus a still image that
+// shows first and stays when 3D is not available (no WebGL, reduced motion,
+// a machine too slow, scripts off).
+//
+//   <World slot="world" />                 pages with chapters: scroll climbs the stairs
+//   <World slot="world" scene="river" />   pages without chapters: hold one scene
+//
+// scene: top | work | path | craft | proof | river | magno | summit | contact
+// How the rest of the site talks to it: see the header of src/world/index.ts.
+import { isScene, type SceneId } from '../../world/config';
+
+interface Props {
+  /** Scene to hold when the page has no (or only one) [data-chapter] section. */
+  scene?: SceneId;
+}
+
+const scene: SceneId = isScene(Astro.props.scene) ? Astro.props.scene : 'top';
+---
+
+<div class="world" data-world data-scene={Astro.props.scene ? scene : undefined} aria-hidden="true">
+  <div class="world__poster is-front" data-world-poster style={`background-image:url("/world/${scene}.webp")`}></div>
+  <div class="world__poster" data-world-poster></div>
+  <canvas class="world__canvas" data-world-canvas></canvas>
+</div>
+
+<script>
+  import '../../world/index.ts';
+</script>
+
+<style>
+  .world {
+    position: fixed;
+    inset: 0;
+    /* the large viewport: mobile address bars sliding away must not resize the scene */
+    height: 100lvh;
+    z-index: -1;
+    overflow: hidden;
+    background: #020a18;
+    pointer-events: none;
+    contain: strict;
+  }
+  .world__poster,
+  .world__canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+  .world__poster {
+    background-size: cover;
+    background-position: center;
+    opacity: 0;
+    transition: opacity 0.9s ease;
+  }
+  .world__poster.is-front {
+    opacity: 1;
+  }
+  .world__canvas {
+    display: block;
+    opacity: 0;
+    transition: opacity 1.2s ease;
+  }
+  .world.is-live .world__canvas {
+    opacity: 1;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .world__poster,
+    .world__canvas {
+      transition: none;
+    }
+  }
+</style>

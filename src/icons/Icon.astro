@@ -1,0 +1,59 @@
+---
+// <Icon name="level" />  ·  <Icon name="arrow-out" size={16} />  ·  <Icon name="mail" label="이메일" />
+// Inline SVG, inherits text colour. The line stays 1.25px at any size.
+import { icons, type IconName } from './icons';
+
+interface Props {
+  name: IconName;
+  /** Rendered size in px (square). */
+  size?: number;
+  /** Accessible name. Omit when the icon sits next to a text label. */
+  label?: string;
+  class?: string;
+}
+
+const { name, size = 24, label, class: className } = Astro.props;
+const body = icons[name];
+if (!body) throw new Error(`Unknown icon "${name}". See src/icons/icons.ts`);
+---
+
+<svg
+  class:list={['icon', className]}
+  viewBox="0 0 24 24"
+  width={size}
+  height={size}
+  fill="none"
+  stroke="currentColor"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+  role={label ? 'img' : undefined}
+  aria-label={label}
+  aria-hidden={label ? undefined : 'true'}
+  data-icon={name}
+  set:html={body}
+/>
+
+<style is:global>
+  .icon {
+    flex: none;
+    stroke-width: var(--line);
+  }
+
+  .icon * {
+    vector-effect: non-scaling-stroke;
+  }
+
+  .icon .s {
+    fill: var(--sand);
+    stroke: none;
+  }
+
+  .icon .f {
+    fill: currentColor;
+    stroke: none;
+  }
+
+  .icon .d {
+    stroke-dasharray: 3 3;
+  }
+</style>

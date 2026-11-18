@@ -1,0 +1,194 @@
+---
+// 사진 확대 보기. One per page; it serves every <Photo zoom> (a[data-zoom]) on that page.
+//
+//   <Lightbox />
+//
+// A photo's gallery is the nearest ancestor marked data-zoom-group (a section, a grid, one award);
+// without one, every zoomable photo in the same <section> (or the page) is the gallery.
+// Keys: ← → Home End, Esc. Touch: swipe sideways to move, swipe down to close.
+// Without scripts a[data-zoom] is a plain link to the large image.
+import Icon from '../../icons/Icon.astro';
+---
+
+<dialog class="lb" data-lightbox aria-label="사진 크게 보기">
+  <div class="lb__stage" data-lb-stage>
+    <img class="lb__img" data-lb-img src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" alt="" decoding="async" draggable="false" />
+  </div>
+  <div class="lb__bar">
+    <p class="lb__count t-note" data-lb-count aria-live="polite"></p>
+    <p class="lb__caption" data-lb-caption></p>
+  </div>
+  <button class="lb__btn lb__btn--prev" type="button" data-lb-prev aria-label="이전 사진">
+    <Icon name="arrow-left" />
+  </button>
+  <button class="lb__btn lb__btn--next" type="button" data-lb-next aria-label="다음 사진">
+    <Icon name="arrow-right" />
+  </button>
+  <button class="lb__btn lb__btn--close" type="button" data-lb-close aria-label="닫기">
+    <Icon name="close" />
+  </button>
+</dialog>
+
+<script>
+  import '../../scripts/personal/lightbox.ts';
+</script>
+
+<style is:global>
+  .lb {
+    position: fixed;
+    inset: 0;
+    z-index: var(--z-zoom);
+    width: 100vw;
+    max-width: none;
+    height: 100dvh;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--star);
+    overflow: hidden;
+    overscroll-behavior: contain;
+    touch-action: none;
+  }
+
+  .lb:not([open]) {
+    display: none;
+  }
+
+  /* the night closes over the page: flat colour, no blur */
+  .lb::backdrop {
+    background: rgb(2 10 24 / 0.96);
+  }
+
+  .lb__stage {
+    position: absolute;
+    inset: 4.25rem clamp(0.5rem, 6vw, 5.5rem) 5rem;
+    display: grid;
+    place-items: center;
+    cursor: zoom-out;
+  }
+
+  .lb__img {
+    max-width: 100%;
+    max-height: 100%;
+    width: auto;
+    height: auto;
+    object-fit: contain;
+    background: var(--night-deep);
+    outline: var(--line-hair) solid var(--star-20);
+    box-shadow: var(--shadow-float);
+    cursor: default;
+    user-select: none;
+    -webkit-user-drag: none;
+    will-change: transform;
+  }
+
+  /* caption on a level line, the count in mono at its head */
+  .lb__bar {
+    position: absolute;
+    inset: auto clamp(1rem, 6vw, 5.5rem) 1.25rem;
+    display: flex;
+    align-items: baseline;
+    gap: var(--space-4);
+    padding-top: var(--space-3);
+    border-top: var(--line-hair) solid var(--star-20);
+  }
+
+  .lb__count {
+    flex: none;
+    color: var(--star);
+  }
+
+  .lb__caption {
+    font-size: var(--fs-small);
+    line-height: 1.45;
+    color: var(--star-80);
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  .lb__btn {
+    position: absolute;
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    padding: 0;
+    border: var(--line) solid var(--star-40);
+    border-radius: var(--r-pill);
+    background: var(--night-80);
+    cursor: pointer;
+    transition:
+      border-color var(--dur-fast) var(--ease),
+      background-color var(--dur-fast) var(--ease),
+      scale var(--dur-fast) var(--ease);
+  }
+
+  .lb__btn:hover {
+    border-color: var(--star);
+    background: var(--surface-raised);
+  }
+
+  .lb__btn:active {
+    scale: 0.94;
+  }
+
+  .lb__btn[hidden] {
+    display: none;
+  }
+
+  .lb__btn--close {
+    top: 0.75rem;
+    right: clamp(0.75rem, 2vw, 1.5rem);
+  }
+
+  .lb__btn--prev,
+  .lb__btn--next {
+    top: calc(50% - 1.75rem);
+  }
+
+  .lb__btn--prev {
+    left: clamp(0.5rem, 1.5vw, 1.5rem);
+  }
+
+  .lb__btn--next {
+    right: clamp(0.5rem, 1.5vw, 1.5rem);
+  }
+
+  @media (max-width: 40rem) {
+    .lb__stage {
+      inset: 4.25rem 0.5rem 8.5rem;
+    }
+
+    /* thumbs reach the bottom corners more easily than the middle of the edges */
+    .lb__btn--prev,
+    .lb__btn--next {
+      top: auto;
+      bottom: 4.75rem;
+    }
+
+    .lb__bar {
+      bottom: 0.75rem;
+      min-height: 3.25rem;
+    }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .lb[open]::backdrop {
+      animation: lb-night var(--dur-slow) var(--ease-out);
+    }
+
+    .lb[open] :is(.lb__bar, .lb__btn) {
+      animation: lb-night var(--dur-slow) var(--ease-out);
+    }
+  }
+
+  @keyframes lb-night {
+    from {
+      opacity: 0;
+    }
+  }
+</style>

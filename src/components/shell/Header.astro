@@ -1,0 +1,443 @@
+---
+// 고정 상단: the HUD over the world. Name and status on the left, chapter tabs on a level line,
+// the stair indicator hanging in the top-right corner like a mini-map. Below 60rem the tabs fold
+// into a menu (a <details>, so it opens without scripts too).
+//
+//   <Header slot="header" />                    home: tabs scroll to chapters, the name hides while the hero shows it
+//   <Header slot="header" back="work" />        other pages: tabs go to /#chapter, a way back to that chapter
+//
+// Works with src/art/StairProgress.astro (placed here) and src/scripts/ui/progress.ts, which marks
+// the current step; src/scripts/personal/header.ts mirrors that onto the tabs.
+import Icon from '../../icons/Icon.astro';
+import Status from '../ui/Status.astro';
+import StairProgress from '../../art/StairProgress.astro';
+import { site, chapters, type ChapterId } from '../../data/site';
+
+interface Props {
+  /** True on a page that holds the chapters. Default: only on "/". */
+  home?: boolean;
+  /** Not home: the chapter this page belongs to. Shown as the way back and as the lit step. */
+  back?: ChapterId;
+}
+
+const { home = Astro.url.pathname === '/', back = 'work' } = Astro.props;
+const base = home ? '' : '/';
+const tabs = chapters.filter((c) => c.id !== 'top');
+const origin = chapters.find((c) => c.id === back) ?? chapters[1];
+const current = home ? 0 : origin.level;
+const el = (level: number) => (level === 0 ? 'EL ±0' : `EL +${String(level).padStart(2, '0')}`);
+---
+
+<header class="hd" data-header data-home={home ? '' : undefined} data-top={home ? '' : undefined}>
+  <div class="hd__bar wrap">
+    <div class="hd__id">
+      {
+        !home && (
+          <a class="hd__back" href={`/#${origin.id}`}>
+            <Icon name="arrow-left" size={18} />
+            <span>{origin.label}</span>
+          </a>
+        )
+      }
+      <a class="hd__name" href={home ? '#top' : '/'} aria-label={`${site.name}, 처음으로`}>{site.name}</a>
+      <Status state="live" class="hd__status">{site.status}</Status>
+    </div>
+
+    <nav class="hd__tabs" aria-label="장">
+      <ol>
+        {
+          tabs.map((c) => (
+            <li data-river={c.id === 'magno' ? '' : undefined}>
+              <a href={`${base}#${c.id}`} data-tab={c.level} aria-current={!home && c.id === origin.id ? 'true' : undefined}>
+                <svg class="hd__mark" viewBox="0 0 12 10" width="12" height="10" aria-hidden="true">
+                  <path d="M1 1h10L6 9z" />
+                </svg>
+                {c.label}
+              </a>
+            </li>
+          ))
+        }
+      </ol>
+      <span class="hd__rule" aria-hidden="true"><span class="hd__fill" data-header-fill></span></span>
+    </nav>
+
+    <StairProgress current={current} size="sm" base={base} uid="-hd" manual={!home} class="hd__stairs" />
+
+    <details class="hd__menu" data-header-menu>
+      <summary>
+        <span class="hd__here">
+          <svg class="hd__mark" viewBox="0 0 12 10" width="12" height="10" aria-hidden="true">
+            <path d="M1 1h10L6 9z"></path>
+          </svg>
+          <span data-header-here>{home ? chapters[0].label : origin.label}</span>
+        </span>
+        <span class="hd__burger">
+          <Icon name="menu" size={22} class="hd__icon-open" />
+          <Icon name="close" size={22} class="hd__icon-close" />
+          <span class="visually-hidden">장 목록</span>
+        </span>
+      </summary>
+      <div class="hd__sheet">
+        <ol class="hd__list">
+          {
+            chapters.map((c) => (
+              <li>
+                <a href={c.id === 'top' && !home ? '/' : `${base}#${c.id}`} data-tab={c.level} aria-current={c.level === current ? 'true' : undefined}>
+                  <span class="t-note">{el(c.level)}</span>
+                  <span>{c.label}</span>
+                </a>
+              </li>
+            ))
+          }
+        </ol>
+        <div class="hd__sheet-side">
+          <StairProgress current={current} size="sm" base={base} uid="-menu" manual={!home} />
+          <Status state="live">{site.status}</Status>
+        </div>
+      </div>
+    </details>
+  </div>
+</header>
+
+<script>
+  import '../../scripts/personal/header.ts';
+</script>
+
+<style>
+  .hd {
+    position: fixed;
+    inset: 0 0 auto 0;
+    z-index: var(--z-header);
+    pointer-events: none;
+  }
+
+  /* A scrim instead of a bar: night at the top edge, fading into the world. No blur. */
+  .hd::before {
+    content: '';
+    position: absolute;
+    inset: 0 0 auto 0;
+    height: 7rem;
+    background: linear-gradient(to bottom, rgb(2 10 24 / 0.97), rgb(2 10 24 / 0.93) 3.5rem, rgb(2 10 24 / 0.55) 5.25rem, transparent);
+    pointer-events: none;
+    transition: opacity var(--dur-slow) var(--ease);
+  }
+
+  /* over the hero the sky is already dark: let the stars through */
+  :global(.js) .hd[data-top]::before {
+    opacity: 0.55;
+  }
+
+  .hd__bar {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: var(--space-5);
+    height: 4.5rem;
+  }
+
+  .hd__bar > :global(*) {
+    pointer-events: auto;
+  }
+
+  /* ── name + status ── */
+  .hd__id {
+    display: flex;
+    align-items: center;
+    gap: var(--space-4);
+    min-width: 0;
+    transition:
+      opacity var(--dur) var(--ease),
+      transform var(--dur-slow) var(--ease-out);
+  }
+
+  /* On the home page the hero shows the name large: the small one waits above until the hero has left. */
+  :global(.js) .hd[data-top] .hd__id {
+    opacity: 0;
+    transform: translateY(-0.75rem);
+    pointer-events: none;
+    visibility: hidden;
+    transition:
+      opacity var(--dur) var(--ease),
+      transform var(--dur-slow) var(--ease-out),
+      visibility 0s var(--dur);
+  }
+
+  .hd__name {
+    font-size: 1.125rem;
+    font-weight: var(--fw-black);
+    letter-spacing: var(--ls-heading);
+    text-decoration: none;
+    white-space: nowrap;
+  }
+
+  .hd__back {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    height: 2.25rem;
+    padding: 0 0.75rem 0 0.5rem;
+    border: var(--line) solid var(--star-20);
+    border-radius: var(--r-pill);
+    background: var(--night-60);
+    font-size: var(--fs-small);
+    font-weight: var(--fw-medium);
+    text-decoration: none;
+    transition:
+      border-color var(--dur-fast) var(--ease),
+      scale var(--dur-fast) var(--ease);
+  }
+
+  .hd__back:hover {
+    border-color: var(--star);
+  }
+
+  .hd__back:active {
+    scale: 0.96;
+  }
+
+  .hd__back :global(.icon) {
+    transition: transform var(--dur) var(--ease-out);
+  }
+
+  .hd__back:hover :global(.icon) {
+    transform: translateX(-3px);
+  }
+
+  /* ── tabs on a level line ── */
+  .hd__tabs {
+    position: relative;
+    margin-left: auto;
+  }
+
+  .hd__tabs ol {
+    display: flex;
+    align-items: stretch;
+  }
+
+  .hd__tabs li {
+    display: flex;
+    align-items: stretch;
+  }
+
+  /* the river is crossed between 수상 and MAGNO: a short gap in the row with a water mark on the line */
+  .hd__tabs li[data-river] {
+    margin-left: 1.75rem;
+  }
+
+  .hd__tabs li[data-river]::before {
+    content: '';
+    position: absolute;
+    bottom: -2.5px;
+    width: 1.25rem;
+    height: 6px;
+    margin-left: -1.5rem;
+    background: radial-gradient(circle at 50% 0, transparent 3.2px, var(--river-40) 3.3px 4.4px, transparent 4.5px) 0 0 / 10px 6px repeat-x;
+  }
+
+  .hd__tabs a {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    height: 2.5rem;
+    padding: 0 0.875rem;
+    color: var(--star-80);
+    font-size: 0.9375rem;
+    font-weight: var(--fw-medium);
+    text-decoration: none;
+    white-space: nowrap;
+    transition: color var(--dur) var(--ease);
+  }
+
+  .hd__tabs a:hover {
+    color: var(--star);
+  }
+
+  .hd__tabs a[aria-current] {
+    color: var(--star);
+  }
+
+  /* the level mark: drops onto the line beside the tab you are in */
+  .hd__mark {
+    flex: none;
+    fill: none;
+    stroke: var(--river);
+    stroke-width: var(--line);
+    stroke-linejoin: round;
+  }
+
+  .hd__tabs .hd__mark {
+    position: absolute;
+    left: -0.125rem;
+    bottom: 0;
+    opacity: 0;
+    transform: translateY(-0.6rem);
+    transition:
+      opacity var(--dur) var(--ease),
+      transform var(--dur-slow) var(--ease-stack);
+  }
+
+  .hd__tabs a[aria-current] .hd__mark {
+    opacity: 1;
+    transform: none;
+  }
+
+  .hd__rule {
+    position: absolute;
+    inset: auto 0 0 0;
+    height: var(--line-hair);
+    background: var(--star-20);
+    overflow: hidden;
+  }
+
+  /* how far up the stairs: packed sand along the line */
+  .hd__fill {
+    position: absolute;
+    inset: 0;
+    background: var(--sand);
+    transform: scaleX(var(--p, 0));
+    transform-origin: left center;
+  }
+
+  /* ── the stair indicator: a mini-map hanging from the corner ── */
+  .hd__bar > :global(.hd__stairs) {
+    align-self: flex-start;
+    margin-top: 0.375rem;
+    margin-right: -0.5rem;
+  }
+
+  /* ── small screens: menu ── */
+  .hd__menu {
+    display: none;
+    margin-left: auto;
+  }
+
+  .hd__menu summary {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    list-style: none;
+    cursor: pointer;
+  }
+
+  .hd__menu summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .hd__here {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-size: var(--fs-small);
+    font-weight: var(--fw-medium);
+  }
+
+  .hd__burger {
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    border: var(--line) solid var(--star-40);
+    border-radius: var(--r-pill);
+    background: var(--night-60);
+    transition: scale var(--dur-fast) var(--ease);
+  }
+
+  .hd__menu summary:active .hd__burger {
+    scale: 0.94;
+  }
+
+  .hd__burger :global(.hd__icon-close),
+  .hd__menu[open] .hd__burger :global(.hd__icon-open) {
+    display: none;
+  }
+
+  .hd__menu[open] .hd__burger :global(.hd__icon-close) {
+    display: block;
+  }
+
+  .hd__sheet {
+    position: absolute;
+    inset: calc(100% + 0.25rem) 0 auto 0;
+    z-index: var(--z-menu);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: var(--space-4);
+    align-items: end;
+    padding: var(--space-4) var(--space-5) var(--space-5);
+    border: var(--line-hair) solid var(--star-20);
+    border-radius: var(--r-panel);
+    background: var(--surface-raised);
+    box-shadow: var(--edge-light), var(--shadow-float);
+  }
+
+  /* a closed <details> still lays its content out (hidden, but with a box of its own): take it out */
+  .hd__menu:not([open]) .hd__sheet {
+    display: none;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .hd__menu[open] .hd__sheet {
+      animation: hd-sheet var(--dur-slow) var(--ease-out);
+    }
+  }
+
+  @keyframes hd-sheet {
+    from {
+      opacity: 0;
+      transform: translateY(-0.75rem);
+    }
+  }
+
+  .hd__list a {
+    display: flex;
+    align-items: baseline;
+    gap: var(--space-4);
+    padding: 0.7rem 0;
+    border-bottom: var(--line-hair) solid var(--star-10);
+    font-size: 1.125rem;
+    font-weight: var(--fw-bold);
+    text-decoration: none;
+  }
+
+  .hd__list li:last-child a {
+    border-bottom: 0;
+  }
+
+  .hd__list a[aria-current] .t-note {
+    color: var(--river);
+  }
+
+  .hd__sheet-side {
+    display: grid;
+    justify-items: end;
+    gap: var(--space-3);
+  }
+
+  @media (max-width: 59.99rem) {
+    .hd__tabs,
+    .hd__bar > :global(.hd__stairs) {
+      display: none;
+    }
+
+    .hd__menu {
+      display: block;
+    }
+
+    .hd__bar {
+      height: 4rem;
+      gap: var(--space-3);
+    }
+  }
+
+  @media (max-width: 74.99rem) {
+    .hd :global(.hd__status) {
+      display: none;
+    }
+  }
+
+  @media (max-width: 22rem) {
+    .hd__sheet-side :global(.status) {
+      display: none;
+    }
+  }
+</style>

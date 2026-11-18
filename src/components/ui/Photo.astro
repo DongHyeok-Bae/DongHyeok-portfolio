@@ -1,0 +1,161 @@
+---
+// 사진 부품. Every photo on the site goes through this (astro:assets → AVIF + WebP, srcset, sizes).
+//
+//   <Photo src={entry.data.cover} alt={entry.data.coverAlt} sizes="(min-width: 60rem) 50vw, 100vw" />
+//   <Photo src={p.src} alt={p.alt} caption={p.caption} ratio="4 / 3" zoom />
+//   <Photo src={hero} alt="…" priority />            ← first screen only
+//   <Photo src={p.src} alt={p.alt} frame note="2025.12" caption="…" />   ← drawing corner marks around the image
+//   <Photo src={cover} alt="…" ratio="16 / 10" reveal tilt />           ← sand-sweep entrance, leans toward the pointer
+import { Picture, getImage } from 'astro:assets';
+import type { ImageMetadata } from 'astro';
+import Frame from './Frame.astro';
+
+interface Props {
+  src: ImageMetadata;
+  alt: string;
+  /** One short line under the photo. */
+  caption?: string;
+  /** Candidate widths in px. Widths larger than the source are dropped. */
+  widths?: number[];
+  /** How wide the photo is shown, e.g. "(min-width: 60rem) 33vw, 100vw". */
+  sizes?: string;
+  /** First-screen photo: load eagerly with high priority. Default is lazy. */
+  priority?: boolean;
+  /** Crop box as a CSS aspect-ratio, e.g. "4 / 3". Omit to keep the photo's own shape. */
+  ratio?: string;
+  /** With `ratio`: cover (crop, default) or contain (whole image, e.g. certificates). */
+  fit?: 'cover' | 'contain';
+  /** Wrap in a link carrying data-zoom so a viewer script can open it large. Works as a plain link without script. */
+  zoom?: boolean;
+  /** Corner marks around the image (the caption stays outside them). 'sm' for thumbnails. */
+  frame?: boolean | 'sm';
+  /** With `frame`: mono annotation under the bottom-left mark (a date). */
+  note?: string;
+  /** Entrance: a plate of sand is swept off the picture when it scrolls in. Not for `priority` photos. */
+  reveal?: boolean;
+  /** Seconds to wait before the entrance (stagger photos in a row by hand: 0, 0.08, 0.16 …). */
+  revealDelay?: number;
+  /** Depth on hover: the box leans toward the pointer, the picture slides the other way. Needs `ratio`. */
+  tilt?: boolean;
+  /** Depth on scroll: the picture drifts inside its box. true = 0.08 of its height. Needs `ratio`. */
+  parallax?: boolean | number;
+  class?: string;
+}
+
+const {
+  src,
+  alt,
+  caption,
+  widths = [480, 800, 1200, 1600],
+  sizes = '(min-width: 90rem) 86rem, 100vw',
+  priority = false,
+  ratio,
+  fit = 'cover',
+  zoom = false,
+  frame = false,
+  note,
+  reveal = false,
+  revealDelay,
+  tilt = false,
+  parallax = false,
+  class: className,
+} = Astro.props;
+
+const usable = widths.filter((w) => w <= src.width);
+if (usable.length === 0 || usable[usable.length - 1] < Math.min(src.width, 1600)) usable.push(src.width);
+
+const large = zoom ? await getImage({ src, width: Math.min(src.width, 2400), format: 'webp' }) : null;
+const Box = zoom ? 'a' : 'div';
+const Wrap = frame ? Frame : Fragment;
+const wrapProps = frame ? { gap: frame === 'sm' ? 'sm' : 'md', note } : {};
+const motionProps = {
+  'data-reveal': reveal && !priority ? 'sand' : undefined,
+  'data-reveal-delay': reveal && revealDelay ? revealDelay : undefined,
+  'data-tilt': tilt ? '' : undefined,
+  'data-parallax': parallax ? (parallax === true ? 0.08 : parallax) : undefined,
+};
+const boxProps = large
+  ? {
+      href: large.src,
+      'data-zoom': large.src,
+      'data-zoom-width': large.attributes.width,
+      'data-zoom-height': large.attributes.height,
+      'data-zoom-caption': caption ?? alt,
+      'aria-label': `${alt} 크게 보기`,
+    }
+  : {};
+---
+
+<figure class:list={['photo', className]} data-fit={ratio ? fit : undefined} data-framed={frame ? '' : undefined}>
+  <Wrap {...wrapProps}>
+  <Box class="photo__box" style={ratio ? `aspect-ratio:${ratio}` : undefined} {...boxProps} {...motionProps}>
+    <Picture
+      src={src}
+      alt={alt}
+      formats={['avif']}
+      fallbackFormat="webp"
+      widths={usable}
+      sizes={sizes}
+      loading={priority ? 'eager' : 'lazy'}
+      decoding={priority ? 'sync' : 'async'}
+      fetchpriority={priority ? 'high' : undefined}
+    />
+  </Box>
+  </Wrap>
+  {caption && <figcaption class="photo__caption">{caption}</figcaption>}
+</figure>
+
+<style>
+  .photo {
+    display: block;
+    min-width: 0;
+  }
+
+  .photo__box {
+    display: block;
+    position: relative;
+    overflow: hidden;
+    background: var(--night-deep);
+    border-radius: var(--r-sheet);
+    /* depth: a photo is a plate held above the world */
+    outline: var(--line-hair) solid var(--star-10);
+    outline-offset: -1px;
+    box-shadow: var(--shadow-lift);
+  }
+
+  a.photo__box {
+    cursor: zoom-in;
+  }
+
+  .photo__box :global(picture) {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  .photo__box :global(img) {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+
+  .photo[data-fit] .photo__box :global(img) {
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .photo[data-fit='contain'] .photo__box :global(img) {
+    object-fit: contain;
+  }
+
+  .photo[data-framed] .photo__caption {
+    padding-inline: 10px;
+  }
+
+  .photo__caption {
+    margin-top: var(--space-2);
+    font-size: var(--fs-small);
+    line-height: 1.45;
+    color: var(--star-60);
+  }
+</style>

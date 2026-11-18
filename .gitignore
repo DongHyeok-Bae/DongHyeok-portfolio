@@ -1,0 +1,26 @@
+# build / tooling
+node_modules/
+dist/
+dist-*/
+.astro/
+.netlify/
+*.log
+
+# editor / os
+.vscode/
+.DS_Store
+Thumbs.db
+
+# personal files kept in the folder but never published
+*.docx
+/donghyeok-portfoilo.png
+/donghyeok-portfoilo-removed.png
+/netlify_*.png
+
+# secrets
+.env
+.env.*
+
+# local tooling
+.claude/
+.playwright-mcp/

@@ -1,0 +1,388 @@
+---
+// 4 역량 (#craft). Three groups of chips (개발 스택 / 건축 도메인 / 툴). Picking a chip changes the board
+// beside it: the works that used that skill (matched by project `stack` / `tools` against the skill's
+// `name` / `aliases`), and for 건축 도메인 the one-line note with coursework photos.
+// Chips use the shared data-filter-chips; src/scripts/personal/craft.ts swaps the note and photos.
+// Without scripts every note and every work is simply listed.
+import { getCollection } from 'astro:content';
+import Icon from '../../../icons/Icon.astro';
+import Photo from '../../ui/Photo.astro';
+import Chip from '../../ui/Chip.astro';
+import ChapterTitle from '../../ui/ChapterTitle.astro';
+import { chapters } from '../../../data/site';
+
+const rank = { featured: 0, architecture: 1, minor: 2 } as const;
+const works = (await getCollection('projects')).sort(
+  (a, b) => rank[a.data.tier] - rank[b.data.tier] || a.data.order - b.data.order,
+);
+const skills = await getCollection('skills');
+
+const norm = (s: string) => s.toLowerCase().replace(/[\s._·-]+/g, '');
+const used = new Map(works.map((w) => [w.id, new Set([...w.data.stack, ...w.data.tools].map(norm))]));
+
+const groups = [
+  { id: 'dev', label: '개발 스택', areas: ['언어', '프런트엔드', '백엔드·데이터', 'AI·비전', '3D', '인프라', '영상'] },
+  { id: 'domain', label: '건축 도메인', areas: ['구조', 'BIM', '환경·설비', '시공·재료·공정·원가', '피난·화재 안전', '계획·경제'] },
+  { id: 'tool', label: '툴', areas: ['설계·BIM', '시뮬레이션', '개발 도구', '디자인'] },
+] as const;
+
+const items = skills.map((s) => {
+  const keys = [s.data.name, ...s.data.aliases].map(norm);
+  const hits = works.filter((w) => keys.some((k) => used.get(w.id)!.has(k))).map((w) => w.id);
+  return { id: s.id, data: s.data, hits };
+});
+
+const board = groups.map((g) => {
+  const mine = items.filter((s) => s.data.group === g.id);
+  const names = [...g.areas, ...new Set(mine.map((s) => s.data.area).filter((a) => !(g.areas as readonly string[]).includes(a)))];
+  return {
+    ...g,
+    areas: names
+      .map((area) => ({ area, skills: mine.filter((s) => s.data.area === area).sort((a, b) => a.data.order - b.data.order) }))
+      .filter((a) => a.skills.length > 0),
+  };
+});
+
+// The chip shown first: the skill that reaches the most works.
+const lead = [...items].sort((a, b) => b.hits.length - a.hits.length)[0];
+const tagsOf = (workId: string) => items.filter((s) => s.hits.includes(workId)).map((s) => s.id);
+const level = chapters.find((c) => c.id === 'craft')!.level;
+---
+
+<section class="craft" id="craft" data-chapter="craft" data-veil="rise" data-craft data-craft-lead={lead?.id}>
+  <div class="wrap">
+    <ChapterTitle level={level} title="역량" line="칩을 고르면 그 기술을 쓴 작업이 나옵니다.">
+      <Fragment slot="aside">{items.length}</Fragment>
+    </ChapterTitle>
+
+    <div class="craft__cols">
+      <div class="craft__picker" data-filter-chips="#craft-works">
+        {
+          board.map((g) => (
+            <div class="craft__group" role="group" aria-labelledby={`craft-g-${g.id}`}>
+              <h3 class="craft__group-name" id={`craft-g-${g.id}`}>
+                {g.label}
+                <span class="t-note">{g.areas.reduce((n, a) => n + a.skills.length, 0)}</span>
+              </h3>
+              <dl class="craft__areas">
+                {g.areas.map((a) => (
+                  <div class="craft__area">
+                    <dt>{a.area}</dt>
+                    <dd>
+                      {a.skills.map((s) => (
+                        <Chip data-filter={s.id} count={s.hits.length || undefined} aria-controls="craft-board">
+                          {s.data.name}
+                        </Chip>
+                      ))}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+            </div>
+          ))
+        }
+      </div>
+
+      <div class="craft__board" id="craft-board" aria-live="polite">
+        <div class="craft__notes">
+          {
+            items.map((s) => (
+              <article class="craft__note" data-skill={s.id}>
+                <header class="craft__head">
+                  <h3 class="craft__name">{s.data.name}</h3>
+                  <span class="craft__where">{s.data.area}</span>
+                </header>
+                {s.data.note && <p class="craft__line">{s.data.note}</p>}
+                {s.data.photos.length > 0 && (
+                  <div class="craft__shots" data-zoom-group>
+                    {s.data.photos.map((p) => (
+                      <Photo
+                        src={p.src}
+                        alt={p.alt}
+                        caption={p.caption}
+                        ratio="16 / 10"
+                        zoom
+                        sizes="(min-width: 60rem) 24vw, 60vw"
+                        widths={[320, 480, 720]}
+                      />
+                    ))}
+                  </div>
+                )}
+              </article>
+            ))
+          }
+        </div>
+
+        <ul class="craft__works" id="craft-works">
+          {
+            works.map((w) => (
+              <li data-tags={tagsOf(w.id).join(' ')}>
+                <a class="craft__work" href={`/work/${w.id}`}>
+                  <Photo
+                    src={w.data.cover}
+                    alt={w.data.coverAlt}
+                    ratio="16 / 10"
+                    sizes="(min-width: 60rem) 16vw, 40vw"
+                    widths={[240, 400, 640]}
+                  />
+                  <span class="craft__work-name">
+                    {w.data.title}
+                    <Icon name="arrow-right" size={14} />
+                  </span>
+                </a>
+              </li>
+            ))
+          }
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+  import '../../../scripts/personal/craft.ts';
+</script>
+
+<style>
+  .craft {
+    padding-block: var(--space-9);
+  }
+
+  .craft__cols {
+    display: grid;
+    grid-template-columns: minmax(0, 6fr) minmax(0, 5fr);
+    gap: var(--space-7);
+    align-items: start;
+    margin-top: var(--space-7);
+  }
+
+  /* ── picker ── */
+  .craft__group + .craft__group {
+    margin-top: var(--space-7);
+  }
+
+  .craft__group-name {
+    display: flex;
+    align-items: baseline;
+    gap: var(--space-3);
+    padding-bottom: var(--space-3);
+    border-bottom: var(--line-hair) solid var(--star-40);
+    font-size: var(--fs-h3);
+  }
+
+  .craft__area {
+    display: grid;
+    grid-template-columns: 8.5rem minmax(0, 1fr);
+    gap: var(--space-3);
+    align-items: baseline;
+    padding-block: var(--space-3);
+    border-bottom: var(--line-hair) solid var(--star-10);
+  }
+
+  .craft__area dt {
+    font-size: var(--fs-small);
+    color: var(--star-60);
+  }
+
+  .craft__area dd {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    margin: 0;
+  }
+
+  /* ── board: a sheet pinned beside the chips ── */
+  .craft__board {
+    position: sticky;
+    top: 6.5rem;
+    padding: var(--space-5);
+    border: var(--line-hair) solid var(--star-20);
+    border-radius: var(--r-panel);
+    background: var(--surface);
+    box-shadow: var(--edge-light), var(--shadow-float);
+  }
+
+  .craft__head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-4);
+  }
+
+  .craft__name {
+    font-size: clamp(1.5rem, 1.1rem + 1.4vw, 2.25rem);
+    letter-spacing: -0.03em;
+  }
+
+  .craft__where {
+    flex: none;
+    font-size: var(--fs-small);
+    color: var(--star-60);
+  }
+
+  .craft__line {
+    margin-top: var(--space-2);
+    color: var(--star-80);
+  }
+
+  .craft__shots {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-4);
+    margin-top: var(--space-5);
+  }
+
+  .craft__shots > :global(.photo:only-child) {
+    grid-column: 1 / -1;
+  }
+
+  .craft__works {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--space-4) var(--space-3);
+    margin-top: var(--space-5);
+    padding-top: var(--space-5);
+    border-top: var(--line-hair) solid var(--star-20);
+  }
+
+  .craft__works:not(:has(> li:not([hidden]))) {
+    display: none;
+  }
+
+  .craft__works > li[hidden] {
+    display: none;
+  }
+
+  .craft__work {
+    display: block;
+    text-decoration: none;
+  }
+
+  .craft__work :global(img) {
+    transition: transform var(--dur-slow) var(--ease-out);
+  }
+
+  .craft__work:hover :global(img) {
+    transform: scale(1.05);
+  }
+
+  .craft__work-name {
+    display: flex;
+    align-items: center;
+    gap: 0.3rem;
+    margin-top: var(--space-2);
+    font-size: var(--fs-small);
+    font-weight: var(--fw-bold);
+    line-height: 1.3;
+  }
+
+  .craft__work-name :global(.icon) {
+    color: var(--star-60);
+    transition: transform var(--dur) var(--ease-out);
+  }
+
+  .craft__work:hover .craft__work-name :global(.icon) {
+    transform: translateX(3px);
+  }
+
+  /* with scripts: one note at a time */
+  :global(.js) .craft[data-armed] .craft__note:not([data-active]) {
+    display: none;
+  }
+
+  /* without scripts: every note in a plain list */
+  .craft__note + .craft__note {
+    margin-top: var(--space-5);
+    padding-top: var(--space-5);
+    border-top: var(--line-hair) solid var(--star-10);
+  }
+
+  .craft[data-armed] .craft__note {
+    margin-top: 0;
+    padding-top: 0;
+    border-top: 0;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .craft__note[data-active] > * {
+      animation: craft-in 0.5s var(--ease-out) both;
+    }
+
+    .craft__note[data-active] > :nth-child(2) {
+      animation-delay: 0.05s;
+    }
+
+    .craft__note[data-active] > :nth-child(3) {
+      animation-delay: 0.1s;
+    }
+  }
+
+  @keyframes craft-in {
+    from {
+      opacity: 0;
+      transform: translateY(0.75rem);
+    }
+  }
+
+  @media (max-width: 59.99rem) {
+    .craft__cols {
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-5);
+    }
+
+    .craft__area {
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-2);
+    }
+
+    /* the board becomes a sheet riding the bottom edge while you pick chips */
+    .craft[data-armed] .craft__board {
+      top: auto;
+      bottom: 0.5rem;
+      z-index: var(--z-raised);
+      padding: var(--space-4);
+      background: var(--surface-raised);
+    }
+
+    .craft[data-armed] .craft__name {
+      font-size: 1.25rem;
+    }
+
+    .craft[data-armed] .craft__line {
+      margin-top: 0.15rem;
+      font-size: var(--fs-small);
+      line-height: 1.45;
+    }
+
+    .craft[data-armed] :is(.craft__shots, .craft__works) {
+      display: flex;
+      gap: var(--space-3);
+      margin: var(--space-3) calc(var(--space-4) * -1) 0;
+      padding: 0 var(--space-4);
+      border-top: 0;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+
+    .craft[data-armed] .craft__works:not(:has(> li:not([hidden]))) {
+      display: none;
+    }
+
+    .craft[data-armed] :is(.craft__shots, .craft__works) > :global(*) {
+      flex: none;
+      width: 8.5rem;
+    }
+
+    .craft[data-armed] .craft__shots :global(.photo__caption) {
+      display: none;
+    }
+
+    .craft:not([data-armed]) .craft__board {
+      position: static;
+    }
+
+    .craft:not([data-armed]) .craft__works {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+</style>

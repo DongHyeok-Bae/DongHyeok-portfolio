@@ -1,0 +1,20 @@
+---
+// Renders the process motion graphic for a project, if one has been built.
+// Owned by the main (orchestrating) session.
+//
+//   <MotionSlot name={project.data.motion} />
+//
+// Motion sessions provide src/motion/<name>/Motion.astro (name: magno | ax | p2200 | talksensei).
+// A missing component renders nothing, so pages work before the graphics exist.
+interface Props {
+  name?: string;
+  /** full = detail page, compact = inside a home section. */
+  variant?: 'full' | 'compact';
+}
+
+const { name, variant = 'full' } = Astro.props;
+const modules = import.meta.glob<{ default: any }>('../motion/*/Motion.astro', { eager: true });
+const Motion = name ? modules[`../motion/${name}/Motion.astro`]?.default : undefined;
+---
+
+{Motion && <Motion variant={variant} />}

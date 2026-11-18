@@ -1,0 +1,129 @@
+---
+// 레벨 표식이 붙은 장 제목. Each chapter starts on a level line, like a floor on a section drawing.
+// Level numbers come from src/data/site.ts → chapters. Do not invent numbers for other headings:
+// leave `level` out and only the line is drawn.
+//
+//   <ChapterTitle level={1} title="작업" line="사진을 누르면 과정이 열립니다." />
+//   <ChapterTitle title="다음 프로젝트" as="h3" />
+//
+// Entrance (data-reveal="level"): the line draws from the left, the mark drops onto it,
+// the number rolls in, the title rises line by line. Pass reveal={false} to keep it still.
+interface Props {
+  title: string;
+  /** Chapter level 0–6. Shown as "EL +02". */
+  level?: number;
+  /** The single line under the title. */
+  line?: string;
+  as?: 'h1' | 'h2' | 'h3';
+  /** id for the heading (anchor target is usually the section, not this). */
+  id?: string;
+  /** Play the entrance when the title scrolls in. */
+  reveal?: boolean;
+  class?: string;
+}
+
+const { title, level, line, as: Heading = 'h2', id, reveal = true, class: className } = Astro.props;
+const el = level === undefined ? null : level === 0 ? 'EL ±0' : `EL +${String(level).padStart(2, '0')}`;
+---
+
+<header class:list={['chapter-title', className]} data-reveal={reveal ? 'level' : undefined}>
+  <div class="chapter-title__level">
+    {
+      el && (
+        <span class="chapter-title__mark">
+          <svg viewBox="0 0 16 14" width="16" height="14" fill="none" aria-hidden="true" data-level-mark>
+            <path class="chapter-title__half" d="M8 1h7L8 13z" />
+            <path d="M1 1h14L8 13z" />
+          </svg>
+          <span class="chapter-title__el"><span class="t-note" data-level-text>{el}</span></span>
+        </span>
+      )
+    }
+    <span class="chapter-title__aside t-note" data-level-rest><slot name="aside" /></span>
+    <span class="chapter-title__rule" data-level-rule aria-hidden="true"></span>
+  </div>
+  <Heading class="chapter-title__text" id={id} data-level-title>{title}</Heading>
+  {line && <p class="chapter-title__line t-lead" data-level-rest>{line}</p>}
+</header>
+
+<style>
+  .chapter-title__level {
+    position: relative;
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: var(--space-4);
+    min-height: 1.25rem;
+  }
+
+  /* the level line: its own element so it can draw in from the left */
+  .chapter-title__rule {
+    position: absolute;
+    inset: auto 0 0 0;
+    height: var(--line-hair);
+    background: var(--star-40);
+    transform-origin: left center;
+  }
+
+  .chapter-title__mark {
+    display: inline-flex;
+    align-items: flex-end;
+    gap: var(--space-2);
+    color: var(--star);
+  }
+
+  .chapter-title__mark svg {
+    flex: none;
+    stroke: currentColor;
+    stroke-width: var(--line);
+    stroke-linejoin: round;
+    overflow: visible;
+  }
+
+  .chapter-title__half {
+    fill: currentColor;
+    stroke: none;
+  }
+
+  /* mask for the number rolling in */
+  .chapter-title__el {
+    display: block;
+    overflow: hidden;
+    padding-bottom: 3px;
+  }
+
+  .chapter-title__el .t-note {
+    display: block;
+    color: var(--star);
+  }
+
+  .chapter-title__aside {
+    margin-left: auto;
+    padding-bottom: var(--space-1);
+  }
+
+  .chapter-title__text {
+    margin-top: var(--space-5);
+    font-size: var(--fs-h2);
+    font-weight: var(--fw-bold);
+    line-height: 1.08;
+    letter-spacing: -0.03em;
+  }
+
+  h3.chapter-title__text {
+    margin-top: var(--space-4);
+    font-size: var(--fs-h3);
+    letter-spacing: var(--ls-heading);
+  }
+
+  h1.chapter-title__text {
+    font-size: var(--fs-h1);
+    font-weight: var(--fw-black);
+    letter-spacing: -0.02em;
+  }
+
+  .chapter-title__line {
+    margin-top: var(--space-3);
+    max-width: var(--measure);
+  }
+</style>

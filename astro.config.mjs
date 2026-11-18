@@ -1,0 +1,64 @@
+// Owned by the main (orchestrating) session. Sub-sessions: do not edit.
+import { defineConfig } from 'astro/config';
+import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import path from 'node:path';
+
+/**
+ * After the build, give every page <link rel="modulepreload"> for the modules its scripts import
+ * (gsap, ScrollTrigger, the motion player). Without it the browser finds gsap only after the page
+ * script has arrived, one round trip later, and the entrances (which hide their content until gsap
+ * runs) start that much later on a slow phone. Dynamic imports (the 3D engine) are left alone.
+ */
+function modulePreload() {
+  const staticImport = /\bimport\s*(?:[^"'()]*?\bfrom\s*)?["']\.\/([\w.-]+\.js)["']/g;
+  return {
+    name: 'module-preload',
+    hooks: {
+      'astro:build:done': ({ dir }) => {
+        const root = fileURLToPath(dir);
+        const cache = new Map();
+        const importsOf = (file) => {
+          if (!cache.has(file)) {
+            let code = '';
+            try {
+              code = readFileSync(path.join(root, '_astro', file), 'utf8');
+            } catch {
+              /* not a local chunk */
+            }
+            cache.set(file, [...code.matchAll(staticImport)].map((m) => m[1]));
+          }
+          return cache.get(file);
+        };
+        const pages = (d) =>
+          readdirSync(d, { withFileTypes: true }).flatMap((e) =>
+            e.isDirectory() ? (e.name === '_astro' ? [] : pages(path.join(d, e.name))) : e.name.endsWith('.html') ? [path.join(d, e.name)] : [],
+          );
+        for (const page of pages(root)) {
+          const html = readFileSync(page, 'utf8');
+          const entries = [...html.matchAll(/<script type="module" src="\/_astro\/([\w.-]+\.js)"/g)].map((m) => m[1]);
+          const found = new Set();
+          const walk = (f) => importsOf(f).forEach((i) => !found.has(i) && (found.add(i), walk(i)));
+          entries.forEach(walk);
+          entries.forEach((e) => found.delete(e));
+          if (!found.size) continue;
+          const links = [...found].map((f) => `<link rel="modulepreload" href="/_astro/${f}">`).join('');
+          writeFileSync(page, html.replace('</head>', `${links}</head>`));
+        }
+      },
+    },
+  };
+}
+
+export default defineConfig({
+  site: 'https://donghyeok-portfoilo.netlify.app',
+  compressHTML: true,
+  devToolbar: { enabled: false },
+  integrations: [modulePreload()],
+  build: {
+    // All CSS goes into the page (home: about 30KB gzip, a third of it the font faces). On a slow
+    // phone connection nine render-blocking stylesheet requests cost more than the cache they save:
+    // first paint came about a second sooner on a throttled 4G measurement.
+    inlineStylesheets: 'always',
+  },
+});

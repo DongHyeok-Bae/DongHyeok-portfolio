@@ -1,0 +1,382 @@
+---
+// MAGNO 과정 모션그래픽: 도면 한 장이 계단을 한 단씩 오르며 건물이 된다.
+//
+//   <Motion />                    full: 상세 페이지. 넓으면 가로 판, 좁으면(42rem 미만) 세로 판
+//   <Motion variant="compact" />  compact: 홈 MAGNO 장. 언제나 세로 판
+//
+// 속성이 없을 때의 모습이 완성된 그림이다(모든 단계가 한눈에 보인다).
+// 움직임은 timeline.ts의 GSAP 타임라인 하나. src/scripts/motion.ts가 보내는
+// motion:play / motion:pause 를 듣고 재생·정지한다. 계약: src/styles/motion.css
+import Icon from '../../icons/Icon.astro';
+import Scene from './Scene.astro';
+import { nextId } from './scene';
+
+interface Props {
+  variant?: 'full' | 'compact';
+  class?: string;
+}
+
+const { variant = 'full', class: className } = Astro.props;
+const uid = nextId();
+---
+
+<figure class:list={['mg', `mg--${variant}`, className]} data-motion="magno">
+  {variant === 'full' && <Scene layout="wide" uid={`${uid}w`} />}
+  <Scene layout="tall" uid={`${uid}t`} />
+  <figcaption class="visually-hidden">MAGNO가 평면도 이미지를 3D 건물과 피난 시뮬레이션으로 바꾸는 과정</figcaption>
+  <button type="button" class="mg__toggle" data-motion-toggle aria-pressed="false" aria-label="움직임 멈춤">
+    <Icon name="pause" size={16} class="mg__pause" />
+    <Icon name="play" size={16} class="mg__play" />
+  </button>
+</figure>
+
+<script>
+  import './timeline.ts';
+</script>
+
+<style is:global>
+  .mg {
+    --mg-teal: var(--magno-teal);
+    --mg-mint: var(--magno-teal-light);
+    position: relative;
+    width: 100%;
+    margin: 0;
+    container-type: inline-size;
+  }
+
+  .mg__svg {
+    display: block;
+    width: 100%;
+    height: auto;
+    overflow: visible;
+    fill: none;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .mg__wide {
+    max-width: 72rem;
+    margin-inline: auto;
+  }
+
+  .mg__tall {
+    max-width: 30rem;
+    margin-inline: auto;
+  }
+
+  .mg--full .mg__tall {
+    display: none;
+  }
+
+  @container (max-width: 42rem) {
+    .mg--full .mg__wide {
+      display: none;
+    }
+
+    .mg--full .mg__tall {
+      display: block;
+    }
+  }
+
+  /* ── treads ─────────────────────────────────────────────────────────── */
+  /* a tread is a slab of packed sand with a dark top, like the steps in the world behind */
+  .mg .tp {
+    fill: #0b1831;
+    stroke: var(--star-40);
+    stroke-width: 1;
+  }
+
+  .mg .ts {
+    fill: #8f8264;
+    stroke: var(--night);
+    stroke-width: 0.5;
+  }
+
+  .mg .tr {
+    fill: #5f5746;
+  }
+
+  .mg .tg {
+    stroke: var(--mg-teal);
+    stroke-width: 1;
+    opacity: 0.2;
+  }
+
+  .mg .dr {
+    stroke: var(--star-20);
+    stroke-width: 1;
+    stroke-dasharray: 2 4;
+  }
+
+  /* ── 01 sheet ───────────────────────────────────────────────────────── */
+  .mg .sh {
+    fill: rgb(213 224 255 / 0.11);
+    stroke: var(--star-40);
+    stroke-width: 1;
+  }
+
+  .mg .ik {
+    stroke: var(--star-80);
+    stroke-width: 0.9;
+    stroke-linecap: butt;
+  }
+
+  .mg .sb {
+    fill: var(--mg-mint);
+  }
+
+  .mg .sb0 {
+    opacity: 0.3;
+  }
+
+  .mg .sb1 {
+    opacity: 0.16;
+  }
+
+  .mg .sb2 {
+    opacity: 0.07;
+  }
+
+  .mg .sl {
+    stroke: var(--mg-mint);
+    stroke-width: 1.6;
+  }
+
+  /* ── 02 classes (the legend swatches reuse the same colours) ─────────── */
+  .mg .mw,
+  .mg .mn,
+  .mg .md {
+    stroke-width: var(--mw);
+    stroke-linecap: square;
+  }
+
+  .mg .mw {
+    stroke: rgb(213 224 255 / 0.9);
+  }
+
+  .mg .mn {
+    stroke: var(--mg-mint);
+    stroke-linecap: butt;
+  }
+
+  .mg .md {
+    stroke: var(--sand);
+    stroke-linecap: butt;
+  }
+
+  .mg .ms {
+    fill: var(--mg-teal);
+    stroke: var(--mg-teal);
+    stroke-width: 1;
+  }
+
+  .mg .msl {
+    stroke: var(--night);
+    stroke-width: 1;
+    opacity: 0.7;
+  }
+
+  .mg .lgs {
+    stroke-width: 4;
+    stroke-linecap: butt;
+    opacity: 1;
+  }
+
+  .mg .lgs.ms {
+    fill: none;
+    stroke-width: 4;
+  }
+
+  /* ── 03 / 04 vector ─────────────────────────────────────────────────── */
+  .mg .vl {
+    stroke: var(--star);
+    stroke-width: 1.15;
+    stroke-linecap: butt;
+  }
+
+  .mg .vn {
+    stroke: var(--mg-mint);
+    stroke-width: 4.6;
+  }
+
+  .mg .dm {
+    stroke: var(--sand);
+    stroke-width: 1.1;
+    stroke-linecap: butt;
+  }
+
+  /* ── 05 – 07 building ───────────────────────────────────────────────── */
+  .mg .sa {
+    fill: #0a1630;
+    stroke: var(--star-20);
+    stroke-width: 1;
+  }
+
+  .mg .se {
+    fill: #050e20;
+    stroke: var(--star-20);
+    stroke-width: 0.75;
+  }
+
+  .mg .fz,
+  .mg .fx {
+    stroke: #0a1630;
+    stroke-width: 0.6;
+  }
+
+  .mg .fz {
+    fill: #2c3f6a;
+  }
+
+  .mg .fx {
+    fill: #1a2a4f;
+  }
+
+  .mg .ft {
+    fill: var(--star);
+  }
+
+  .mg .pw {
+    fill: var(--mg-mint);
+    opacity: 0.9;
+  }
+
+  .mg .pd {
+    fill: var(--sand);
+  }
+
+  .mg .wv,
+  .mg .wt {
+    stroke: var(--mg-mint);
+    stroke-width: 1;
+    stroke-linecap: butt;
+  }
+
+  .mg .wb {
+    stroke: var(--star-40);
+    stroke-width: 1;
+  }
+
+  .mg .rf {
+    fill: rgb(20 147 138 / 0.42);
+    stroke: var(--mg-mint);
+    stroke-width: 0.9;
+  }
+
+  .mg .rl {
+    stroke: var(--mg-mint);
+    stroke-width: 1.3;
+  }
+
+  .mg .ho {
+    fill: var(--night);
+    stroke: var(--mg-teal);
+    stroke-width: 1;
+  }
+
+  .mg .pp,
+  .mg .ex {
+    fill: var(--mg-mint);
+    stroke: var(--night);
+    stroke-width: 1;
+  }
+
+  .mg .fr {
+    stroke: var(--sand);
+    stroke-width: 1.1;
+  }
+
+  .mg .fr2 {
+    fill: var(--sand-30);
+  }
+
+  .mg .ff {
+    fill: var(--sand);
+  }
+
+  .mg .gh {
+    stroke: var(--mg-mint);
+    stroke-width: 1.4;
+    stroke-dasharray: 5 4;
+  }
+
+  /* ── annotations ────────────────────────────────────────────────────── */
+  .mg text {
+    font-family: var(--font-sans);
+    font-size: var(--fs);
+    font-weight: var(--fw-medium);
+    fill: var(--star);
+    stroke: rgb(2 10 24 / 0.9);
+    stroke-width: 2.5px;
+    paint-order: stroke;
+  }
+
+  .mg .n {
+    font-family: var(--font-mono);
+    font-weight: var(--fw-regular);
+    fill: var(--mg-mint);
+    letter-spacing: 0.02em;
+  }
+
+  .mg .su,
+  .mg .fmt,
+  .mg .lgt {
+    font-size: calc(var(--fs) - 1.5px);
+  }
+
+  .mg .fmt {
+    font-family: var(--font-mono);
+    font-weight: var(--fw-regular);
+    fill: var(--star-60);
+  }
+
+  .mg .lgt {
+    fill: var(--star-80);
+  }
+
+  .mg .ld {
+    stroke: var(--star-40);
+    stroke-width: 1;
+  }
+
+  .mg .lm {
+    stroke: var(--mg-mint);
+    stroke-width: 1.1;
+  }
+
+  .mg .tf {
+    stroke: var(--mg-mint);
+    stroke-width: 1.1;
+  }
+
+  /* ── pause / play ───────────────────────────────────────────────────── */
+  .mg__toggle {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    display: grid;
+    place-items: center;
+    width: 2.5rem;
+    height: 2.5rem;
+    padding: 0;
+    border: var(--line) solid var(--star-20);
+    border-radius: var(--r-pill);
+    background: var(--night-60);
+    color: var(--star-80);
+    cursor: pointer;
+    transition:
+      border-color var(--dur-fast) var(--ease),
+      color var(--dur-fast) var(--ease);
+  }
+
+  .mg__toggle:hover {
+    border-color: var(--star);
+    color: var(--star);
+  }
+
+  .mg__toggle[aria-pressed='true'] .mg__pause,
+  .mg__toggle:not([aria-pressed='true']) .mg__play,
+  html:not(.js) .mg__toggle {
+    display: none;
+  }
+</style>

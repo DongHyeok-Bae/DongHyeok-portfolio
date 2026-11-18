@@ -1,0 +1,31 @@
+---
+// 과정 모션그래픽: AX 자율안전점검. <MotionSlot name="ax" /> 가 이 파일을 그린다.
+//   variant="full"     상세 페이지용(넓은 그림, 좁은 화면에서는 세로 그림으로 바뀜)
+//   variant="compact"  좁은 자리용(세로 그림)
+import Figure from '../shared-services/Figure.astro';
+import Scene from './Scene.astro';
+
+interface Props {
+  variant?: 'full' | 'compact';
+}
+
+const { variant = 'full' } = Astro.props;
+const uid = `ax-${variant === 'full' ? 'f' : 'c'}`;
+---
+
+<Figure
+  name="ax"
+  variant={variant}
+  label="AX 자율안전점검이 동작하는 과정"
+  caption="관리자가 점검 대상 명단을 올리면 점주에게 알림톡이 가고, 점주는 화면의 가이드 선에 맞춰 6개 항목을 촬영한다. AI가 항목별로 판독해 안전 점수와 4단계 등급을 내고, 관리자는 통계와 위험도 지도로 본다."
+>
+  {variant === 'full' && <Scene layout="wide" uid={`${uid}w`} />}
+  <Scene layout="tall" uid={`${uid}t`} />
+</Figure>
+
+<script>
+  import { mount } from '../shared-services/player';
+  import { script } from './script';
+
+  mount('ax', script);
+</script>

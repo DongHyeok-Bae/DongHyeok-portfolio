@@ -1,0 +1,65 @@
+---
+// 사진 띠: a row of photos that flows sideways without end (data-marquee, src/scripts/ui/marquee.ts).
+// It flows faster while the page scrolls, holds under the pointer and on keyboard focus,
+// and is a plain sideways-scrolling row with reduced motion or no script.
+//
+//   <Strip label="대표 작업 사진">
+//     {covers.map((c) => <Photo src={c.src} alt={c.alt} ratio="4 / 3" sizes="20rem" />)}
+//   </Strip>
+interface Props {
+  /** Accessible name of the strip. */
+  label: string;
+  /** Pixels per second. */
+  speed?: number;
+  direction?: 'left' | 'right';
+  /** Width of one item. */
+  item?: string;
+  class?: string;
+}
+
+const { label, speed = 36, direction = 'left', item = 'clamp(12rem, 22vw, 20rem)', class: className } = Astro.props;
+---
+
+<div
+  class:list={['strip', className]}
+  role="group"
+  aria-label={label}
+  data-marquee
+  data-speed={speed}
+  data-direction={direction}
+  style={`--item:${item}`}
+>
+  <div class="strip__track">
+    <slot />
+  </div>
+</div>
+
+<style>
+  .strip {
+    overflow-x: auto;
+    scrollbar-width: none;
+    /* soft ends instead of a hard cut */
+    mask-image: linear-gradient(to right, transparent, #000 6%, #000 94%, transparent);
+  }
+
+  .strip::-webkit-scrollbar {
+    display: none;
+  }
+
+  .strip[data-marquee-on] {
+    overflow: hidden;
+  }
+
+  .strip__track {
+    display: flex;
+    gap: var(--space-4);
+    width: max-content;
+    padding-block: var(--space-4);
+    will-change: transform;
+  }
+
+  .strip__track > :global(*) {
+    flex: none;
+    width: var(--item);
+  }
+</style>

@@ -1,0 +1,79 @@
+---
+// 지금 되는 것 / 다음 과제: `now` and `next` of the profile. One line each, no dates.
+// What works is a filled square of sand (built); what comes next is an empty outline (not yet).
+import { loadMagno } from '../data';
+
+const { profile } = await loadMagno();
+---
+
+<div class="nn">
+  <section class="nn__col" aria-labelledby="nn-now">
+    <h3 class="nn__title" id="nn-now">지금 되는 것</h3>
+    <ul class="nn__list" data-reveal="stagger">
+      {profile.now.map((line) => <li class="nn__item" data-kind="now">{line}</li>)}
+    </ul>
+  </section>
+  {
+    profile.next.length > 0 && (
+      <section class="nn__col" aria-labelledby="nn-next">
+        <h3 class="nn__title" id="nn-next">다음 과제</h3>
+        <ul class="nn__list" data-reveal="stagger">
+          {profile.next.map((line) => <li class="nn__item" data-kind="next">{line}</li>)}
+        </ul>
+      </section>
+    )
+  }
+</div>
+
+<style>
+  .nn {
+    display: grid;
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    gap: var(--space-7) var(--space-6);
+    align-items: start;
+  }
+
+  .nn__title {
+    padding-bottom: var(--space-3);
+    border-bottom: var(--line-hair) solid var(--star-40);
+    font-size: var(--fs-h3);
+    letter-spacing: var(--ls-heading);
+  }
+
+  .nn__item {
+    position: relative;
+    padding: var(--space-4) 0 var(--space-4) 2rem;
+    border-bottom: var(--line-hair) solid var(--star-10);
+    font-size: var(--fs-body);
+    line-height: 1.5;
+    color: var(--star);
+    text-wrap: pretty;
+  }
+
+  .nn__item::before {
+    content: '';
+    position: absolute;
+    left: 2px;
+    top: calc(var(--space-4) + 0.42em);
+    width: 11px;
+    height: 11px;
+  }
+
+  .nn__item[data-kind='now']::before {
+    background: var(--sand);
+  }
+
+  .nn__item[data-kind='next'] {
+    color: var(--star-80);
+  }
+
+  .nn__item[data-kind='next']::before {
+    border: var(--line) dashed var(--star-60);
+  }
+
+  @media (max-width: 52rem) {
+    .nn {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>
