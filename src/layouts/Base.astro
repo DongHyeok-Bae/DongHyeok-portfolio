@@ -1,44 +1,82 @@
 ---
 // Page shell. Owned by the main (orchestrating) session. Sub-sessions: do not edit.
-// Usage: <Base title="…" description="…"> … </Base>
-// Named slots: "header" (site navigation), "footer".
+// Usage: <Base lang="ko|en" title="…" description="…"> … </Base>
+// Named slots: "world" (the fixed 3D canvas), "chrome" (inset frame, chapter index, cursor …),
+// "header" (site navigation), "footer", "head" (extra <head> tags).
 import '../styles/fonts.css';
 import '../styles/tokens.css';
 import '../styles/base.css';
 import '../styles/motion.css';
-import { site } from '../data/site';
-// The two site font subsets (see src/styles/fonts.css): fetched with the HTML, not after the CSS.
-import wantedSubset from '../styles/fonts/wanted-sans-site.woff2?url';
-import monoSubset from '../styles/fonts/commit-mono-site.woff2?url';
+// Effect states for every page, with or without <Chrome>: the hidden "before" states of data-decode /
+// data-gather / data-sand, the data-hgallery layouts, Lenis rules, @view-transition and --chrome-*.
+import '../components/chrome/effects.css';
+import { profile } from '../data/profile';
+import { type Lang, pick, htmlLang, ogLocale, switchPath, t } from '../i18n';
 
 interface Props {
+  lang?: Lang;
   title?: string;
   description?: string;
   /** Absolute or site-relative URL of the social preview image. */
   image?: string;
-  /** Internal pages (concept sheet, 3D check): keep them out of search results. */
+  /** Internal pages (3D check, component sheets): keep them out of search results. */
   noindex?: boolean;
+  /** Pages that exist in one language only (internal pages) skip the alternate links. */
+  bilingual?: boolean;
 }
 
-const { title, description = site.description, image = '/og.jpg', noindex = false } = Astro.props;
-const pageTitle = title ? `${title} — ${site.name}` : `${site.name} — 건축 × AI`;
+const {
+  lang = 'ko',
+  title,
+  description = pick(profile.description, lang),
+  image = '/og.jpg',
+  noindex = false,
+  bilingual = true,
+} = Astro.props;
+const name = pick(profile.name, lang);
+const pageTitle = title ? `${title} — ${name}` : `${name} — ${pick(profile.role, lang)}`;
 const canonical = new URL(Astro.url.pathname, Astro.site);
 const ogImage = new URL(image, Astro.site);
+const altKo = new URL(switchPath(Astro.url.pathname, 'ko'), Astro.site);
+const altEn = new URL(switchPath(Astro.url.pathname, 'en'), Astro.site);
 ---
 
 <!doctype html>
-<html lang="ko">
+<html lang={htmlLang[lang]} data-lang={lang}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <!--
+      Remembered language (set by the KO|EN switch): when a visitor who chose the other language
+      lands on this page, go to its counterpart before anything paints. Only when the choice was
+      made on purpose (localStorage 'lang'), never from the browser language.
+    -->
+    {
+      bilingual && (
+        <script is:inline>
+          (function () {
+            try {
+              var want = localStorage.getItem('lang');
+              var here = document.documentElement.getAttribute('data-lang');
+              if (!want || want === here) return;
+              var p = location.pathname;
+              var bare = p.replace(/^\/en(?=\/|$)/, '') || '/';
+              var to = want === 'en' ? (bare === '/' ? '/en/' : '/en' + bare) : bare;
+              if (to !== p) location.replace(to + location.search + location.hash);
+            } catch (e) {}
+          })();
+        </script>
+      )
+    }
     <title>{pageTitle}</title>
     <meta name="description" content={description} />
     {noindex && <meta name="robots" content="noindex, nofollow" />}
     <link rel="canonical" href={canonical} />
-    <link rel="preload" href={wantedSubset} as="font" type="font/woff2" crossorigin />
-    <link rel="preload" href={monoSubset} as="font" type="font/woff2" crossorigin />
+    {bilingual && <link rel="alternate" hreflang="ko" href={altKo} />}
+    {bilingual && <link rel="alternate" hreflang="en" href={altEn} />}
+    {bilingual && <link rel="alternate" hreflang="x-default" href={altKo} />}
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <meta name="theme-color" content="#020A18" />
+    <meta name="theme-color" content="#071235" />
     <meta name="color-scheme" content="dark" />
     <meta property="og:type" content="website" />
     <meta property="og:title" content={pageTitle} />
@@ -47,7 +85,8 @@ const ogImage = new URL(image, Astro.site);
     <meta property="og:image" content={ogImage} />
     {image === '/og.jpg' && <meta property="og:image:width" content="1200" />}
     {image === '/og.jpg' && <meta property="og:image:height" content="630" />}
-    <meta property="og:locale" content="ko_KR" />
+    <meta property="og:locale" content={ogLocale[lang]} />
+    <meta property="og:locale:alternate" content={ogLocale[lang === 'ko' ? 'en' : 'ko']} />
     <meta name="twitter:card" content="summary_large_image" />
     <!-- Marks that scripts run, so entrance effects may hide content only when they can reveal it. -->
     <!-- If the UI script never arrives (blocked, failed, a very slow line), stop hiding after 6s. -->
@@ -63,8 +102,10 @@ const ogImage = new URL(image, Astro.site);
   <body>
     <!-- The 3D world sits behind everything: <World slot="world" /> -->
     <slot name="world" />
-    <a class="skip-link" href="#main">본문으로 건너뛰기</a>
+    <a class="skip-link" href="#main">{t(lang, 'skip.main')}</a>
+    <!-- header before chrome: keyboard users reach KO|EN and the name before the chapter index -->
     <slot name="header" />
+    <slot name="chrome" />
     <main id="main">
       <slot />
     </main>

@@ -1,0 +1,72 @@
+---
+// 링크 타일 (UI v2): the whole tile is one link. A bare gold arrow (no box) sits in the top-right
+// corner and moves on hover while a light sweeps across. Owned by the design-system stream (U1).
+//
+//   <LinkTile href={localePath(lang,'/archive')} kicker="63" title="전체 기록" line="…" lang={lang} />
+//   <LinkTile href="https://magno.kr" title="magno.kr" icon="site" lang={lang} />   ← outside: new tab
+//
+// The tile itself is the <a>, so put nothing else that is interactive inside it.
+import Tile, { type TileSpan } from './Tile.astro';
+import Icon from '../../icons/Icon.astro';
+import type { IconName } from '../../icons/icons';
+import { type Lang, t } from '../../i18n';
+
+interface Props {
+  href: string;
+  title: string;
+  line?: string;
+  kicker?: string;
+  /** An icon above the words (drawn in when it enters). */
+  icon?: IconName;
+  lang: Lang;
+  span?: TileSpan;
+  cols?: number;
+  rows?: number;
+  big?: boolean;
+  rise?: boolean;
+  class?: string;
+  [key: `data-${string}`]: unknown;
+}
+
+const { href, title, line, kicker, icon, lang, span = 'third', cols, rows, big, rise = true, class: className, ...rest } = Astro.props;
+const external = /^https?:/.test(href);
+---
+
+<Tile
+  span={span}
+  cols={cols}
+  rows={rows}
+  as="a"
+  href={href}
+  kind="link"
+  big={big}
+  rise={rise}
+  class={className}
+  target={external ? '_blank' : undefined}
+  rel={external ? 'noopener' : undefined}
+  {...rest}
+>
+  {icon && <Icon name={icon} size={36} class="tile__icon" draw />}
+  <span class="tile__words">
+    {kicker && <span class="tile__kicker">{kicker}</span>}
+    <span class="tile__title">{title}</span>
+    {line && <span class="tile__line">{line}</span>}
+    {external && <span class="visually-hidden"> ({t(lang, 'footer.newTab')})</span>}
+  </span>
+  <span class="tile__sweep" aria-hidden="true"></span>
+  <span class="tile__go" aria-hidden="true"><Icon name={external ? 'arrow-out' : 'arrow-right'} size={24} /></span>
+</Tile>
+
+<style>
+  .tile__title {
+    display: block;
+  }
+
+  .tile__kicker {
+    display: flex;
+  }
+
+  :global(.tile[data-kind='link']) :global(.tile__icon) {
+    color: var(--gold-hi);
+  }
+</style>

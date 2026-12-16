@@ -1,7 +1,14 @@
 // Plays process motion graphics only while they are on screen.
-// Owned by the main (orchestrating) session. See src/styles/motion.css for the contract.
+// See src/styles/motion.css for the contract. The pause button's label follows the page language;
+// a figure can give its own with data-label-pause / data-label-play on the button.
 
 const figures = Array.from(document.querySelectorAll<HTMLElement>('[data-motion]'));
+
+const LABELS = {
+  ko: { pause: '움직임 멈춤', play: '움직임 다시 재생' },
+  en: { pause: 'Pause motion', play: 'Play motion' },
+} as const;
+const labels = LABELS[document.documentElement.dataset.lang === 'en' ? 'en' : 'ko'];
 
 if (figures.length > 0 && 'IntersectionObserver' in window) {
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -24,7 +31,10 @@ if (figures.length > 0 && 'IntersectionObserver' in window) {
     if (toggle) {
       const paused = figure.dataset.motionPaused !== undefined;
       toggle.setAttribute('aria-pressed', String(paused));
-      toggle.setAttribute('aria-label', paused ? '움직임 다시 재생' : '움직임 멈춤');
+      toggle.setAttribute(
+        'aria-label',
+        paused ? (toggle.dataset.labelPlay ?? labels.play) : (toggle.dataset.labelPause ?? labels.pause),
+      );
     }
   };
 

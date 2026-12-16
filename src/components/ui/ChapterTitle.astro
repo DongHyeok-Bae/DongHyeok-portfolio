@@ -1,19 +1,26 @@
 ---
-// 레벨 표식이 붙은 장 제목. Each chapter starts on a level line, like a floor on a section drawing.
-// Level numbers come from src/data/site.ts → chapters. Do not invent numbers for other headings:
-// leave `level` out and only the line is drawn.
+// 장 제목 (content part of a chapter, after its SceneTitle; detail-page sections). Owned by B1.
 //
-//   <ChapterTitle level={1} title="작업" line="사진을 누르면 과정이 열립니다." />
-//   <ChapterTitle title="다음 프로젝트" as="h3" />
+//   <ChapterTitle no="02" kicker="고객 과업" title="고객 과업" line="…" />
+//   <ChapterTitle no="02" kicker="Client work" title="Client work" en="For the *Korean Fire* Protection Association" />
+//   <ChapterTitle title="다음 작업" as="h3" reveal={false} />
+//   <ChapterTitle level={1} title="작업" line="…" />          ← pre-overhaul: "EL +01" with the level mark
 //
-// Entrance (data-reveal="level"): the line draws from the left, the mark drops onto it,
-// the number rolls in, the title rises line by line. Pass reveal={false} to keep it still.
+// A mono eyebrow ("02 / 고객 과업") sits on a hairline that draws in from the left, the title rises
+// line by line, the rest fades up (data-reveal="level", src/scripts/ui/reveal.ts). `en` is an
+// Instrument Serif line; *word* = the one italic gold word. Numbers are real order only.
 interface Props {
   title: string;
-  /** Chapter level 0–6. Shown as "EL +02". */
+  /** Chapter number, two digits ('02'). Shown as "02 / <kicker>". */
+  no?: string;
+  /** Eyebrow text after the number. Defaults to nothing (number only). */
+  kicker?: string;
+  /** Pre-overhaul level 0–6, shown as "EL +02" with the level mark. Decorative note only. */
   level?: number;
   /** The single line under the title. */
   line?: string;
+  /** English display line (Instrument Serif). *word* = italic gold. */
+  en?: string;
   as?: 'h1' | 'h2' | 'h3';
   /** id for the heading (anchor target is usually the section, not this). */
   id?: string;
@@ -22,27 +29,51 @@ interface Props {
   class?: string;
 }
 
-const { title, level, line, as: Heading = 'h2', id, reveal = true, class: className } = Astro.props;
+const { title, no, kicker, level, line, en, as: Heading = 'h2', id, reveal = true, class: className } = Astro.props;
 const el = level === undefined ? null : level === 0 ? 'EL ±0' : `EL +${String(level).padStart(2, '0')}`;
+const escape = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const enHtml = en ? escape(en).replace(/\*([^*]+)\*/, '<em>$1</em>').replace(/\*/g, '') : '';
+const hasEyebrow = Boolean(no || kicker || el);
 ---
 
 <header class:list={['chapter-title', className]} data-reveal={reveal ? 'level' : undefined}>
-  <div class="chapter-title__level">
+  <div class="chapter-title__level" data-empty={hasEyebrow ? undefined : ''}>
     {
-      el && (
+      hasEyebrow && (
         <span class="chapter-title__mark">
-          <svg viewBox="0 0 16 14" width="16" height="14" fill="none" aria-hidden="true" data-level-mark>
-            <path class="chapter-title__half" d="M8 1h7L8 13z" />
-            <path d="M1 1h14L8 13z" />
-          </svg>
-          <span class="chapter-title__el"><span class="t-note" data-level-text>{el}</span></span>
+          {el && !no && (
+            <svg viewBox="0 0 16 14" width="14" height="12" fill="none" aria-hidden="true" data-level-mark>
+              <path class="chapter-title__half" d="M8 1h7L8 13z" />
+              <path d="M1 1h14L8 13z" />
+            </svg>
+          )}
+          <span class="chapter-title__el">
+            <span class="chapter-title__text-mark" data-level-text>
+              {no ? (
+                <>
+                  <span class="chapter-title__no">{no}</span>
+                  {kicker && (
+                    <>
+                      <span class="chapter-title__sep" aria-hidden="true">
+                        /
+                      </span>
+                      <span>{kicker}</span>
+                    </>
+                  )}
+                </>
+              ) : (
+                kicker ?? el
+              )}
+            </span>
+          </span>
         </span>
       )
     }
-    <span class="chapter-title__aside t-note" data-level-rest><slot name="aside" /></span>
+    <span class="chapter-title__aside" data-level-rest><slot name="aside" /></span>
     <span class="chapter-title__rule" data-level-rule aria-hidden="true"></span>
   </div>
   <Heading class="chapter-title__text" id={id} data-level-title>{title}</Heading>
+  {en && <p class="chapter-title__en t-en" data-level-rest set:html={enHtml} />}
   {line && <p class="chapter-title__line t-lead" data-level-rest>{line}</p>}
 </header>
 
@@ -53,23 +84,29 @@ const el = level === undefined ? null : level === 0 ? 'EL ±0' : `EL +${String(l
     align-items: flex-end;
     justify-content: space-between;
     gap: var(--space-4);
-    min-height: 1.25rem;
+    min-height: 1.5rem;
+    padding-bottom: var(--space-2);
   }
 
-  /* the level line: its own element so it can draw in from the left */
+  .chapter-title__level[data-empty] {
+    min-height: 0;
+    padding-bottom: 0;
+  }
+
+  /* the hairline: its own element so it can draw in from the left; a gold tick at its start */
   .chapter-title__rule {
     position: absolute;
     inset: auto 0 0 0;
     height: var(--line-hair);
-    background: var(--star-40);
+    background: linear-gradient(to right, var(--gold-40), var(--line-20) 4rem, var(--line-10));
     transform-origin: left center;
   }
 
   .chapter-title__mark {
     display: inline-flex;
-    align-items: flex-end;
+    align-items: center;
     gap: var(--space-2);
-    color: var(--star);
+    color: var(--gold-hi);
   }
 
   .chapter-title__mark svg {
@@ -85,45 +122,68 @@ const el = level === undefined ? null : level === 0 ? 'EL ±0' : `EL +${String(l
     stroke: none;
   }
 
-  /* mask for the number rolling in */
+  /* mask for the eyebrow rolling in */
   .chapter-title__el {
     display: block;
     overflow: hidden;
-    padding-bottom: 3px;
+    padding-bottom: 2px;
   }
 
-  .chapter-title__el .t-note {
-    display: block;
-    color: var(--star);
+  .chapter-title__text-mark {
+    display: flex;
+    gap: 0.7em;
+    font-family: var(--font-mono);
+    font-size: var(--fs-note);
+    font-weight: 450;
+    line-height: var(--lh-note);
+    letter-spacing: var(--ls-note);
+    font-variant-numeric: tabular-nums;
+    color: var(--ink-2);
+  }
+
+  .chapter-title__no {
+    color: var(--gold-hi);
+  }
+
+  .chapter-title__sep {
+    color: var(--ink-4);
   }
 
   .chapter-title__aside {
     margin-left: auto;
-    padding-bottom: var(--space-1);
+    font-family: var(--font-mono);
+    font-size: var(--fs-note);
+    letter-spacing: var(--ls-note);
+    color: var(--ink-3);
   }
 
   .chapter-title__text {
     margin-top: var(--space-5);
+    font-family: var(--font-display);
     font-size: var(--fs-h2);
-    font-weight: var(--fw-bold);
-    line-height: 1.08;
-    letter-spacing: -0.03em;
+    font-weight: var(--fw-black);
+    line-height: 1.06;
+    letter-spacing: -0.026em;
   }
 
   h3.chapter-title__text {
     margin-top: var(--space-4);
     font-size: var(--fs-h3);
-    letter-spacing: var(--ls-heading);
+    font-weight: var(--fw-bold);
+    letter-spacing: -0.012em;
   }
 
   h1.chapter-title__text {
     font-size: var(--fs-h1);
-    font-weight: var(--fw-black);
-    letter-spacing: -0.02em;
+    letter-spacing: -0.028em;
+  }
+
+  .chapter-title__en {
+    margin-top: var(--space-3);
   }
 
   .chapter-title__line {
-    margin-top: var(--space-3);
+    margin-top: var(--space-4);
     max-width: var(--measure);
   }
 </style>

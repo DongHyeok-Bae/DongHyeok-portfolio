@@ -1,0 +1,8 @@
+{
+  "id": "magno-convert",
+  "label": { "ko": "MAGNO BIM: 평면도에서 IFC까지", "en": "MAGNO BIM: from floor plan to IFC" },
+  "alt": {
+    "ko": "노트북 화면 속 magno.kr 변환 과정. 판본 선택, 층별 도면 올리기, 6단계 진행, 한 층 도면의 벽 마스크·중심선·마스터·개구부·계단실 결과, 3D 뷰어, IFC 받기 완료까지의 장면.",
+    "en": "magno.kr on a laptop: choosing the version, uploading plans per storey, the six-stage run, one floor's wall mask, centreline, master redraw, openings and stair cores, the 3D viewer, and the IFC download."
+  }
+}

@@ -1,0 +1,408 @@
+---
+// UI v2 component sheet (internal, dropped from builds by astro.config.mjs → dropInternalPages).
+// /dev/ui (Korean) and /dev/ui-en (English) both render this, on the live 3D world with the dock.
+// Owned by the design-system stream (U1). Guide: src/components/ui/README.md
+//
+// Sections reuse the eight home chapter ids, so the world climbs and the dock follows exactly as on
+// the home page. Sheet labels are internal (inline ko/en); every component takes its words from
+// props, content (pick) or t(lang, key) as on the real pages.
+import type { ImageMetadata } from 'astro';
+import { getCollection } from 'astro:content';
+import { Picture } from 'astro:assets';
+import Base from '../../layouts/Base.astro';
+import World from '../../components/world/World.astro';
+import Chrome from '../../components/chrome/Chrome.astro';
+import Header from '../../components/shell/Header.astro';
+import Footer from '../../components/shell/Footer.astro';
+import Lightbox from '../../components/shell/Lightbox.astro';
+import Bento from '../../components/ui/Bento.astro';
+import Tile from '../../components/ui/Tile.astro';
+import MediaTile from '../../components/ui/MediaTile.astro';
+import StatTile from '../../components/ui/StatTile.astro';
+import LogoTile from '../../components/ui/LogoTile.astro';
+import TimelineTile from '../../components/ui/TimelineTile.astro';
+import ListTile from '../../components/ui/ListTile.astro';
+import LinkTile from '../../components/ui/LinkTile.astro';
+import TextLink from '../../components/ui/TextLink.astro';
+import GlassButton from '../../components/ui/GlassButton.astro';
+import Segmented from '../../components/ui/Segmented.astro';
+import TagLine from '../../components/ui/TagLine.astro';
+import Marquee from '../../components/ui/Marquee.astro';
+import MediaReveal from '../../components/ui/MediaReveal.astro';
+import OutlineTitle from '../../components/ui/OutlineTitle.astro';
+import SplitStage from '../../components/ui/SplitStage.astro';
+import StageStep from '../../components/ui/StageStep.astro';
+import DeviceFrame from '../../components/ui/DeviceFrame.astro';
+import Film from '../../components/ui/Film.astro';
+import Photo from '../../components/ui/Photo.astro';
+import ActivityCard from '../../components/ui/ActivityCard.astro';
+import Button from '../../components/ui/Button.astro';
+import Chip from '../../components/ui/Chip.astro';
+import Tag from '../../components/ui/Tag.astro';
+import Status from '../../components/ui/Status.astro';
+import NatureTag from '../../components/ui/NatureTag.astro';
+import { homeChapters, profile } from '../../data/profile';
+import { type Lang, localePath, pick, t } from '../../i18n';
+import '../../views/layout.css';
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const ko = lang === 'ko';
+const L = (k: string, e: string) => (ko ? k : e);
+
+const photos = import.meta.glob<{ default: ImageMetadata }>('../../assets/photos/**/*.webp', { eager: true });
+const all = Object.entries(photos).map(([key, mod]) => ({ key, img: mod.default }));
+const ph = (path: string): ImageMetadata =>
+  photos[`../../assets/photos/${path}`]?.default ?? all.find((p) => p.key.includes(`/${path.split('/')[0]}/`))?.img ?? all[0].img;
+
+const render = ph('magno/render-khueng-floors-spread.webp');
+const evac = ph('magno/evac-cns-1500.webp');
+const stairs = ph('magno/render-namsan-stairs.webp');
+const plan = ph('magno/input-namsan-1f-plan.webp');
+const ifc = ph('magno/vera2-result-ifc-digeut.webp');
+const viewer = ph('magno/service-viewer-namsan-paper.webp');
+const phone = ph('ax-safety/capture-overlay-extinguisher.webp');
+const kfpa = ph('ax-safety/kfpa-symbol.webp');
+const logo2200 = ph('p2200/logo-2200.webp');
+const landing2200 = ph('p2200/landing-hero.webp');
+
+const activities = (await getCollection('activities')).sort((a, b) => b.data.sort - a.data.sort);
+const withPhoto = activities.filter((a) => a.data.photos.length > 0 && a.data.work);
+const sampleLg = withPhoto.find((a) => a.data.facts.length >= 2) ?? withPhoto[0];
+const sampleMd = withPhoto.filter((a) => a !== sampleLg).slice(0, 2);
+const sampleSm = activities.find((a) => a.data.photos.length === 0 && a.data.line) ?? activities[0];
+const lines = activities.filter((a) => a.data.weight === 'line').slice(0, 3);
+const awards = activities.filter((a) => a.data.nature === 'award' || a.data.nature === 'talk').slice(0, 5);
+
+const stack = ['Python', 'PyTorch', 'OpenCV', 'IFC 4', 'IfcOpenShell', 'Three.js', 'FastAPI', 'Next.js', 'Supabase'];
+const archiveHref = localePath(lang, '/archive');
+---
+
+<Base lang={lang} title="UI v2" noindex bilingual={false}>
+  <World slot="world" />
+  <Header slot="header" lang={lang} home />
+  <Chrome slot="chrome" lang={lang} chapters={homeChapters} />
+
+  <!-- 00 · type -->
+  <section id="top" data-chapter="top" class="chapter sheet">
+    <div class="shell sheet__opener">
+      <p class="t-kicker"><span class="t-kicker__no">UI v2</span><span class="t-kicker__sep" aria-hidden="true">/</span><span>{L('부품 견본', 'Component sheet')}</span></p>
+      <p class="t-scene on-world">{L('모래 위의 유리', 'Glass on sand')}</p>
+      <p class="t-en">Scene openers, <em>bento</em> tiles, a sticky split</p>
+    </div>
+    <div class="shell chapter__body">
+      <Bento>
+        <Tile span="wide" align="top" big>
+          <p class="tile__kicker">{L('글자 단계', 'Type scale')}</p>
+          <div class="sheet__type">
+            <p class="t-h2">{L('장 안의 제목 h2', 'A title in a chapter, h2')}</p>
+            <p class="t-tile">{L('타일 제목 28–36px', 'Tile title 28–36px')}</p>
+            <p class="t-lead">{L('한 줄 설명 20–22px. 짧은 명사형.', 'One-liner 20–22px. Short and plain.')}</p>
+            <p class="t-body">{pick(profile.summary, lang)}</p>
+            <p class="t-caption">{L('캡션·법적 고지 13px(가장 작은 글자)', 'Captions and legal lines 13px (the smallest text)')}</p>
+          </div>
+        </Tile>
+        <StatTile span="third" value={1822} suffix={L('명', '')} label={L('톡센세 누적 사용자', 'TalkSensei users so far')} asOf="2025.12" lang={lang} />
+        <Tile span="third">
+          <p class="tile__kicker">{L('규칙', 'Rules')}</p>
+          <p class="tile__title">{L('한 화면에 정보 3–5개', '3–5 things per screen')}</p>
+          <p class="tile__line">{L('키커 하나, 제목 하나, 한 줄 하나. 나머지는 상세 페이지로.', 'One kicker, one title, one line. The rest goes to the detail page.')}</p>
+        </Tile>
+        <LinkTile span="quarter" href={archiveHref} kicker="63" title={t(lang, 'nav.archive')} lang={lang} />
+        <LinkTile span="quarter" href={profile.contact.site} title="magno.kr" icon="site" lang={lang} />
+      </Bento>
+    </div>
+  </section>
+
+  <!-- 01 · bento A -->
+  <section id="magno" data-chapter="magno" class="chapter sheet">
+    <div class="shell chapter__body">
+      <header class="sheet__head">
+        <p class="t-kicker"><span class="t-kicker__no">01</span><span class="t-kicker__sep" aria-hidden="true">/</span><span>Bento</span></p>
+        <h2 class="t-h2">{L('미디어·숫자·로고·링크 타일', 'Media, number, logo and link tiles')}</h2>
+      </header>
+      <Bento>
+        <MediaTile
+          span="hero"
+          src={render}
+          alt={L('층별 평면도에서 만든 3D 건물 모형', '3D building model made from floor plans')}
+          kicker="2026.11"
+          title="MAGNO BIM"
+          line={L('층별 평면도 이미지에서 3D BIM 모델과 IFC 파일 생성.', 'Floor-plan images into 3D BIM models and IFC files.')}
+          href={localePath(lang, '/work/magno-bim')}
+          lang={lang}
+        />
+        <StatTile span="third" value={6} label={L('변환 단계', 'Conversion steps')} kicker="ver A2" lang={lang} />
+        <LogoTile span="third" logo={kfpa} name={L('한국화재보험협회', 'Korean Fire Protection Association')} line={L('AX 자율안전점검 발주처', 'Client of AX self-inspection')} href={localePath(lang, '/work/ax-safety')} lang={lang} />
+        <MediaTile span="tall" film="talksensei" title={L('톡센세', 'TalkSensei')} kicker={L('영상', 'Film')} lang={lang} />
+        <ListTile
+          span="tall"
+          kicker={t(lang, 'chapter.proof')}
+          title="2022–2026"
+          lang={lang}
+          items={awards.map((a) => ({ icon: a.data.nature === 'award' ? 'nature-award' : 'nature-talk', title: pick(a.data.title, lang), year: a.data.start.slice(0, 4) }))}
+        />
+        <MediaTile span="third" src={evac} alt={L('피난 시뮬레이션 1,500명', 'Evacuation simulation, 1,500 people')} kicker={L('피난 연결', 'Evacuation')} title="CNS 1,500" lang={lang} />
+        <TimelineTile
+          span="full"
+          kicker="2026"
+          title={L('MAGNO 진행', 'MAGNO so far')}
+          lang={lang}
+          steps={[
+            { date: '2026.02', label: L('법인 설립', 'Company founded') },
+            { date: '2026.06', label: L('ver A1 공개', 'ver A1 released') },
+            { date: '2026.11', label: L('전국 본선 최우수상', 'National finals, top prize'), active: true },
+            { date: '2026.12', label: 'ver A2' },
+          ]}
+        />
+      </Bento>
+    </div>
+  </section>
+
+  <!-- 02 · bento B -->
+  <section id="clients" data-chapter="clients" class="chapter sheet">
+    <div class="shell chapter__body">
+      <header class="sheet__head">
+        <p class="t-kicker"><span class="t-kicker__no">02</span><span class="t-kicker__sep" aria-hidden="true">/</span><span>Bento</span></p>
+        <h2 class="t-h2">{L('기기 프레임·영상·사분 타일', 'Device frames, films and quarters')}</h2>
+      </header>
+      <Bento>
+        <MediaTile span="tall" device="phone" src={phone} alt={L('소화기 촬영 안내선 화면', 'Extinguisher capture guide')} title={L('점검 촬영', 'Inspection capture')} kicker="AX" lang={lang} />
+        <MediaTile span="hero" film="magno-convert" lang={lang} />
+        <StatTile span="quarter" value={3} label={L('운영 중인 서비스', 'Services running')} lang={lang} />
+        <StatTile span="quarter" value={2026} grouping={false} label={L('전국 본선', 'National finals')} lang={lang} />
+        <LogoTile span="half" logo={logo2200} name={L('비욘드콘택트', 'Beyond Contact')} line={L('2200 · 책 홍보 채널 탐색 에이전트', '2200 · an agent that finds channels for books')} lang={lang} />
+        <MediaTile span="wide" device="browser" src={landing2200} alt={L('2200 첫 화면', '2200 landing page')} title="2200" lang={lang} />
+        <Tile span="third" align="top">
+          <p class="tile__kicker">{L('글만', 'Words only')}</p>
+          <p class="tile__title">{L('고객 과업 3건', 'Three client projects')}</p>
+          <p class="tile__line">{L('타일 하나에 한 줄까지.', 'One line per tile at most.')}</p>
+        </Tile>
+      </Bento>
+    </div>
+  </section>
+
+  <!-- 03 · controls -->
+  <section id="products" data-chapter="products" class="chapter sheet">
+    <div class="shell chapter__body">
+      <header class="sheet__head">
+        <p class="t-kicker"><span class="t-kicker__no">03</span><span class="t-kicker__sep" aria-hidden="true">/</span><span>Controls</span></p>
+        <h2 class="t-h2">{L('알약 없는 컨트롤', 'Controls without pills')}</h2>
+      </header>
+      <Bento>
+        <Tile span="half" align="top" pulse={false}>
+          <p class="tile__kicker">TextLink · GlassButton</p>
+          <div class="sheet__row">
+            <TextLink href={localePath(lang, '/work/magno-bim')}>{t(lang, 'action.more')}</TextLink>
+            <TextLink href={profile.contact.github} lang={lang}>GitHub</TextLink>
+            <TextLink href="#contact" size="lg" gold>{t(lang, 'chapter.contact')}</TextLink>
+          </div>
+          <div class="sheet__row">
+            <GlassButton href={`mailto:${profile.contact.email}`} icon="mail">{profile.contact.email}</GlassButton>
+            <GlassButton href={profile.contact.site} iconEnd="arrow-out" lang={lang}>magno.kr</GlassButton>
+          </div>
+        </Tile>
+        <Tile span="half" align="top" pulse={false}>
+          <p class="tile__kicker">Segmented</p>
+          <Segmented
+            label={L('성격', 'Kind')}
+            filter="#sheet-filter"
+            items={[
+              { label: t(lang, 'action.all'), value: 'all', current: true },
+              { label: t(lang, 'nature.company'), value: 'company' },
+              { label: t(lang, 'nature.client'), value: 'client' },
+              { label: t(lang, 'nature.research'), value: 'research' },
+            ]}
+          />
+          <ul id="sheet-filter" class="sheet__filter">
+            <li data-tags="company">MAGNO</li>
+            <li data-tags="client">AX</li>
+            <li data-tags="client">2200</li>
+            <li data-tags="research">{L('평면도 → BIM 연구', 'Plan → BIM research')}</li>
+          </ul>
+          <div class="sheet__row">
+            <Segmented
+              label="KO | EN"
+              size="sm"
+              mono
+              items={[
+                { label: 'KO', href: '/dev/ui', current: ko, srLabel: '한국어' },
+                { label: 'EN', href: '/dev/ui-en', current: !ko, srLabel: 'English' },
+              ]}
+            />
+          </div>
+        </Tile>
+        <Tile span="full" align="top" pulse={false}>
+          <p class="tile__kicker">TagLine · Marquee</p>
+          <TagLine items={stack.slice(0, 5)} label={t(lang, 'label.stack')} />
+          <Marquee items={stack} label={t(lang, 'label.stack')} />
+          <Marquee items={['MAGNO BIM', 'AX', '2200', L('톡센세', 'TalkSensei'), '2Dto3D']} label={L('서비스', 'Services')} size="lg" speed={22} direction="right" />
+        </Tile>
+      </Bento>
+    </div>
+  </section>
+
+  <!-- 04 · reveal and outline -->
+  <section id="research" data-chapter="research" class="chapter sheet">
+    <div class="shell chapter__body">
+      <header class="sheet__head">
+        <p class="t-kicker"><span class="t-kicker__no">04</span><span class="t-kicker__sep" aria-hidden="true">/</span><span>MediaReveal · OutlineTitle</span></p>
+        <OutlineTitle as="h2" size="h1" text={L('외곽선에서 채움으로', 'From outline to fill')} />
+      </header>
+      <div class="sheet__reveal">
+        <MediaReveal>
+          <Photo src={stairs} alt={L('계단 인식 결과', 'Detected stairs')} ratio="16 / 10" sizes="(min-width: 64rem) 50vw, 100vw" zoom lang={lang} />
+        </MediaReveal>
+        <MediaReveal dir="up" delay={0.15}>
+          <DeviceFrame kind="laptop" src={viewer} alt={L('MAGNO 3D 뷰어', 'MAGNO 3D viewer')} tilt={false} />
+        </MediaReveal>
+      </div>
+    </div>
+  </section>
+
+  <!-- 05 · split stage -->
+  <section id="build" data-chapter="build" class="chapter sheet">
+    <div class="shell shell--wide">
+      <SplitStage label="MAGNO BIM">
+        <Fragment slot="stage"><Film id="magno-versions" lang={lang} caption={false} /></Fragment>
+        <OutlineTitle as="h2" text="MAGNO BIM" />
+        <p class="t-lead">{L('층별 평면도 이미지에서 3D BIM 모델과 IFC 파일 생성.', 'Floor-plan images into 3D BIM models and IFC files.')}</p>
+        <StageStep>
+          <Fragment slot="media"><Picture src={plan} alt={L('입력 평면도', 'Input floor plan')} widths={[800, 1200, 1600]} sizes="(min-width: 64rem) 55vw, 100vw" /></Fragment>
+          <p class="t-kicker"><span class="t-kicker__no">01</span><span class="t-kicker__sep" aria-hidden="true">/</span><span>{L('입력', 'Input')}</span></p>
+          <p class="t-tile">{L('종이 평면도 한 장', 'A paper floor plan')}</p>
+        </StageStep>
+        <StageStep>
+          <Fragment slot="media"><Picture src={ifc} alt={L('IFC 결과', 'IFC result')} widths={[800, 1200, 1600]} sizes="(min-width: 64rem) 55vw, 100vw" /></Fragment>
+          <p class="t-kicker"><span class="t-kicker__no">02</span><span class="t-kicker__sep" aria-hidden="true">/</span><span>IFC</span></p>
+          <p class="t-tile">{L('IFC4 파일로 내보내기', 'Exported as IFC4')}</p>
+        </StageStep>
+        <StageStep>
+          <Fragment slot="media"><DeviceFrame kind="laptop" src={viewer} alt={L('MAGNO 3D 뷰어', 'MAGNO 3D viewer')} tilt={false} /></Fragment>
+          <p class="t-kicker"><span class="t-kicker__no">03</span><span class="t-kicker__sep" aria-hidden="true">/</span><span>{L('뷰어', 'Viewer')}</span></p>
+          <p class="t-tile">{L('웹에서 바로 보기', 'Seen in the browser')}</p>
+        </StageStep>
+        <StageStep>
+          <Fragment slot="media"><Picture src={evac} alt={L('피난 시뮬레이션', 'Evacuation simulation')} widths={[800, 1200, 1600]} sizes="(min-width: 64rem) 55vw, 100vw" /></Fragment>
+          <p class="t-kicker"><span class="t-kicker__no">04</span><span class="t-kicker__sep" aria-hidden="true">/</span><span>{L('피난', 'Evacuation')}</span></p>
+          <p class="t-tile">{L('1,500명 피난 시뮬레이션', 'Evacuating 1,500 people')}</p>
+        </StageStep>
+      </SplitStage>
+    </div>
+  </section>
+
+  <!-- 06 · restyled v1 parts -->
+  <section id="proof" data-chapter="proof" class="chapter sheet">
+    <div class="shell chapter__body">
+      <header class="sheet__head">
+        <p class="t-kicker"><span class="t-kicker__no">06</span><span class="t-kicker__sep" aria-hidden="true">/</span><span>{L('옛 부품, 새 옷', 'v1 parts, restyled')}</span></p>
+        <h2 class="t-h2">ActivityCard · Button · Chip · Tag</h2>
+      </header>
+      <Bento>
+        {sampleLg && <ActivityCard entry={sampleLg} lang={lang} size="lg" />}
+        {sampleMd.map((e) => <ActivityCard entry={e} lang={lang} size="md" span="third" />)}
+        {sampleSm && <ActivityCard entry={sampleSm} lang={lang} size="sm" span="third" />}
+        <Tile span="half" align="top" pulse={false}>
+          <p class="tile__kicker">Button · Chip · Tag · Status · NatureTag</p>
+          <div class="sheet__row">
+            <Button variant="solid" iconEnd="arrow-right">{t(lang, 'action.next')}</Button>
+            <Button icon="copy">{t(lang, 'action.copy')}</Button>
+            <Button variant="quiet" iconEnd="arrow-right">{t(lang, 'action.more')}</Button>
+          </div>
+          <div class="sheet__row">
+            <Chip pressed>{t(lang, 'action.all')}</Chip>
+            <Chip icon="nature-client">{t(lang, 'nature.client')}</Chip>
+            <Tag mono>IFC 4</Tag>
+            <Tag tone="gold">{L('대상', 'Grand prize')}</Tag>
+          </div>
+          <div class="sheet__row">
+            <Status state="live" lang={lang} />
+            <Status state="done" lang={lang} />
+            <NatureTag nature="research" lang={lang} />
+          </div>
+        </Tile>
+        <Tile span="half" align="top" pulse={false}>
+          <p class="tile__kicker">ActivityCard size="line"</p>
+          {lines.map((e) => <ActivityCard entry={e} lang={lang} size="line" />)}
+        </Tile>
+      </Bento>
+    </div>
+  </section>
+
+  <!-- 07 · chrome notes -->
+  <section id="contact" data-chapter="contact" class="chapter sheet">
+    <div class="shell chapter__body">
+      <Bento>
+        <Tile span="wide" align="top">
+          <p class="tile__kicker">Dock · Header</p>
+          <p class="tile__title">{L('아래 도크가 유일한 알약', 'The dock is the only pill')}</p>
+          <p class="tile__line">{L('현재 장 아이콘은 금색, 고리가 장 안의 진행만큼 차고, 라벨이 펼쳐진다.', 'The current chapter is gold, its ring fills as you read, its label unfolds.')}</p>
+        </Tile>
+        <LinkTile span="third" href={localePath(lang, '/work/magno-bim')} title={L('상세 페이지 도크', 'Detail page dock')} line={L('홈 · 이전 · 다음 · 기록', 'Home · previous · next · archive')} lang={lang} />
+      </Bento>
+    </div>
+  </section>
+
+  <Footer slot="footer" lang={lang} />
+  <Lightbox lang={lang} />
+</Base>
+
+<style>
+  .sheet {
+    padding-top: clamp(4rem, 12vh, 8rem);
+  }
+
+  .sheet__opener {
+    display: grid;
+    gap: 1.25rem;
+    min-height: 72svh;
+    align-content: end;
+    padding-bottom: 4rem;
+  }
+
+  .sheet__head {
+    display: grid;
+    gap: 1rem;
+    max-width: 60rem;
+  }
+
+  .sheet__head .t-h2 {
+    text-shadow: var(--text-halo);
+  }
+
+  .sheet__type {
+    display: grid;
+    gap: 1rem;
+    margin-top: 0.5rem;
+  }
+
+  .sheet__row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem 1.5rem;
+    margin-top: 1.25rem;
+  }
+
+  .sheet__filter {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1.5rem;
+    margin-top: 1.25rem;
+    font-size: var(--fs-lead);
+  }
+
+  .sheet__reveal {
+    display: grid;
+    gap: var(--bento-gap);
+    align-items: center;
+  }
+
+  @media (min-width: 64rem) {
+    .sheet__reveal {
+      grid-template-columns: 1.2fr 1fr;
+    }
+  }
+</style>

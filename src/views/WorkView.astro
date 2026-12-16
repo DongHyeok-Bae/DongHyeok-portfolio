@@ -1,0 +1,921 @@
+---
+// 작업 상세 (/work/<id>, /en/work/<id>). UI v2 (U3): a sticky split screen.
+//
+//   left (55%, sticky)   the media stage: the cover first, then each step's film or photo takes the
+//                        stage with a mask wipe and a gold seam (SplitStage / StageStep, split.ts)
+//   right (the flow)     kicker and role (small, in the sky) · giant title, a ghost that fills with
+//                        ink on arrival · one line
+//                        problem / approach / result as three numbered rows   (stage: the first film)
+//                        facts as giant numerals, the unit small on the number
+//                        versions as a rising staircase                        (stage: a versions film)
+//                        gallery: up to 8 key pictures, films and clips, one step each, the caption
+//                        set on the world (stage: that media); the rest in a compact grid of
+//                        thumbnails that open the Lightbox
+//                        stack as a flowing band, tools as a tag line, the details table
+//   then                 the full-width 'next work' panel (sand transition)
+//   phones / tablets     nothing is pinned: the cover first, then each step's media above its words
+//
+// U5: the stage has no plate (the media floats on the world), the section headings are small labels,
+// every picture opens the Lightbox.
+// Rollout (2026-12-17): fact labels are plain one-liners and units ride on the value (label.ts);
+// the stage photos are picked per work and the grid is never one or two leftovers (gallery.ts);
+// long version lists fold their older steps (VersionStairs); on phones a picture never takes more
+// than about two thirds of the screen (WorkMedia).
+//
+// The world holds the station of the work's home chapter (lib/content.ts sceneOfWork). The dock
+// shows home / previous / next / archive. Never render `source` or `needsConfirm`.
+import Base from '../layouts/Base.astro';
+import World from '../components/world/World.astro';
+import Chrome from '../components/chrome/Chrome.astro';
+import Header from '../components/shell/Header.astro';
+import Footer from '../components/shell/Footer.astro';
+import Lightbox from '../components/shell/Lightbox.astro';
+import SplitStage from '../components/ui/SplitStage.astro';
+import StageStep from '../components/ui/StageStep.astro';
+import OutlineTitle from '../components/ui/OutlineTitle.astro';
+import Marquee from '../components/ui/Marquee.astro';
+import TagLine from '../components/ui/TagLine.astro';
+import TextLink from '../components/ui/TextLink.astro';
+import GlassButton from '../components/ui/GlassButton.astro';
+import Icon from '../icons/Icon.astro';
+import { Image } from 'astro:assets';
+import WorkMedia, { type WorkMediaItem } from '../components/sections/work/WorkMedia.astro';
+import VersionStairs from '../components/sections/work/VersionStairs.astro';
+import NextWork from '../components/sections/work/NextWork.astro';
+import { fitTitle } from '../components/sections/work/fit';
+import { splitCaption, splitValue } from '../components/sections/work/label';
+import { planGallery } from '../components/sections/work/gallery';
+import Photo from '../components/ui/Photo.astro';
+import { pick, pickOpt, t, type Lang, type UiKey } from '../i18n';
+import {
+  countOf,
+  filmIdsOf,
+  filmOf,
+  natureIcon,
+  periodOf,
+  sceneOfWork,
+  stackItemFor,
+  stackName,
+  workHref,
+  works,
+  type Work,
+} from '../lib/content';
+import './layout.css';
+
+interface Props {
+  lang: Lang;
+  entry: Work;
+  /** The following work in order (wraps around). */
+  next: Work;
+}
+
+const { lang, entry, next } = Astro.props;
+const d = entry.data;
+const title = pick(d.title, lang);
+const scene = await sceneOfWork(entry);
+
+// the dock: previous and next work in order
+const all = await works();
+const at = all.findIndex((w) => w.id === entry.id);
+const prev = all[(at - 1 + all.length) % all.length];
+const dockLink = (w: Work) => ({ href: workHref(lang, w.id), title: pick(w.data.title, lang) });
+
+// ── the title's size: as large as fits the column on as few lines as read well (Hangul words never
+//    break inside; the CSS cap --fs-h1 still applies) ──
+const titleVars = `--wk-fit:${fitTitle(title, { column: 92, ceiling: 30, enough: 14, max: 3 }).fit.toFixed(2)}cqi`;
+
+// ── problem / approach / result ──
+const story = (['problem', 'approach', 'result'] as const)
+  .map((k) => ({ k, text: pickOpt(d[k], lang) }))
+  .filter((s): s is { k: 'problem' | 'approach' | 'result'; text: string } => Boolean(s.text));
+
+// ── films: the first goes with the story, a versions film with the versions, the rest into the gallery ──
+const filmIds = filmIdsOf(entry);
+const versionsFilm = filmIds.find((id) => /versions/.test(id));
+const storyFilm = filmIds.find((id) => id !== versionsFilm);
+const moreFilms = filmIds.filter((id) => id !== storyFilm && id !== versionsFilm);
+
+// ── facts as giant numerals, each sized to fit the column; the unit written on the value
+//    ('17–40 min', '0.85 t') sits small on the number, in the page's language (label.ts) ──
+const facts = d.facts.map((f) => {
+  const { value, unit, tight } = splitValue(f.value, lang);
+  const em =
+    Array.from(value).reduce((s, c) => s + (/[0-9]/.test(c) ? 0.56 : /[,.]/.test(c) ? 0.26 : 0.5), 0) +
+    (unit ? 0.12 + Array.from(unit).length * (/[가-힣]/.test(unit) ? 0.3 : 0.2) : 0);
+  return { value, unit, tight, label: pick(f.label, lang), count: countOf(value) !== null, fit: Math.min(40, 92 / em).toFixed(1) };
+});
+
+// ── gallery: up to 8 steps on the stage (the photos that carry the work, then the films and clips
+//    not used above), the other photos in a compact grid (sections/work/gallery.ts). A caption's
+//    trailing aside ('(verA1)') is a quiet note; a leading step number of the work's own flow ('01 책
+//    입력') gives way to the gallery's count; a photo credit shows where it changes, not on every step. ──
+interface Shot {
+  media: WorkMediaItem;
+  caption?: string;
+  note?: string;
+  credit?: string;
+}
+const captionOf = (text: string | undefined) => {
+  if (!text) return {};
+  const { text: caption, note } = splitCaption(text.replace(/^0\d\s+(?=\D)/, ''));
+  return { caption, note };
+};
+const motionShots: Shot[] = [
+  ...moreFilms.map((id) => ({ media: { type: 'film' as const, id }, ...captionOf(pick(filmOf(id)!.label, lang)) })),
+  ...d.clips.map((c) => ({ media: { type: 'clip' as const, clip: c }, ...captionOf(pick(c.label, lang)) })),
+];
+const { stage: stagePhotos, rest: morePhotos } = planGallery(entry.id, d.gallery, motionShots.length);
+let lastCredit: string | undefined;
+const shots: Shot[] = [
+  ...stagePhotos.map((p) => ({
+    media: { type: 'photo' as const, photo: p },
+    ...captionOf(pickOpt(p.caption, lang)),
+    credit: pickOpt(p.credit, lang),
+  })),
+  ...motionShots,
+].map((s) => {
+  const credit = s.credit && s.credit !== lastCredit ? s.credit : undefined;
+  lastCredit = s.credit ?? lastCredit;
+  return { ...s, credit };
+});
+const pad = (n: number) => String(n).padStart(2, '0');
+
+// ── stack and tools: Korean domain names on Korean pages ──
+const named = async (names: readonly string[]) =>
+  Promise.all(names.map(async (n) => {
+    const item = await stackItemFor(n);
+    return item ? stackName(item, lang) : n;
+  }));
+const stack = await named(d.stack);
+const tools = await named(d.tools);
+
+const links = d.links.map((l) => ({ label: pick(l.label, lang), href: l.href, primary: /(^|\/\/)magno\.kr/.test(l.href) }));
+const statusKey = `status.${d.status}` as UiKey;
+---
+
+<Base lang={lang} title={title} description={pick(d.oneLiner, lang)}>
+  <World slot="world" scene={scene} />
+  <Header slot="header" lang={lang} />
+  <Chrome slot="chrome" lang={lang} prev={dockLink(prev)} next={dockLink(next)} />
+
+  <article class="page wk">
+    <div class="shell shell--wide">
+      <SplitStage label={title} lang={lang}>
+        <Fragment slot="stage">
+          <WorkMedia media={{ type: 'cover', src: d.cover, alt: pick(d.coverAlt, lang) }} lang={lang} priority />
+        </Fragment>
+
+        <!-- head -->
+        <header class="wk-head" style={titleVars}>
+          <div class="wk-eyebrow">
+            <p class="wk-kick">
+              <Icon name={natureIcon(d.nature)} size={18} class="wk-kick__icon" />
+              <span class="wk-kick__seg">{t(lang, `nature.${d.nature}` as UiKey)}</span>
+              <span class="wk-kick__seg">
+                <span class="wk-kick__sep" aria-hidden="true">·</span>
+                {periodOf(entry, lang)}
+              </span>
+              {
+                d.status !== 'done' && (
+                  <span class="wk-kick__seg">
+                    <span class="wk-kick__sep" aria-hidden="true">·</span>
+                    <span class="wk-kick__gold">{t(lang, statusKey)}</span>
+                  </span>
+                )
+              }
+            </p>
+            <TagLine items={[pick(d.role, lang), ...(d.team ? [pick(d.team, lang)] : [])]} label={t(lang, 'label.role')} sans class="wk-who" />
+          </div>
+          <OutlineTitle as="h1" text={title} class="wk-title" />
+          <p class="wk-one">{pick(d.oneLiner, lang)}</p>
+        </header>
+
+        <!-- problem / approach / result -->
+        {
+          story.length > 0 && (
+            <StageStep as="section" class="wk-panel wk-story glass glass--lg glass--strong" label={story.map((s) => t(lang, `work.${s.k}`)).join(' · ')}>
+              {storyFilm && (
+                <Fragment slot="media">
+                  <WorkMedia media={{ type: 'film', id: storyFilm }} lang={lang} />
+                </Fragment>
+              )}
+              <ol class="wk-rows">
+                {story.map((s, i) => (
+                  <li class="wk-row" data-rise>
+                    <span class="wk-row__no" aria-hidden="true">{pad(i + 1)}</span>
+                    <div class="wk-row__words">
+                      <h2 class="wk-row__k">{t(lang, `work.${s.k}`)}</h2>
+                      <p class="wk-row__text">{s.text}</p>
+                    </div>
+                  </li>
+                ))}
+              </ol>
+            </StageStep>
+          )
+        }
+
+        <!-- facts -->
+        {
+          facts.length > 0 && (
+            <section class="wk-panel wk-sec glass glass--lg glass--strong" aria-labelledby="wk-facts">
+              <h2 class="wk-h2" id="wk-facts">{t(lang, 'work.facts')}</h2>
+              <dl class="wk-facts">
+                {facts.map((f) => (
+                  <div class="wk-fact" data-rise style={`--fit:${f.fit}cqi`}>
+                    <dt class="wk-fact__label">{f.label}</dt>
+                    <dd class="wk-fact__value">
+                      <span data-count={f.count ? '' : undefined}>{f.value}</span>
+                      {f.unit && <small class="wk-fact__unit" data-tight={f.tight ? '' : undefined}>{f.unit}</small>}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+            </section>
+          )
+        }
+
+        <!-- versions -->
+        {
+          d.versions.length > 0 && (
+            <StageStep as="section" class="wk-panel wk-sec wk-ver glass glass--lg glass--strong" label={t(lang, 'label.versions')}>
+              {versionsFilm && (
+                <Fragment slot="media">
+                  <WorkMedia media={{ type: 'film', id: versionsFilm }} lang={lang} />
+                </Fragment>
+              )}
+              <h2 class="wk-h2">{t(lang, 'label.versions')}</h2>
+              <VersionStairs versions={d.versions} lang={lang} />
+            </StageStep>
+          )
+        }
+
+        <!-- gallery -->
+        {
+          shots.length > 0 && (
+            <section class="wk-sec wk-gal" aria-labelledby="wk-gal">
+              <h2 class="wk-h2 wk-h2--open" id="wk-gal">{t(lang, 'work.gallery')}</h2>
+              {shots.map((s, i) => (
+                <StageStep class="wk-shot">
+                  <Fragment slot="media">
+                    <WorkMedia media={s.media} lang={lang} />
+                  </Fragment>
+                  <div class="wk-shot__words">
+                    <p class="wk-shot__no">
+                      <span class="wk-shot__n">{pad(i + 1)}</span>
+                      <span class="wk-shot__of">/ {pad(shots.length)}</span>
+                    </p>
+                    {s.caption && <p class="wk-shot__cap">{s.caption}</p>}
+                    {(s.note || s.credit) && <p class="wk-shot__credit">{[s.note, s.credit].filter(Boolean).join(' · ')}</p>}
+                  </div>
+                </StageStep>
+              ))}
+            </section>
+          )
+        }
+
+        <!-- the other photos: a compact grid, each opens the Lightbox -->
+        {
+          morePhotos.length > 0 && (
+            <section class="wk-panel wk-sec wk-more glass glass--lg glass--strong" aria-labelledby="wk-more" data-zoom-group>
+              <h2 class="wk-h2" id="wk-more">{t(lang, 'work.more')}</h2>
+              <ul class="wk-more__grid" role="list">
+                {morePhotos.map((p) => (
+                  <li>
+                    <Photo
+                      src={p.src}
+                      alt={pick(p.alt, lang)}
+                      ratio="4 / 3"
+                      zoom
+                      lang={lang}
+                      widths={[240, 360, 480]}
+                      sizes="(min-width: 64rem) 12vw, 30vw"
+                    />
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )
+        }
+
+        <!-- stack and tools -->
+        {
+          (stack.length > 0 || tools.length > 0) && (
+            <section class="wk-panel wk-sec wk-stack glass glass--lg glass--strong" aria-labelledby="wk-stack">
+              <h2 class="wk-h2" id="wk-stack">{t(lang, 'label.stack')}</h2>
+              {stack.length > 0 && <Marquee items={stack} label={t(lang, 'label.stack')} speed={32} />}
+              {
+                tools.length > 0 && (
+                  <div class="wk-tools">
+                    <p class="wk-tools__k">{t(lang, 'label.tools')}</p>
+                    <TagLine items={tools} label={t(lang, 'label.tools')} />
+                  </div>
+                )
+              }
+            </section>
+          )
+        }
+
+        <!-- details -->
+        <section class="wk-panel wk-sec wk-info glass glass--lg glass--strong" aria-labelledby="wk-info">
+          <h2 class="wk-h2" id="wk-info">{t(lang, 'work.info')}</h2>
+          <dl class="wk-table">
+            <div class="wk-table__row">
+              <dt>{t(lang, 'label.period')}</dt>
+              <dd class="wk-table__mono">{periodOf(entry, lang)}</dd>
+            </div>
+            <div class="wk-table__row">
+              <dt>{t(lang, 'label.role')}</dt>
+              <dd>{pick(d.role, lang)}</dd>
+            </div>
+            {
+              d.team && (
+                <div class="wk-table__row">
+                  <dt>{t(lang, 'label.team')}</dt>
+                  <dd>{pick(d.team, lang)}</dd>
+                </div>
+              )
+            }
+            {
+              d.client && (
+                <div class="wk-table__row">
+                  <dt>{t(lang, 'label.client')}</dt>
+                  <dd class="wk-table__client">
+                    {d.client.logo && (
+                      <span class="wk-table__logo">
+                        <Image src={d.client.logo} alt="" width={96} height={Math.round((96 * d.client.logo.height) / d.client.logo.width)} loading="lazy" />
+                      </span>
+                    )}
+                    {pick(d.client.name, lang)}
+                  </dd>
+                </div>
+              )
+            }
+            {
+              links.length > 0 && (
+                <div class="wk-table__row">
+                  <dt>{t(lang, 'label.links')}</dt>
+                  <dd class="wk-table__links">
+                    {links.map((l) =>
+                      l.primary ? (
+                        <GlassButton href={l.href} iconEnd="arrow-out" lang={lang}>
+                          {l.label}
+                        </GlassButton>
+                      ) : (
+                        <TextLink href={l.href} lang={lang}>
+                          {l.label}
+                        </TextLink>
+                      ),
+                    )}
+                  </dd>
+                </div>
+              )
+            }
+          </dl>
+        </section>
+      </SplitStage>
+    </div>
+
+    <NextWork next={next} lang={lang} />
+  </article>
+
+  <Footer slot="footer" lang={lang} />
+  <Lightbox lang={lang} />
+</Base>
+
+<script>
+  // Short clips (WorkMedia, data-wk-clip) play when pressed and pause when pressed again or when they
+  // leave the screen. Delegated, so clips the split stage clones onto itself work the same.
+  const label = (btn: HTMLElement, playing: boolean) => {
+    const name = btn.getAttribute('aria-label')?.split(': ').slice(1).join(': ') ?? '';
+    const verb = playing ? btn.dataset.labelPause : btn.dataset.labelPlay;
+    btn.setAttribute('aria-label', name ? `${verb}: ${name}` : (verb ?? ''));
+    btn.setAttribute('aria-pressed', String(playing));
+  };
+  const io = new IntersectionObserver((entries) => {
+    for (const e of entries) {
+      const video = e.target as HTMLVideoElement;
+      if (!e.isIntersecting && !video.paused) video.pause();
+    }
+  });
+  document.addEventListener('click', (event) => {
+    const btn = (event.target as Element | null)?.closest<HTMLElement>('[data-wk-clip-toggle]');
+    const fig = btn?.closest<HTMLElement>('[data-wk-clip]');
+    const video = fig?.querySelector('video');
+    if (!btn || !fig || !video) return;
+    io.observe(video);
+    if (video.paused) {
+      document.querySelectorAll<HTMLVideoElement>('[data-wk-clip] video').forEach((v) => v !== video && v.pause());
+      void video.play().catch(() => undefined);
+    } else video.pause();
+  });
+  for (const type of ['play', 'pause']) {
+    document.addEventListener(
+      type,
+      (event) => {
+        const video = event.target as HTMLElement;
+        const fig = video.closest?.<HTMLElement>('[data-wk-clip]');
+        const btn = fig?.querySelector<HTMLElement>('[data-wk-clip-toggle]');
+        if (!fig || !btn) return;
+        fig.dataset.state = type === 'play' ? 'playing' : 'paused';
+        label(btn, type === 'play');
+      },
+      true,
+    );
+  }
+</script>
+
+<style>
+  /* ── the page and the stage ─────────────────────────────────────────── */
+  .wk.page {
+    padding-top: calc(var(--chrome-header) + 0.5rem);
+  }
+
+  /* how much height the stage media may take (WorkMedia reads it on wide screens) */
+  .wk {
+    --wk-stage-h: calc(100svh - var(--chrome-header) - var(--dock-clear) - 4rem);
+  }
+
+  @media (min-width: 64rem) {
+    /* the stage sticks just under the header band */
+    .wk :global(.split) {
+      --split-top: calc(var(--chrome-header) + 0.5rem);
+    }
+  }
+
+  /* phones and tablets: the cover at the top of the page, then the words */
+  @media (max-width: 63.99rem) {
+    .wk :global(.split__stage) {
+      margin-top: clamp(0.5rem, 2vh, 1rem);
+    }
+  }
+
+  /* ── head: the small lines first, in the dark sky; then the title and the one line ── */
+  .wk-head {
+    display: grid;
+    justify-items: start;
+    align-content: start;
+    gap: clamp(1.25rem, 3vh, 2rem);
+    container-type: inline-size;
+  }
+
+  @media (min-width: 64rem) {
+    .wk-head {
+      min-height: 70vh;
+      /* the flow starts 12vh down: the head's top lands about 18vh from the top of the screen */
+      padding-top: 6vh;
+    }
+  }
+
+  @media (max-width: 63.99rem) {
+    .wk-head {
+      padding-top: clamp(0.5rem, 3vh, 1.5rem);
+    }
+  }
+
+  .wk-eyebrow {
+    display: grid;
+    gap: 0.6rem;
+  }
+
+  .wk-kick {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.35rem 0.75rem;
+    margin: 0;
+    font-family: var(--font-mono);
+    font-size: clamp(0.875rem, 0.82rem + 0.2vw, 0.9375rem);
+    font-weight: 450;
+    letter-spacing: 0.06em;
+    font-variant-numeric: tabular-nums;
+    color: var(--ink-2);
+    text-shadow: 0 1px 2px rgb(5 11 36 / 0.7);
+  }
+
+  :global(:lang(ko)) .wk-kick {
+    font-family: var(--font-sans);
+    font-weight: 500;
+    letter-spacing: 0.01em;
+  }
+
+  /* segments never break inside, and a separator travels with the segment after it, so on a phone
+     a segment wraps whole ('· 운영 중' never leaves its dot at the end of a line) */
+  .wk-kick__seg {
+    white-space: nowrap;
+  }
+
+  .wk-kick__sep {
+    margin-right: 0.75rem;
+  }
+
+  .wk-kick :global(.wk-kick__icon),
+  .wk-kick__gold {
+    color: var(--gold-hi);
+  }
+
+  .wk-kick__sep {
+    color: var(--ink-3);
+  }
+
+  .wk-head :global(.wk-who) {
+    font-size: var(--fs-small);
+    color: var(--ink-2);
+    text-shadow: 0 1px 2px rgb(5 11 36 / 0.7);
+  }
+
+  .wk-head :global(.wk-title) {
+    font-size: min(var(--fs-h1), var(--wk-fit, 20cqi));
+    word-break: keep-all;
+    text-wrap: balance;
+    text-shadow: 0 1px 2px rgb(5 11 36 / 0.45);
+  }
+
+  /* English titles are Instrument Serif: about a quarter narrower than the measured Hahmlet */
+  :global(:lang(en)) .wk-head :global(.wk-title),
+  .wk-head :global(.wk-title[data-script='latin']) {
+    font-size: min(calc(var(--fs-h1) * 1.15), calc(var(--wk-fit, 20cqi) * 1.28));
+  }
+
+  .wk-one {
+    max-width: 26ch;
+    margin: 0;
+    text-shadow:
+      0 1px 2px rgb(5 11 36 / 0.6),
+      0 0 22px rgb(5 11 36 / 0.75);
+    font-size: clamp(1.5rem, 1.2rem + 0.6vw, 1.875rem);
+    font-weight: 450;
+    line-height: 1.42;
+    letter-spacing: -0.01em;
+    color: var(--ink);
+    text-wrap: pretty;
+  }
+
+  :global(:lang(en)) .wk-one {
+    max-width: 32ch;
+  }
+
+  /* ── panels: each block of the flow sits on night glass (the world stays visible around it) ── */
+  .wk-panel {
+    padding: clamp(1.5rem, 1rem + 1.6vw, 2.75rem);
+  }
+
+  .wk-panel:global(.sstep) {
+    min-height: 0;
+  }
+
+  /* ── section headings: a small label, not a document heading ─────────── */
+  .wk-sec {
+    display: grid;
+    gap: clamp(1.25rem, 3vh, 2rem);
+  }
+
+  .wk-h2 {
+    margin: 0;
+    font-family: var(--font-mono);
+    font-size: var(--fs-note);
+    font-weight: 450;
+    line-height: 1.3;
+    letter-spacing: 0.06em;
+    color: var(--gold-hi);
+  }
+
+  :global(:lang(ko)) .wk-h2 {
+    font-family: var(--font-sans);
+    font-size: 0.875rem;
+    font-weight: 500;
+    letter-spacing: 0.01em;
+  }
+
+  /* the gallery is told by its numbered steps: its heading is for screen readers */
+  .wk-h2--open {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  /* ── problem / approach / result: three numbered rows ────────────────── */
+  .wk-rows {
+    display: grid;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .wk-row {
+    display: grid;
+    grid-template-columns: clamp(4.5rem, 3rem + 4vw, 7.5rem) minmax(0, 1fr);
+    gap: clamp(1rem, 2vw, 2rem);
+    padding-block: clamp(1.5rem, 3.5vh, 2.25rem);
+    border-top: 1px solid var(--line-10);
+  }
+
+  .wk-row:first-child {
+    padding-top: 0;
+    border-top: 0;
+  }
+
+  .wk-row:last-child {
+    padding-bottom: 0;
+  }
+
+  .wk-row__no {
+    font-family: var(--font-display);
+    font-size: clamp(3.5rem, 2.4rem + 3vw, 6rem);
+    font-weight: var(--fw-thin);
+    line-height: 0.82;
+    letter-spacing: -0.05em;
+    font-variant-numeric: lining-nums tabular-nums;
+    color: var(--gold-hi);
+    text-shadow: 0 0 0.35em rgb(255 194 61 / 0.25);
+  }
+
+  .wk-row__words {
+    display: grid;
+    gap: 0.6rem;
+    align-content: start;
+  }
+
+  .wk-row__k {
+    margin: 0;
+    font-family: var(--font-mono);
+    font-size: var(--fs-note);
+    font-weight: 450;
+    letter-spacing: 0.06em;
+    color: var(--gold-hi);
+  }
+
+  :global(:lang(ko)) .wk-row__k {
+    font-family: var(--font-sans);
+    font-size: 0.875rem;
+    font-weight: 500;
+    letter-spacing: 0.01em;
+  }
+
+  .wk-row__text {
+    margin: 0;
+    font-size: var(--fs-lead);
+    line-height: 1.55;
+    color: var(--ink);
+    text-wrap: pretty;
+  }
+
+  /* ── facts: giant numerals, the unit small on the number ─────────────── */
+  .wk-facts {
+    display: grid;
+    margin: 0;
+    container-type: inline-size;
+  }
+
+  .wk-fact {
+    display: flex;
+    flex-direction: column-reverse;
+    gap: 0.75rem;
+    padding-block: clamp(1.25rem, 3vh, 2rem);
+    border-bottom: 1px solid var(--line-10);
+  }
+
+  .wk-fact:first-child {
+    padding-top: 0;
+  }
+
+  .wk-fact:last-child {
+    padding-bottom: 0;
+    border-bottom: 0;
+  }
+
+  .wk-fact__value {
+    display: flex;
+    align-items: baseline;
+    gap: 0.06em;
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: min(var(--fs-stat), var(--fit, 30cqi));
+    font-weight: var(--fw-thin);
+    line-height: 0.86;
+    letter-spacing: -0.05em;
+    font-variant-numeric: lining-nums tabular-nums;
+    white-space: nowrap;
+    color: var(--gold-hi);
+    text-shadow: 0 0 0.3em rgb(255 194 61 / 0.22);
+  }
+
+  .wk-fact__unit {
+    margin-left: 0.08em;
+    font-size: 0.3em;
+    font-weight: var(--fw-light);
+    letter-spacing: 0;
+    color: var(--ink-2);
+  }
+
+  /* % sits on the number like a glyph of it, a little larger */
+  .wk-fact__unit[data-tight] {
+    margin-left: 0;
+    font-size: 0.44em;
+    color: var(--gold-hi);
+    opacity: 0.8;
+  }
+
+  .wk-fact__label {
+    max-width: 30ch;
+    font-size: var(--fs-body);
+    line-height: 1.45;
+    color: var(--ink-2);
+    text-wrap: pretty;
+  }
+
+  /* ── versions ─────────────────────────────────────────────────────────── */
+  .wk-ver {
+    min-height: auto;
+  }
+
+  /* ── gallery steps: the caption set on the world, a screen apart ──────── */
+  .wk-gal {
+    gap: 0;
+  }
+
+  /* on the wide stage each caption is a screen's step; on phones the picture sits right above its
+     caption, and a wider gap separates one picture and caption from the next */
+  .wk-gal :global(.wk-shot) {
+    min-height: 0;
+    gap: 0.9rem;
+    padding-block: 2rem;
+  }
+
+  @media (min-width: 64rem) {
+    .wk-gal :global(.wk-shot) {
+      min-height: 70vh;
+      padding-block: 0;
+    }
+  }
+
+  .wk-shot__words {
+    display: grid;
+    justify-items: start;
+    gap: 0.6rem;
+  }
+
+  .wk-shot__no {
+    display: flex;
+    align-items: baseline;
+    gap: 0.5rem;
+    margin: 0;
+    font-family: var(--font-mono);
+    font-size: 0.9375rem;
+    font-weight: 450;
+    letter-spacing: 0.06em;
+    font-variant-numeric: tabular-nums;
+    color: var(--ink-2);
+    text-shadow:
+      0 1px 2px rgb(5 11 36 / 0.9),
+      0 0 12px rgb(5 11 36 / 0.8);
+  }
+
+  .wk-shot__n {
+    color: var(--gold-hi);
+  }
+
+  .wk-shot__cap {
+    max-width: 22ch;
+    margin: 0;
+    font-size: clamp(1.5rem, 1.1rem + 1vw, 2rem);
+    font-weight: 500;
+    line-height: 1.3;
+    letter-spacing: -0.015em;
+    color: var(--ink);
+    text-wrap: balance;
+    text-shadow:
+      0 1px 2px rgb(5 11 36 / 0.85),
+      0 0 18px rgb(5 11 36 / 0.75),
+      0 0 40px rgb(5 11 36 / 0.45);
+  }
+
+  :global(:lang(en)) .wk-shot__cap {
+    max-width: 26ch;
+  }
+
+  .wk-shot__credit {
+    margin: 0;
+    font-size: var(--fs-small);
+    color: var(--ink-2);
+    text-shadow:
+      0 1px 2px rgb(5 11 36 / 0.9),
+      0 0 12px rgb(5 11 36 / 0.8);
+  }
+
+  /* ── more photos: a compact grid that opens the Lightbox ──────────────── */
+  .wk-more__grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.75rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .wk-more__grid :global(.photo__box) {
+    border-radius: var(--r-control);
+  }
+
+  /* ── stack ────────────────────────────────────────────────────────────── */
+  .wk-tools {
+    display: grid;
+    gap: 0.6rem;
+  }
+
+  .wk-tools__k {
+    margin: 0;
+    font-family: var(--font-mono);
+    font-size: var(--fs-note);
+    letter-spacing: 0.06em;
+    color: var(--ink-3);
+  }
+
+  :global(:lang(ko)) .wk-tools__k {
+    font-family: var(--font-sans);
+    font-weight: 500;
+    letter-spacing: 0.01em;
+  }
+
+  /* ── details table ────────────────────────────────────────────────────── */
+  .wk-table {
+    display: grid;
+    margin: 0;
+  }
+
+  .wk-table__row {
+    display: grid;
+    grid-template-columns: minmax(6rem, 30%) minmax(0, 1fr);
+    gap: 1rem;
+    align-items: baseline;
+    padding-block: 1.1rem;
+    border-bottom: 1px solid var(--line-10);
+  }
+
+  .wk-table__row:first-child {
+    padding-top: 0;
+  }
+
+  .wk-table__row:last-child {
+    padding-bottom: 0;
+    border-bottom: 0;
+  }
+
+  .wk-table__row dt {
+    font-family: var(--font-mono);
+    font-size: var(--fs-note);
+    font-weight: 450;
+    letter-spacing: 0.06em;
+    color: var(--ink-3);
+  }
+
+  :global(:lang(ko)) .wk-table__row dt {
+    font-family: var(--font-sans);
+    font-size: 0.875rem;
+    font-weight: 500;
+    letter-spacing: 0.01em;
+  }
+
+  .wk-table__row dd {
+    margin: 0;
+    font-size: var(--fs-body);
+    line-height: 1.5;
+    color: var(--ink);
+  }
+
+  .wk-table__mono {
+    font-variant-numeric: tabular-nums;
+    color: var(--gold-hi) !important;
+  }
+
+  .wk-table__client {
+    display: flex;
+    align-items: center;
+    gap: 0.85rem;
+  }
+
+  .wk-table__logo {
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    padding: 0.35rem;
+    border-radius: 10px;
+    background: rgb(238 243 255 / 0.94);
+  }
+
+  .wk-table__logo :global(img) {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+  }
+
+  .wk-table__links {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem 1.5rem;
+  }
+</style>

@@ -1,0 +1,30 @@
+---
+// 벤토 그리드 (UI v2): 12 columns on desktop, 6 on tablets, 1 on phones; gap 12-16px; rows of
+// --bento-row. Tiles place themselves by span (see ./tiles.css). Owned by the design-system stream (U1).
+//
+//   <Bento>
+//     <MediaTile span="hero" … />
+//     <StatTile span="third" … />
+//     <LinkTile span="third" … />
+//   </Bento>
+//   <Bento as="ul" label="고객 과업"> <MediaTile as="li" … /> … </Bento>
+//
+// Size tiles by what they hold, and do not repeat one size row after row in a chapter. Dense packing
+// fills holes, so the order in the source is the reading order on phones.
+import './tiles.css';
+
+interface Props {
+  as?: 'div' | 'ul' | 'ol' | 'section';
+  /** Accessible name when the grid is a list or region. */
+  label?: string;
+  id?: string;
+  class?: string;
+  [key: `data-${string}`]: unknown;
+}
+
+const { as: Tag = 'div', label, id, class: className, ...rest } = Astro.props;
+---
+
+<Tag class:list={['bento', className]} id={id} aria-label={label} role={Tag === 'ul' || Tag === 'ol' ? 'list' : undefined} {...rest}>
+  <slot />
+</Tag>

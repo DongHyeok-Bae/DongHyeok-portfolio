@@ -1,0 +1,160 @@
+---
+// Page transition: a wall of golden dreamsand sweeps over the screen from the left before the next
+// page opens, and off to the right once it has painted. The band is night in the middle with grainy
+// gold leading and trailing edges; it moves by transform only.
+//
+//   <PageTransition />   (placed by Chrome.astro, before the header and the page content)
+//
+// States (data-pt-state on the overlay):
+//   (none)  out of sight, off the left edge
+//   out     sweeping in to cover (src/scripts/ui/transition.ts, then it navigates)
+//   in      covering at first paint, then sweeping off by CSS alone (set by the inline script below
+//           when the previous page started the sweep; a late or failed module never leaves it there)
+---
+
+<div class="pt" data-pt aria-hidden="true">
+  <div class="pt__band">
+    <span class="pt__edge pt__edge--lead"></span>
+    <span class="pt__body"></span>
+    <span class="pt__edge pt__edge--trail"></span>
+  </div>
+</div>
+<script is:inline>
+  (function () {
+    try {
+      var at = Number(sessionStorage.getItem('pt'));
+      if (!at) return;
+      sessionStorage.removeItem('pt');
+      if (Date.now() - at > 8000) return;
+      if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      var el = document.querySelector('[data-pt]');
+      if (el) el.setAttribute('data-pt-state', 'in');
+    } catch (e) {}
+  })();
+</script>
+
+<style>
+  .pt {
+    --edge: clamp(6rem, 18vw, 16rem);
+    position: fixed;
+    inset: 0;
+    z-index: var(--z-transition);
+    overflow: hidden;
+    pointer-events: none;
+    visibility: hidden;
+  }
+
+  .pt[data-pt-state] {
+    visibility: visible;
+    pointer-events: auto;
+  }
+
+  /* [lead edge][night][trail edge], wider than the screen by two edges */
+  .pt__band {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: calc(var(--edge) * -1);
+    width: calc(100vw + var(--edge) * 2);
+    display: flex;
+    transform: translateX(-100%);
+    will-change: transform;
+  }
+
+  .pt__body {
+    flex: 1 1 auto;
+    background:
+      radial-gradient(ellipse 60% 45% at 50% 55%, rgb(22 39 110 / 0.55), transparent 70%),
+      var(--night);
+  }
+
+  .pt__edge {
+    position: relative;
+    flex: none;
+    width: var(--edge);
+  }
+
+  /* loose grains over the glow */
+  .pt__edge::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background:
+      var(--hatch-sand) 0 0 / 72px,
+      var(--hatch-sand) 31px 17px / 128px;
+  }
+
+  /* dense gold next to the night, thinning out to loose sand */
+  .pt__edge--lead {
+    order: 3;
+    background: linear-gradient(to right, var(--gold) 0%, rgb(255 166 43 / 0.55) 22%, rgb(255 194 61 / 0.12) 70%, transparent);
+    -webkit-mask-image: linear-gradient(to right, #000 0%, rgb(0 0 0 / 0.65) 45%, transparent 100%);
+    mask-image: linear-gradient(to right, #000 0%, rgb(0 0 0 / 0.65) 45%, transparent 100%);
+  }
+
+  .pt__edge--trail {
+    order: 1;
+    background: linear-gradient(to left, var(--gold) 0%, rgb(255 166 43 / 0.55) 22%, rgb(255 194 61 / 0.12) 70%, transparent);
+    -webkit-mask-image: linear-gradient(to left, #000 0%, rgb(0 0 0 / 0.65) 45%, transparent 100%);
+    mask-image: linear-gradient(to left, #000 0%, rgb(0 0 0 / 0.65) 45%, transparent 100%);
+  }
+
+  .pt__body {
+    order: 2;
+  }
+
+  /* a hot seam where the sand meets the night */
+  .pt__edge--lead::after,
+  .pt__edge--trail::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 2px;
+    background: var(--gold-core);
+    box-shadow: 0 0 18px 4px rgb(255 194 61 / 0.6);
+  }
+
+  .pt__edge--lead::after {
+    left: 0;
+  }
+
+  .pt__edge--trail::after {
+    right: 0;
+  }
+
+  .pt[data-pt-state='out'] .pt__band {
+    animation: pt-cover 520ms cubic-bezier(0.65, 0, 0.35, 1) forwards;
+  }
+
+  .pt[data-pt-state='in'] .pt__band {
+    transform: translateX(0);
+    animation: pt-uncover 680ms cubic-bezier(0.65, 0, 0.35, 1) 120ms forwards;
+  }
+
+  @keyframes pt-cover {
+    from {
+      transform: translateX(-100%);
+    }
+
+    to {
+      transform: translateX(0);
+    }
+  }
+
+  @keyframes pt-uncover {
+    from {
+      transform: translateX(0);
+    }
+
+    to {
+      transform: translateX(100%);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .pt {
+      display: none;
+    }
+  }
+</style>

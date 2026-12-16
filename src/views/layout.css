@@ -1,0 +1,80 @@
+/*
+ * Page layout shared by every view (src/views/*) and section (src/components/sections/**).
+ * UI v2 (2026-12-16): content is centred with generous margins (no left chapter index), the floating
+ * dock sits at the bottom centre, the header at the top. Owned by the design-system stream (U1);
+ * imported by each view. Classes only, no colours or type (those are base.css / tokens.css).
+ *
+ * A home chapter:
+ *
+ *   <section id="clients" data-chapter="clients" class="chapter" aria-labelledby="clients-title">
+ *     <SceneTitle … />                         ← scene opener: the world + a giant title, no veil
+ *     <div class="shell chapter__body">        ← the content column, centred
+ *       <Bento> <MediaTile … /> <StatTile … /> … </Bento>   ← content lives on glass tiles
+ *     </div>
+ *   </section>
+ *
+ * .shell          The content column: centred, --page-max wide at most, --gutter on both sides.
+ *                 Use it for every block that is not full-bleed. Nest freely (it is just a column).
+ * .shell--wide    A wider column for full-width bento rows and the split stage (--page-max + 12rem).
+ * .shell--narrow  A reading column (--measure).
+ * .chapter        A home chapter <section>. Positions its children and leaves room before the next scene.
+ * .chapter__body  Vertical stack of the chapter's blocks.
+ * .world-marker   An empty stretch of open world (river crossing, summit). HomeView places them.
+ * .page           Main content of a page that is not the home page (/archive, /magno, /work/<id>, 404):
+ *                 room for the header at the top, room for the dock at the bottom.
+ */
+
+/* Wide blocks may reach past their column (tilting tiles, flowing marquees). Clip sideways overflow
+   at the main column (clip, not hidden: no scroll container, so sticky elements and pinned galleries
+   keep working). */
+#main {
+  overflow-x: clip;
+}
+
+.shell {
+  width: 100%;
+  max-width: calc(var(--page-max) + 2 * var(--gutter));
+  margin-inline: auto;
+  padding-inline: var(--gutter);
+}
+
+.shell--wide {
+  max-width: calc(var(--page-max) + 12rem + 2 * var(--gutter));
+}
+
+.shell--narrow {
+  max-width: calc(var(--measure) + 2 * var(--gutter));
+}
+
+.chapter {
+  position: relative;
+  padding-bottom: clamp(6rem, 16vh, 12rem);
+}
+
+.chapter__body {
+  display: grid;
+  gap: clamp(3.5rem, 9vh, 7rem);
+}
+
+/* World-only stretches between chapters: the camera crosses the dreamsand flow (river) and reaches
+   the top of the stairs (summit). Empty, aria-hidden; the world reads [data-chapter] at its middle. */
+.world-marker {
+  height: 100vh;
+  height: 100svh;
+  pointer-events: none;
+}
+
+.world-marker[data-chapter='summit'] {
+  height: 80vh;
+  height: 80svh;
+}
+
+/* Pages other than home: room for the header at the top and the dock at the bottom. */
+.page {
+  padding-block: calc(var(--chrome-header) + var(--space-8)) calc(var(--dock-clear) + var(--space-8));
+}
+
+/* The last block of any page keeps clear of the floating dock. */
+#main > :last-child {
+  scroll-margin-bottom: var(--dock-clear);
+}

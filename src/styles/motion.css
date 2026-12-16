@@ -1,5 +1,6 @@
 /*
- * Motion contract. Owned by the main (orchestrating) session.
+ * Motion contract. The contract (this comment, the play-state rules) is the main session's;
+ * the look is the design-system stream's (B1).
  *
  * A process motion graphic is a <figure data-motion> holding one inline SVG.
  *
@@ -13,6 +14,8 @@
  *   4. Animate transform and opacity only (stroke-dashoffset is allowed for
  *      line drawing). One loop lasts 12 seconds or less.
  *   5. A <button data-motion-toggle> inside the figure pauses and resumes it.
+ *
+ * Films (HyperFrames video, <Film>) follow the same idea with src/scripts/ui/film.ts.
  */
 
 [data-motion][data-armed] *,
@@ -25,6 +28,42 @@
 [data-motion][data-armed][data-playing] *::before,
 [data-motion][data-armed][data-playing] *::after {
   animation-play-state: running;
+}
+
+/* ── look (zero specificity: a figure's own styles win) ─────────────────
+ * Palette inside the drawings: lines in ink, progress and results in gold, MAGNO marks in teal.
+ * The toggle: a round night-glass button with a gold ring while the figure plays. */
+:where([data-motion]) {
+  --mg-line: var(--ink-2);
+  --mg-faint: var(--line-20);
+  --mg-accent: var(--gold-hi);
+  --mg-accent-2: var(--amber);
+  --mg-fill: var(--indigo);
+}
+
+:where([data-motion-toggle]) {
+  display: inline-grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  padding: 0;
+  border: var(--line) solid var(--line-20);
+  border-radius: 50%;
+  background: var(--veil-85);
+  color: var(--ink);
+  cursor: pointer;
+  transition:
+    border-color var(--dur) var(--ease),
+    background-color var(--dur) var(--ease);
+}
+
+:where([data-motion-toggle]):hover {
+  border-color: var(--gold-hi);
+  background: var(--indigo);
+}
+
+:where([data-motion][data-playing] [data-motion-toggle]) {
+  border-color: var(--gold-40);
 }
 
 @media (prefers-reduced-motion: reduce) {

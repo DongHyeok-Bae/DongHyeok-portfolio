@@ -1,129 +1,236 @@
 /*
- * Design tokens — 「별을 보며 쌓는 모래 계단」
- * Owned by the concept-system session. Usage notes: src/components/ui/README.md
+ * Design tokens — 「금빛 꿈모래로 쌓는 계단」 (2026-12 overhaul)
+ * Owned by the main (orchestrating) session.
  *
- * Two layers: a live 3D desert world behind (src/world), and this UI layer on top of it.
- * The UI reads like drawing annotations laid over a real landscape.
- * Rule of thumb for the UI layer:
- *   - things you LOOK at (photos, drawings) have square corners,
- *   - things you PRESS (buttons, chips) are pills,
- *   - text and photos over the world always sit on a dark veil (gradient, never blur),
- *   - in the UI, river colour is for "in progress" marks and focus only (the world owns the river).
+ * Palette: a deep blue night (Rise of the Guardians night scenes) and self-lit golden dreamsand
+ * (Sandy). The golds were sampled from the film poster (k-means: #ECD869 #E1BE4C #D5A33B #C28A31
+ * #B86C1E) and lifted so they glow on the night. Contrast ratios are against --night (#071235).
+ *
+ * Rules of thumb for the UI layer (UI v2, 2026-12-16: scene openers + bento tiles + sticky split):
+ *   - gold is light: numbers, dates, active marks, the one accent per screen. Never long body text.
+ *   - the world is the stage. Content sits on TILES of night glass (--glass, blur on tiles only,
+ *     never over 40% of a screen); no whole-section veil. The tile border is a hairline that is
+ *     brightest on the side facing the guide star (--world-star-x/-y, published by the world).
+ *   - corners: tiles 20px, big tiles 28px, controls 12px. The floating dock is the ONLY pill.
+ *     No generic drop shadows: depth comes from the glass, the hairline and the inner top light.
+ *   - type is large and sparse: body 18-19px, one-liners 20-22px, tile titles 28-36px, the smallest
+ *     text on screen 13px (captions, legal). Mono only for kickers and dates.
+ *
+ * The block marked "compatibility" keeps the pre-overhaul variable names alive until the old
+ * sections are removed in the assembly step. New code uses the new names only.
  */
 
 :root {
-  /* ── colour ─────────────────────────────────────────────────────────── */
-  --night: #020a18; /* page background (the sky) */
-  --night-deep: #071226; /* raised surface: photo frame back, menu, chip pressed back */
-  --night-rise: #0d1b36; /* one step above night-deep: hover back, placeholder */
+  /* ── night (backgrounds) ────────────────────────────────────────────── */
+  --abyss: #050b24; /* zenith, deepest vignette, footer */
+  --night: #071235; /* page and canvas clear colour */
+  --indigo: #0e1b52; /* raised surface: panels, device-frame backs, menus */
+  --royal: #16276e; /* selected / hover surface. Gold text still 9.6:1 */
+  --twilight: #2a4ba8; /* decorative only (2.3:1): far dune silhouettes, chip borders */
+  --horizon: #1f7a99; /* decorative only (3.8:1): horizon glow, far haze */
 
-  /* veils: night at partial opacity, laid between the 3D world and anything that must be read */
-  --night-60: rgb(2 10 24 / 0.6); /* light veil: large display text only */
-  --night-80: rgb(2 10 24 / 0.8); /* reading veil: titles, one-liners */
-  --night-92: rgb(2 10 24 / 0.92); /* floor: photo grids, tables, long lists */
-  --surface: rgb(7 18 38 / 0.94); /* panels and menus floating over the world */
-  --surface-raised: rgb(13 27 54 / 0.96); /* a panel on a panel, pressed backs */
+  /* veils laid between the world and anything that must be read */
+  --veil-40: rgb(7 18 53 / 0.4);
+  --veil-70: rgb(7 18 53 / 0.7); /* display text set on the world */
+  --veil-85: rgb(7 18 53 / 0.85); /* reading veil: titles, one-liners */
+  --veil-94: rgb(7 18 53 / 0.94); /* floor: photo grids, tables, long lists */
+  --panel: rgb(14 27 82 / 0.9); /* panels and menus floating over the world */
+  --panel-raised: rgb(22 39 110 / 0.94);
 
-  --star: #d5e0ff; /* body text, drawing lines                      15.1:1 on night */
-  --star-80: rgb(213 224 255 / 0.8); /* long paragraphs                          9.7:1 */
-  --star-60: rgb(213 224 255 / 0.6); /* secondary text, captions, annotations     5.8:1 */
-  --star-40: rgb(213 224 255 / 0.4); /* thin drawing lines, never text (3.1:1) */
-  --star-20: rgb(213 224 255 / 0.2); /* borders, dimension lines */
-  --star-10: rgb(213 224 255 / 0.1); /* hairlines, level datum lines */
-  --star-05: rgb(213 224 255 / 0.05); /* faint fills */
+  /* ── dreamsand (gold, self-lit) ─────────────────────────────────────── */
+  --gold-core: #fff4c8; /* hottest centres, glints. Tiny areas only        16.6:1 */
+  --gold-glow: #ffe39a; /* halos, soft highlight text                      14.6:1 */
+  --gold-hi: #ffd36e; /* numbers, years, dates, key figures              12.9:1 */
+  --gold: #ffc23d; /* the brand gold: active marks, buttons (dark text 11.4:1) */
+  --amber: #ffa62b; /* pressed / selected, denser stream cores           9.4:1 */
+  --ember: #f2811d; /* deepest warm glow, small marks only               6.9:1 */
+  --gold-40: rgb(255 194 61 / 0.4);
+  --gold-20: rgb(255 194 61 / 0.2);
+  --gold-10: rgb(255 194 61 / 0.1);
 
-  --river: #4de1ff; /* the river line and "in progress" marks ONLY (≤ 3% of a screen) */
-  --river-40: rgb(77 225 255 / 0.4); /* datum extension of the river line */
-  --river-12: rgb(77 225 255 / 0.12); /* glow above the water */
+  /* sand as a material (3D stairs, hatch, drawn sand) */
+  --sand-lit: #e9c27a; /* lit face                                        10.9:1 */
+  --sand-shade: #b8862e; /* shaded face, dividers. Not small text off night  5.7:1 */
+  --poster-gold: #e1be4c; /* the poster's own mid gold, for illustrations */
 
-  --sand: #cdbb95; /* what has been built: hatch dots, finished marks  10.5:1 */
-  --sand-60: rgb(205 187 149 / 0.6); /* lines and dots, not small text (4.3:1) */
-  --sand-30: rgb(205 187 149 / 0.3);
+  /* ── ink (text and lines) ───────────────────────────────────────────── */
+  --ink: #eef3ff; /* headings and body                              16.5:1 */
+  --ink-2: #c3cef0; /* lead paragraphs, captions                      11.7:1 */
+  --ink-3: #8f9ccb; /* meta: dates, roles                              6.8:1 */
+  --ink-4: #7a88bc; /* the dimmest text allowed (footnotes)            5.3:1 */
+  --line-20: rgb(238 243 255 / 0.2); /* borders, dimension lines */
+  --line-10: rgb(238 243 255 / 0.1); /* hairlines */
+  --line-05: rgb(238 243 255 / 0.05); /* faint fills */
 
-  --magno-teal: #14938a; /* MAGNO chapter only: logo, large marks      5.3:1 */
-  --magno-teal-light: #55c7bd; /* MAGNO chapter small text               9.7:1 */
+  /* ── accents (rare) ─────────────────────────────────────────────────── */
+  --moon: #8fddf0; /* moon halo, focus ring, links in long text. ≤ 3% of a screen  12.0:1 */
+  --moon-40: rgb(143 221 240 / 0.4);
+  --magno-teal: #14938a; /* MAGNO logo and large marks only                4.9:1 */
+  --magno-teal-light: #55c7bd; /* MAGNO small text                         9.0:1 */
+  --stopped: #3a2e63; /* stopped attempts: dashed outlines, never text */
 
   /* ── type ───────────────────────────────────────────────────────────── */
-  --font-sans: 'Wanted Sans Variable', 'Apple SD Gothic Neo', 'Malgun Gothic', system-ui,
+  --font-display: 'Hahmlet Variable', 'Hahmlet', 'Noto Serif KR', 'AppleMyungjo', serif;
+  --font-sans: 'Pretendard Variable', 'Pretendard', 'Apple SD Gothic Neo', 'Malgun Gothic', system-ui,
     sans-serif;
-  /* numbers, years, EL marks, dimension text. Hangul falls through to the sans. */
-  --font-mono: 'Commit Mono', 'Wanted Sans Variable', ui-monospace, Consolas, monospace;
+  --font-serif-en: 'Instrument Serif', 'Hahmlet Variable', Georgia, serif;
+  /* numbers, dates, EL marks, labels. Hangul falls through to the sans. */
+  --font-mono: 'Geist Mono Variable', 'Pretendard Variable', ui-monospace, Consolas, monospace;
 
-  --fs-note: 0.75rem; /* 12  drawing annotations (mono) */
-  --fs-small: 0.875rem; /* 14  captions, meta */
-  --fs-body: 1.0625rem; /* 17  running text */
-  --fs-lead: 1.25rem; /* 20  the one line under a title */
-  --fs-h3: 1.5rem; /* 24  card titles */
-  --fs-h2: clamp(2rem, 1.1rem + 3.4vw, 3.75rem); /* chapter titles */
-  --fs-h1: clamp(2.75rem, 1rem + 7vw, 6.5rem); /* detail page titles */
-  --fs-display: clamp(4rem, 1rem + 11.5vw, 11.5rem); /* the name in the hero */
+  /* UI v2 scale: large and sparse. Nothing on screen is smaller than --fs-min (13px). */
+  --fs-min: 0.8125rem; /* 13  captions and legal lines only */
+  --fs-note: 0.8125rem; /* 13  mono kickers and dates (12-13px in the brief) */
+  --fs-small: 0.9375rem; /* 15  secondary lines (rare) */
+  --fs-body: clamp(1.125rem, 1.08rem + 0.12vw, 1.1875rem); /* 18-19  running text */
+  --fs-lead: clamp(1.25rem, 1.12rem + 0.36vw, 1.375rem); /* 20-22  the one line under a title */
+  --fs-tile: clamp(1.75rem, 1.4rem + 0.95vw, 2.25rem); /* 28-36  tile titles */
+  --fs-h3: var(--fs-tile); /* content headings = tile titles */
+  --fs-h2: clamp(2.5rem, 1.3rem + 3.8vw, 5rem); /* titles inside a chapter */
+  --fs-h1: clamp(3rem, 1rem + 7.5vw, 8rem); /* detail page titles */
+  --fs-display: clamp(4.5rem, 1rem + 12vw, 13rem); /* the name */
+  --fs-scene: clamp(12vw, 8vw + 4rem, 18vw); /* chapter scene titles: 12-18vw */
+  --fs-numeral: clamp(3.5rem, 1.5rem + 7vw, 9rem); /* giant thin numerals and years */
+  --fs-stat: clamp(6rem, 3.6rem + 5.4vw, 10rem); /* the one number of a stat tile: 96-160px */
 
+  --fw-thin: 200;
+  --fw-light: 300;
   --fw-regular: 400;
   --fw-medium: 500;
   --fw-bold: 700;
-  --fw-black: 800; /* display only */
+  --fw-black: 800;
 
-  --lh-display: 0.96;
-  --lh-heading: 1.14;
+  --lh-display: 0.94;
+  --lh-heading: 1.12;
   --lh-body: 1.65;
+  --lh-lead: 1.5;
   --lh-note: 1.4;
 
-  --ls-display: -0.025em;
-  --ls-heading: -0.022em;
-  --ls-note: 0.02em;
+  --ls-display: -0.03em;
+  --ls-heading: -0.02em;
+  --ls-note: 0.06em; /* mono labels: a little air, in their written case (U5: no tracked caps) */
 
   /* ── space ──────────────────────────────────────────────────────────── */
-  --space-1: 0.25rem; /* 4 */
-  --space-2: 0.5rem; /* 8 */
-  --space-3: 0.75rem; /* 12 */
-  --space-4: 1rem; /* 16 */
-  --space-5: 1.5rem; /* 24 */
-  --space-6: 2rem; /* 32 */
-  --space-7: 3rem; /* 48 */
-  --space-8: 4.5rem; /* 72 */
-  --space-9: clamp(5rem, 3rem + 8vw, 10rem); /* between chapters */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+  --space-7: 3rem;
+  --space-8: 4.5rem;
+  --space-9: clamp(5rem, 3rem + 8vw, 10rem);
 
-  --gutter: clamp(1rem, 4vw, 3rem);
-  --measure: 68ch;
-  --page-max: 90rem; /* 1440 */
+  --gutter: clamp(1.25rem, 5vw, 5rem); /* generous side margins; content is centred */
+  --frame-inset: clamp(0.75rem, 2vw, 1.75rem); /* edge distance of the fixed header */
+  --measure: 60ch;
+  --page-max: 84rem;
 
-  /* ── line weights (drawing pens) ────────────────────────────────────── */
-  --line-hair: 1px; /* dimension lines, datum lines */
-  --line: 1.25px; /* default drawing line, icons */
-  --line-cut: 2.25px; /* cut line: outline of whatever the section slices through */
+  /* ── lines ──────────────────────────────────────────────────────────── */
+  --line-hair: 1px;
+  --line: 1.25px; /* icons and drawing lines */
+  --line-cut: 2.25px;
 
-  /* ── corners: different by rank, not one radius for everything ──────── */
-  --r-sheet: 0; /* photos, drawings, frames */
-  --r-tag: 2px; /* tags, tiny labels */
-  --r-panel: 6px; /* menus, tooltips, panels */
-  --r-pill: 999px; /* buttons, chips: anything pressable */
+  /* ── corners ────────────────────────────────────────────────────────── */
+  --r-sheet: 0;
+  --r-tag: 2px;
+  --r-panel: 6px;
+  --r-device: 28px; /* phone frame outer radius (laptop uses --r-panel) */
+  --r-control: 12px; /* glass buttons, segmented controls, inputs */
+  --r-tile: 20px; /* bento tiles, media */
+  --r-tile-lg: 28px; /* big tiles (hero, tall), the split stage */
+  --r-pill: 999px; /* the dock only */
 
-  /* ── depth: things float above the world, lit from above ──────────── */
-  --edge-light: inset 0 1px 0 rgb(213 224 255 / 0.14); /* top edge catching starlight */
-  --shadow-lift: 0 14px 32px -14px rgb(0 0 0 / 0.75); /* photos */
-  --shadow-float: 0 30px 70px -26px rgb(0 0 0 / 0.85), 0 3px 10px rgb(0 0 0 / 0.35); /* panels, menus */
-  --text-halo: 0 0 1.5em rgb(2 10 24 / 0.85), 0 1px 3px rgb(2 10 24 / 0.7); /* text set straight on the world */
+  /* ── night glass (tiles only) ─────────────────────────────────────────
+   * high / mid world tiers: translucent + backdrop blur. low / off: a solid 92% plate
+   * (src/styles/base.css switches on html[data-world-tier]). Never on more than 40% of a screen.
+   * U5 (2026-12-17): the world behind the glass is darkened and desaturated, not saturated. Navy and
+   * the gold sand are complementary: saturate(140%) pushed the sand through and turned tiles brown and
+   * mauve (sampled (107,80,69)). With saturate(.55) brightness(.5) a tile over lit sand stays a
+   * dark navy (about (45,46,72)) while the world still shows faintly. Overrides the brief's
+   * 'saturate(140%)'. */
+  --glass: rgb(12 24 80 / 0.56);
+  --glass-strong: rgb(12 24 80 / 0.7); /* the dock, sheets, text-heavy tiles */
+  --glass-solid: rgb(14 27 82 / 0.92); /* low / off tiers, no blur */
+  --glass-blur: blur(22px) saturate(0.55) brightness(0.5);
+  --glass-hair: rgb(238 243 255 / 0.1); /* the far side of the hairline */
+  --glass-top: inset 0 1px 0 rgb(255 244 200 / 0.12); /* thin inner top highlight */
+
+  /* ── world light (published by the 3D world on <html>, ≤ 20 times a second) ──
+   * Defaults for pages and moments without the world. Do not set these from the UI layer.
+   *   --world-glow    0..1   gold strength of the current scene
+   *   --world-star-x  0-100% where the guide star is on screen (with the % unit)
+   *   --world-star-y  0-100% */
+  --world-glow: 0.6;
+  --world-star-x: 64%;
+  --world-star-y: 14%;
+
+  /* ── bento ──────────────────────────────────────────────────────────── */
+  --bento-gap: clamp(0.75rem, 0.5rem + 0.5vw, 1rem); /* 12-16px */
+  --bento-row: clamp(10.5rem, 7rem + 7vw, 15.5rem); /* one row of tiles */
+  --tile-pad: clamp(1.25rem, 0.9rem + 1vw, 2rem);
+
+  /* ── dock (the floating bottom navigation) ─────────────────────────── */
+  --dock-h: 3.5rem;
+  --dock-bottom: clamp(1rem, 2.2vh, 1.5rem);
+  --dock-clear: calc(var(--dock-h) + var(--dock-bottom) + 2rem); /* keep content clear of it */
+
+  /* ── depth and glow ─────────────────────────────────────────────────── */
+  --edge-light: inset 0 1px 0 rgb(255 227 154 / 0.14);
+  --shadow-lift: 0 18px 40px -16px rgb(2 5 20 / 0.8);
+  --shadow-float: 0 30px 70px -26px rgb(2 5 20 / 0.9), 0 3px 10px rgb(2 5 20 / 0.4);
+  --glow-gold: 0 0 0.6em rgb(255 194 61 / 0.45), 0 0 2em rgb(255 166 43 / 0.2);
+  --text-halo: 0 0 1.4em rgb(7 18 53 / 0.9), 0 1px 3px rgb(7 18 53 / 0.8);
 
   /* ── stacking ───────────────────────────────────────────────────────── */
-  --z-world: -1; /* the fixed 3D canvas */
+  --z-world: -1;
   --z-base: 0;
   --z-raised: 10;
+  --z-chrome: 40; /* the dock */
   --z-header: 50;
   --z-progress: 60;
   --z-menu: 70;
+  --z-cursor: 80;
   --z-zoom: 90;
+  --z-transition: 95;
   --z-skip: 100;
 
   /* ── time ───────────────────────────────────────────────────────────── */
-  --dur-fast: 120ms; /* press, colour */
-  --dur: 220ms; /* open, slide */
-  --dur-slow: 480ms; /* stair progress, large moves */
+  --dur-fast: 120ms;
+  --dur: 220ms;
+  --dur-slow: 480ms;
+  --dur-reveal: 1100ms;
   --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
-  --ease-out: cubic-bezier(0.16, 1, 0.3, 1); /* reveals: fast start, long settle */
-  --ease-stack: cubic-bezier(0.34, 1.45, 0.64, 1); /* a step dropping into place, slight overshoot */
-  --dur-reveal: 900ms; /* titles, photo reveals */
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-gather: cubic-bezier(0.22, 1.2, 0.36, 1); /* sand gathering into place, soft overshoot (old) */
+  --ease-glide: cubic-bezier(0.22, 1, 0.36, 1); /* UI v2: every entrance and swap, no overshoot */
+  --dur-enter: 900ms; /* UI v2 entrances: 0.6-1.2s */
 
-  /* ── sand hatch for CSS backgrounds (same dots as src/art/SandPattern) ─ */
+  /* ── sand hatch (gold dots) ─────────────────────────────────────────── */
   --hatch-size: 96px;
-  --hatch-sand: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='96'%3E%3Cg fill='none' stroke='%23cdbb95' stroke-linecap='round'%3E%3Cpath stroke-width='1.4' d='M1.1 5.9h0M53.2 59.7h0M11.2 50.9h0M60.5 1.4h0M82.7 70.6h0M76.6 39.6h0M36.8 28.4h0M21.7 94h0M9.8 27.5h0M29.1 66.4h0M74.8 15.6h0M88.4 26.2h0M40.2 90.7h0M4.1 67.3h0M55.2 74.6h0M58.5 37.1h0M89.7 85.3h0M74.1 83.1h0M87.4 50.7h0M63.2 22.6h0M21.2 14.1h0M85.9 7.1h0M35.5 47.5h0M7.3 88.9h0M49 5.5h0M49.2 68.2h0M44.9 37.5h0M48.2 24.9h0M32.2 8.5h0M16.2 80.5h0M71.1 61.7h0M26.6 84.2h0M24.9 40.3h0M39.7 79.1h0M50.4 50.1h0M72.2 50.1h0M17.4 59.5h0M20 28h0M76 30.6h0M58.8 12.3h0M97.1 5.9h0M60.5 97.4h0'/%3E%3Cpath stroke-width='2' d='M2.5 38.5h0M10.1 15.2h0M51.4 89.7h0M70.8 71.7h0M20.8 71.8h0M80.1 91.7h0M31.9 56.6h0M27.6 20.9h0M72 0.1h0M87.9 62h0M14.9 35.5h0M93.7 17.1h0M63.5 49.5h0M41.4 17.1h0M34.3 73.7h0M63.3 65.4h0M8.5 2.7h0M3.5 58.9h0M34 0.7h0M43.8 46.1h0M0.4 77h0M72 96.1h0M34 96.7h0M96.4 77h0'/%3E%3Cpath stroke-width='2.7' d='M41.7 55.6h0M1 30.8h0M22.5 51.2h0M49.9 78.9h0M40.7 64.1h0M80 21.8h0M13.7 74.6h0M54.1 19.3h0M83.6 78.7h0M31 79.1h0M41.8 72.5h0M97 30.8h0'/%3E%3C/g%3E%3C/svg%3E");
+  --hatch-sand: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='96'%3E%3Cg fill='none' stroke='%23e9c27a' stroke-linecap='round'%3E%3Cpath stroke-width='1.4' d='M1.1 5.9h0M53.2 59.7h0M11.2 50.9h0M60.5 1.4h0M82.7 70.6h0M76.6 39.6h0M36.8 28.4h0M21.7 94h0M9.8 27.5h0M29.1 66.4h0M74.8 15.6h0M88.4 26.2h0M40.2 90.7h0M4.1 67.3h0M55.2 74.6h0M58.5 37.1h0M89.7 85.3h0M74.1 83.1h0M87.4 50.7h0M63.2 22.6h0M21.2 14.1h0M85.9 7.1h0M35.5 47.5h0M7.3 88.9h0M49 5.5h0M49.2 68.2h0M44.9 37.5h0M48.2 24.9h0M32.2 8.5h0M16.2 80.5h0M71.1 61.7h0M26.6 84.2h0M24.9 40.3h0M39.7 79.1h0M50.4 50.1h0M72.2 50.1h0M17.4 59.5h0M20 28h0M76 30.6h0M58.8 12.3h0M97.1 5.9h0M60.5 97.4h0'/%3E%3Cpath stroke-width='2' d='M2.5 38.5h0M10.1 15.2h0M51.4 89.7h0M70.8 71.7h0M20.8 71.8h0M80.1 91.7h0M31.9 56.6h0M27.6 20.9h0M72 0.1h0M87.9 62h0M14.9 35.5h0M93.7 17.1h0M63.5 49.5h0M41.4 17.1h0M34.3 73.7h0M63.3 65.4h0M8.5 2.7h0M3.5 58.9h0M34 0.7h0M43.8 46.1h0M0.4 77h0M72 96.1h0M34 96.7h0M96.4 77h0'/%3E%3Cpath stroke-width='2.7' d='M41.7 55.6h0M1 30.8h0M22.5 51.2h0M49.9 78.9h0M40.7 64.1h0M80 21.8h0M13.7 74.6h0M54.1 19.3h0M83.6 78.7h0M31 79.1h0M41.8 72.5h0M97 30.8h0'/%3E%3C/g%3E%3C/svg%3E");
+
+  /* ── compatibility: pre-overhaul names, mapped onto the new palette ────
+     Remove together with the old sections in the assembly step. */
+  --night-deep: var(--indigo);
+  --night-rise: var(--royal);
+  --night-60: var(--veil-70);
+  --night-80: var(--veil-85);
+  --night-92: var(--veil-94);
+  --surface: var(--panel);
+  --surface-raised: var(--panel-raised);
+  --star: var(--ink);
+  --star-80: rgb(238 243 255 / 0.8);
+  --star-60: rgb(238 243 255 / 0.62);
+  --star-40: rgb(238 243 255 / 0.4);
+  --star-20: var(--line-20);
+  --star-10: var(--line-10);
+  --star-05: var(--line-05);
+  --river: var(--gold);
+  --river-40: var(--gold-40);
+  --river-12: rgb(255 194 61 / 0.12);
+  --sand: var(--sand-lit);
+  --sand-60: rgb(233 194 122 / 0.6);
+  --sand-30: rgb(233 194 122 / 0.3);
+  --z-world-compat: var(--z-world);
+  --ease-stack: var(--ease-gather);
 }

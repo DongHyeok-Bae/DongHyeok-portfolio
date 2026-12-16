@@ -1,0 +1,146 @@
+---
+// /magno opener (UI v2): one screen, the words in the dark sky, the world below them.
+//
+//   kicker      회사 · 2026.02 – 현재   (the company activity's period)
+//   h1          the MAGNO lockup (lotus + wordmark), large. The page's only h1; its name is the text
+//   tagline     the company in one line, large
+//   action      magno.kr as the one glass button
+//
+// The definition (one plain sentence) opens 하는 일 below: it is what the two pillars spell out.
+
+// LCP safety: nothing here is hidden for an entrance; the logo loads eagerly with high priority.
+import { Image } from 'astro:assets';
+import GlassButton from '../../ui/GlassButton.astro';
+import { pick, t, type Lang } from '../../../i18n';
+import { activitiesFor, periodOf, type CompanyProfile } from '../../../lib/content';
+
+interface Props {
+  lang: Lang;
+  profile: CompanyProfile;
+}
+
+const { lang, profile } = Astro.props;
+const firm = (await activitiesFor('magno')).find((e) => e.data.nature === 'company');
+const host = new URL(profile.site).host;
+---
+
+<header class="co-head">
+  <div class="shell co-head__in">
+    <p class="co-head__kicker">
+      <span>{t(lang, 'label.company')}</span>
+      {
+        firm && (
+          <span class="co-head__since">
+            <span class="co-head__sep" aria-hidden="true">·</span>
+            {periodOf(firm, lang)}
+          </span>
+        )
+      }
+    </p>
+    <h1 class="co-head__logo">
+      <Image
+        src={profile.logo}
+        alt={t(lang, 'company.name')}
+        widths={[560, 840, 1300]}
+        sizes="(min-width: 64rem) 42rem, 86vw"
+        loading="eager"
+        fetchpriority="high"
+      />
+    </h1>
+    <p class="co-head__line">{pick(profile.tagline, lang)}</p>
+    <p class="co-head__go">
+      <GlassButton href={profile.site} iconEnd="arrow-out" size="lg" lang={lang}>{t(lang, 'company.site', { host })}</GlassButton>
+    </p>
+  </div>
+</header>
+
+<style>
+  /* one screen; the words sit high, in the dark sky, and the world keeps the lower part */
+  .co-head {
+    display: grid;
+    align-content: start;
+    min-height: 100vh;
+    min-height: 100svh;
+    padding-top: calc(var(--chrome-header, 5rem) + clamp(1.5rem, 8vh, 6rem));
+    padding-bottom: var(--dock-clear);
+  }
+
+  .co-head__in {
+    display: grid;
+    justify-items: start;
+    gap: clamp(1rem, 2.4vh, 1.5rem);
+  }
+
+  .co-head__kicker {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 0.75rem;
+    margin: 0;
+    font-family: var(--font-mono);
+    font-size: clamp(0.9375rem, 0.88rem + 0.2vw, 1.0625rem);
+    font-weight: 450;
+    letter-spacing: 0.06em;
+    font-variant-numeric: tabular-nums;
+    color: var(--ink-2);
+    text-shadow: 0 1px 2px rgb(5 11 36 / 0.6);
+  }
+
+  :global(:lang(ko)) .co-head__kicker {
+    font-family: var(--font-sans);
+    font-weight: 500;
+    letter-spacing: 0.01em;
+  }
+
+  .co-head__since {
+    white-space: nowrap;
+    color: var(--gold-hi);
+  }
+
+  .co-head__sep {
+    margin-right: 0.75rem;
+    color: var(--ink-3);
+  }
+
+  /* the lockup is the title: as wide as a scene title reads, never past the column */
+  .co-head__logo {
+    width: min(42rem, 100%);
+    margin: clamp(0.25rem, 1vh, 0.75rem) 0 clamp(0.5rem, 1.6vh, 1rem) -0.4%;
+    line-height: 0;
+    filter: drop-shadow(0 2px 18px rgb(5 11 36 / 0.55));
+  }
+
+  .co-head__logo :global(img) {
+    width: 100%;
+    height: auto;
+  }
+
+  .co-head__line {
+    max-width: 26ch;
+    margin: 0;
+    font-size: clamp(1.5rem, 1.1rem + 1vw, 2.125rem);
+    font-weight: 500;
+    line-height: 1.36;
+    letter-spacing: -0.015em;
+    color: var(--ink);
+    text-wrap: balance;
+    text-shadow:
+      0 1px 2px rgb(5 11 36 / 0.55),
+      0 0 22px rgb(5 11 36 / 0.7);
+  }
+
+  :global(:lang(en)) .co-head__line {
+    max-width: 32ch;
+  }
+
+  .co-head__go {
+    margin: clamp(0.5rem, 2.4vh, 1.5rem) 0 0;
+  }
+
+  /* the glass of the button darkens what is behind it (the --glass-blur recipe), so it stays navy
+     where it crosses the lit sand instead of turning mauve */
+  :global(html:not([data-world-tier='low']):not([data-world-tier='off'])) .co-head__go :global(.gbtn) {
+    -webkit-backdrop-filter: var(--glass-blur);
+    backdrop-filter: var(--glass-blur);
+  }
+</style>

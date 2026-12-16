@@ -1,0 +1,222 @@
+---
+// The quiet end of the proof chapter. Owned by the proof section agent.
+//
+//   <Earlier lang={lang} />
+//
+// Two glass tiles of different widths (the world here is lit sand seen from above, so nothing small
+// is set straight on it):
+//   before    (4 of 12) Air Force service (2021–2023) and the 2022 Air Force startup award
+//   programs  (8 of 12) a compact row of three: Hana SVU, goormthon UNIV, University of Auckland ELA,
+//             between gold hairlines; under it, last and muted, the contests entered without an
+//             award, as a count only
+// Tablets: both full width. Phones: one column, the programs as a short list.
+// Every word and number comes from the activities (titles, grades, periods, facts) except the
+// labels in src/i18n/ui/pages/proof.ts.
+import Bento from '../../../ui/Bento.astro';
+import Tile from '../../../ui/Tile.astro';
+import Icon from '../../../../icons/Icon.astro';
+import { formatPeriod, pick, t, type Lang } from '../../../../i18n';
+import { allActivities, activitiesFor, factsOf, periodOf, yearOf } from '../../../../lib/content';
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+
+const all = await allActivities();
+const items = await activitiesFor('proof');
+
+// ── before: service and the startup award ──
+const service = all.find((e) => e.data.nature === 'service');
+const startup = items.find((e) => e.id === 'award-airforce-startup-2022');
+/** The first part of a grade: '장려상 · 공군본부 인사참모부장상' → '장려상', 'Encouragement Award (…)' → 'Encouragement Award'. */
+const gradeHead = (g: string) => g.split(/\s·\s|\s\(/)[0].trim();
+const startupFacts = startup ? factsOf(startup, lang) : [];
+const startupLine =
+  startup && startup.data.grade && startupFacts.length >= 2
+    ? t(lang, 'proof.before.award', {
+        award: pick(startup.data.title, lang),
+        grade: gradeHead(pick(startup.data.grade, lang)),
+        entered: startupFacts[0].value,
+        won: startupFacts[1].value,
+      })
+    : startup
+      ? pick(startup.data.title, lang)
+      : undefined;
+
+// ── programs, oldest first ──
+const programs = items.filter((e) => e.data.nature === 'program').sort((a, b) => a.data.sort - b.data.sort);
+
+// ── contests without an award: the count line, its trailing '(2022–2025)' set as a period instead ──
+const unreached = items.find((e) => e.data.nature === 'award' && e.data.weight === 'line');
+const unreachedText = unreached ? pick(unreached.data.title, lang).replace(/\s*[(（][^()（）]*[)）]\s*$/, '') : undefined;
+const unreachedPeriod = unreached ? formatPeriod(unreached.data.start, unreached.data.end, lang) : undefined;
+---
+
+<Bento class="pf-earlier">
+  {
+    service && (
+      <Tile class="pf-before" span="custom" cols={4} colsMd={6} as="article">
+        <Icon name="plane" size={32} class="pf-before__icon" draw />
+        <div class="tile__words">
+          <p class="tile__kicker">
+            <time>{periodOf(service, lang)}</time>
+          </p>
+          <h3 class="tile__title">{pick(service.data.title, lang)}</h3>
+          {startupLine && <p class="tile__line">{startupLine}</p>}
+        </div>
+      </Tile>
+    )
+  }
+
+  {
+    (programs.length > 0 || unreachedText) && (
+      <Tile class="pf-programs" span="custom" cols={8} colsMd={6} as="div" align="top">
+        {programs.length > 0 && (
+          <>
+            <h3 class="tile__kicker pf-programs__title">{t(lang, 'proof.programs.title')}</h3>
+            <ul class="pf-programs__list">
+              {programs.map((p, i) => (
+                <li class="pf-prog">
+                  <Icon name="nature-program" size={22} class="pf-prog__icon" draw={0.08 * i} />
+                  <span class="pf-prog__year">{yearOf(p)}</span>
+                  <span class="pf-prog__title">{pick(p.data.title, lang)}</span>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+        {unreachedText && (
+          <p class="pf-unreached">
+            <Icon name="nature-stopped" size={18} class="pf-unreached__icon" />
+            <span>{unreachedText}</span>
+            <span class="pf-unreached__period">{unreachedPeriod}</span>
+          </p>
+        )}
+      </Tile>
+    )
+  }
+</Bento>
+
+<style>
+  /* ── before: the Air Force tile ── */
+  .pf-earlier :global(.pf-before) {
+    gap: 1.5rem;
+    min-height: clamp(16rem, 12rem + 6vw, 20rem);
+  }
+
+  .pf-earlier :global(.pf-before__icon) {
+    color: var(--gold-hi);
+  }
+
+  /* ── programs: a compact row of three, the muted contest line under it ── */
+  .pf-earlier :global(.pf-programs) {
+    gap: 1.25rem;
+  }
+
+  .pf-programs__title {
+    margin: 0;
+  }
+
+  .pf-programs__list {
+    display: grid;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .pf-prog {
+    display: grid;
+    grid-template-columns: auto auto minmax(0, 1fr);
+    align-items: baseline;
+    column-gap: 0.9rem;
+    padding-block: 0.85rem;
+    border-top: 1px solid var(--line-10);
+  }
+
+  .pf-prog :global(.pf-prog__icon) {
+    align-self: center;
+    color: var(--gold-hi);
+  }
+
+  .pf-prog__year {
+    font-family: var(--font-mono);
+    font-size: var(--fs-note);
+    font-weight: 450;
+    letter-spacing: 0.06em;
+    font-variant-numeric: tabular-nums;
+    color: var(--gold-hi);
+  }
+
+  .pf-prog__title {
+    font-size: clamp(1.0625rem, 1rem + 0.25vw, 1.25rem);
+    font-weight: 500;
+    line-height: 1.4;
+    color: var(--ink);
+    text-wrap: pretty;
+  }
+
+  /* contests without an award: last, muted, a hairline above */
+  .pf-unreached {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.35rem 0.7rem;
+    margin: auto 0 0;
+    padding-top: 1rem;
+    border-top: 1px solid var(--line-10);
+    font-size: var(--fs-small);
+    line-height: 1.5;
+    color: var(--ink-3);
+  }
+
+  .pf-unreached :global(.pf-unreached__icon) {
+    color: var(--ink-3);
+  }
+
+  .pf-unreached__period {
+    font-family: var(--font-mono);
+    font-size: var(--fs-note);
+    letter-spacing: 0.06em;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* desktop: the three programs in a row, a gold hairline between them */
+  @media (min-width: 64rem) {
+    .pf-programs__list {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .pf-prog {
+      grid-template-columns: auto minmax(0, 1fr);
+      grid-template-rows: auto auto;
+      align-content: start;
+      row-gap: 0.7rem;
+      padding: 0.15rem clamp(1rem, 1.8vw, 1.5rem) 0.25rem;
+      border: 0;
+      border-left: 1px solid rgb(255 194 61 / 0.32);
+    }
+
+    .pf-prog:first-child {
+      padding-left: 0;
+      border-left: 0;
+    }
+
+    .pf-prog :global(.pf-prog__icon) {
+      grid-column: 1;
+      grid-row: 1;
+    }
+
+    .pf-prog__year {
+      grid-column: 2;
+      grid-row: 1;
+      align-self: center;
+    }
+
+    .pf-prog__title {
+      grid-column: 1 / -1;
+      grid-row: 2;
+    }
+  }
+</style>

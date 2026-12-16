@@ -1,0 +1,215 @@
+---
+// 모션그래픽 영상: one HyperFrames film from src/data/films.ts. Owned by the design-system stream (B1).
+//
+//   <Film id="ax-use" lang={lang} />                       ← the film carries its own device frames
+//   <Film id="talksensei" lang={lang} frame="phone" />      ← … or wrap it in a DeviceFrame
+//   <Film id="magno-convert" lang={lang} caption={false} /> ← no visible label line
+//
+// Renders nothing when the film has not been made yet (no src/data/films/<id>.json).
+// Playback (src/scripts/ui/film.ts): muted, plays only while half or more is on screen, pauses off
+// screen and in hidden tabs, the pause button wins, reduced motion shows the poster only (the button
+// still plays it). The file loads on first play (preload="none"); 720p sources come first with their
+// media query so phones never fetch 1080p.
+import { films, type Film as FilmData, type FilmId, type FilmSource } from '../../data/films';
+import { type Lang, pick, t } from '../../i18n';
+import Icon from '../../icons/Icon.astro';
+import DeviceFrame from './DeviceFrame.astro';
+
+/** Loose shape for the component sheet: same as a film, any public path. */
+type FilmLike = Omit<FilmData, 'poster' | 'sources' | 'id'> & {
+  id: string;
+  poster: string;
+  sources: { src: string; type: FilmSource['type']; media?: string }[];
+};
+
+interface Props {
+  id: FilmId;
+  lang: Lang;
+  /** Put the film inside a device frame. Default 'none': HyperFrames films already show their devices. */
+  frame?: 'phone' | 'laptop' | 'browser' | 'none';
+  /** Show the label line under the film (the description is always there for screen readers). */
+  caption?: boolean;
+  /** Override the data (component sheet only). */
+  film?: FilmLike;
+  class?: string;
+}
+
+const { id, lang, frame = 'none', caption = true, film: override, class: className } = Astro.props;
+const film: FilmLike | undefined = override ?? films[id];
+const uid = `film-${film?.id ?? id}-${Math.random().toString(36).slice(2, 7)}`;
+const sources = film ? [...film.sources.filter((s) => s.media), ...film.sources.filter((s) => !s.media)] : [];
+const label = film ? pick(film.label, lang) : '';
+const alt = film ? pick(film.alt, lang) : '';
+const Wrap = frame === 'none' ? Fragment : DeviceFrame;
+const wrapProps = frame === 'none' ? {} : { kind: frame, ratio: film ? `${film.size[0]} / ${film.size[1]}` : undefined };
+---
+
+{
+  film && (
+    <figure class:list={['film', className]} data-film data-state="idle" data-framed={frame !== 'none' ? '' : undefined}>
+      <Wrap {...wrapProps}>
+        <div class="film__stage" style={`aspect-ratio:${film.size[0]} / ${film.size[1]}`}>
+          <video
+            class="film__video"
+            muted
+            playsinline
+            loop
+            preload="none"
+            disablepictureinpicture
+            disableRemotePlayback
+            poster={film.poster}
+            width={film.size[0]}
+            height={film.size[1]}
+            aria-label={label}
+            aria-describedby={`${uid}-alt`}
+          >
+            {sources.map((s) => (
+              <source src={s.src} type={s.type} media={s.media} />
+            ))}
+          </video>
+          <button class="film__toggle" type="button" data-film-toggle aria-pressed="false" aria-label={t(lang, 'film.toggle')}>
+            <Icon name="pause" size={18} class="film__icon film__icon--pause" />
+            <Icon name="play" size={18} class="film__icon film__icon--play" />
+          </button>
+        </div>
+      </Wrap>
+      <figcaption class:list={['film__caption', { 'visually-hidden': !caption }]}>
+        <span class="film__label">{label}</span>
+        <span class="film__seconds">{t(lang, 'film.seconds', { s: film.seconds })}</span>
+        <span class="visually-hidden" id={`${uid}-alt`}>{alt}</span>
+      </figcaption>
+    </figure>
+  )
+}
+
+<script>
+  import { initFilms } from '../../scripts/ui/film';
+  initFilms();
+</script>
+
+<style>
+  .film {
+    position: relative;
+    min-width: 0;
+  }
+
+  .film__stage {
+    position: relative;
+    overflow: hidden;
+    width: 100%;
+    background: var(--abyss);
+  }
+
+  /* on its own the film is a plate held above the world: hairline, drop shadow, square corners */
+  .film:not([data-framed]) .film__stage {
+    border-radius: var(--r-tile);
+    box-shadow: inset 0 0 0 1px var(--line-10);
+  }
+
+  .film[data-framed] .film__stage {
+    height: 100%;
+  }
+
+  .film__video {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  /* toggle in the corner: night glass (corner 12, UI v2) with a gold edge while playing */
+  .film__toggle {
+    position: absolute;
+    right: var(--space-3);
+    bottom: var(--space-3);
+    z-index: 4;
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    padding: 0;
+    border: var(--line) solid var(--line-20);
+    border-radius: var(--r-control);
+    background: var(--veil-85);
+    color: var(--ink);
+    cursor: pointer;
+    transition:
+      border-color var(--dur) var(--ease),
+      background-color var(--dur) var(--ease),
+      opacity var(--dur) var(--ease),
+      scale var(--dur-fast) var(--ease);
+  }
+
+  .film__toggle:hover {
+    border-color: var(--gold-hi);
+    background: var(--indigo);
+  }
+
+  .film__toggle:active {
+    scale: 0.94;
+  }
+
+  .film__toggle:focus-visible {
+    outline-offset: 2px;
+  }
+
+  /* pause icon while playing, play icon otherwise */
+  .film :global(.film__icon--pause) {
+    display: none;
+  }
+
+  .film[data-state='playing'] :global(.film__icon--pause) {
+    display: block;
+  }
+
+  .film[data-state='playing'] :global(.film__icon--play) {
+    display: none;
+  }
+
+  .film[data-state='playing'] .film__toggle {
+    border-color: var(--gold-40);
+  }
+
+  /* quiet while playing, until the pointer or the keyboard comes near */
+  @media (hover: hover) {
+    .film[data-state='playing'] .film__toggle {
+      opacity: 0.55;
+    }
+
+    .film[data-state='playing']:hover .film__toggle,
+    .film[data-state='playing'] .film__toggle:focus-visible {
+      opacity: 1;
+    }
+  }
+
+  .film[data-state='error'] .film__toggle {
+    display: none;
+  }
+
+  .film__caption {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--space-2) var(--space-3);
+    margin-top: var(--space-3);
+    font-size: var(--fs-small);
+    line-height: 1.45;
+    color: var(--ink-2);
+  }
+
+  .film[data-framed] .film__caption {
+    justify-content: center;
+  }
+
+  .film__seconds {
+    font-family: var(--font-mono);
+    font-size: var(--fs-note);
+    letter-spacing: var(--ls-note);
+    color: var(--ink-3);
+  }
+
+  /* no script: the native poster stays, the button cannot do anything */
+  :global(html:not(.js)) .film__toggle {
+    display: none;
+  }
+</style>

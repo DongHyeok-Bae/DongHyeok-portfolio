@@ -1,10 +1,14 @@
 ---
-// 어린 나 표식: a quiet silhouette looking up. Use only in the contact section and on the 404 page.
+// 어린 나 표식: a small figure made of glowing gold dreamsand grains, looking up. No face, no
+// expression: only the silhouette, filled with grains (the same figure the 3D world seats on the
+// first step: both sample src/art/child.ts childGrains). Transparent background.
+// Use only in the contact section and on the 404 page.
 //
 //   <ChildMark />                      the site's pose (childDefault in child.ts)
 //   <ChildMark pose="side" size={96} ground />
-import { childPoses, childDefault, type ChildPoseName } from './child';
-import { scatter, dotsPath } from './sand';
+//   <ChildMark size={132} ground star label="…" />   with a star it looks at, and grains rising toward it
+import { childPoses, childDefault, childGrains, type ChildPoseName } from './child';
+import { scatter, dotsPath, seeded, type Pt } from './sand';
 
 interface Props {
   pose?: ChildPoseName;
@@ -28,9 +32,51 @@ const padTop = star ? 22 : 0;
 const vw = w + padX * 2;
 const vh = h + padTop;
 const floor = 'prop' in p ? null : p.ground;
-const grains = floor ? dotsPath(scatter({ x: -padX + 1, y: floor + 1.6, w: vw - 2, h: 2.4 }, 22, 3, 'down')) : '';
+const sandGrains = floor ? dotsPath(scatter({ x: -padX + 1, y: floor + 1.6, w: vw - 2, h: 2.4 }, 22, 3, 'down')) : '';
 const sx = w + padX - 5;
 const sy = -padTop + 9;
+
+// Grains about 1.6 px apart at this size (finer marks get fewer, larger grains).
+const unitPx = size / vh;
+const spacing = Math.min(1.4, Math.max(0.5, 1.6 / unitPx));
+const { grains } = childGrains(pose, spacing);
+const rand = seeded(29);
+// tone: the rim catches the light (brightest toward the top and the side it faces), the inside glows warm
+const TONES = ['core', 'glow', 'hi', 'gold', 'amber'] as const;
+type Tone = (typeof TONES)[number];
+const groups = new Map<string, { tone: Tone; d: number; tw: number; pts: Pt[] }>();
+for (const g of grains) {
+  const rim = g.edge < spacing * 1.1;
+  const up = 1 - Math.min(1, Math.max(0, (g.y - 18) / 42)); // 1 at the head .. 0 at the feet
+  const v = (rim ? 0.55 : 0) + up * 0.3 + g.r * 0.45;
+  const tone: Tone = v > 1.05 ? 'core' : v > 0.82 ? 'glow' : v > 0.6 ? 'hi' : v > 0.36 ? 'gold' : 'amber';
+  const big = rand() < 0.3 ? 1 : 0;
+  const tw = rand() < 0.5 ? 1 : 2;
+  const key = `${tone}-${big}-${tw}`;
+  if (!groups.has(key)) groups.set(key, { tone, d: spacing * (big ? 1.1 : 0.8), tw, pts: [] });
+  groups.get(key)!.pts.push([g.x, g.y]);
+}
+const layers = [...groups.values()].sort((a, b) => TONES.indexOf(b.tone) - TONES.indexOf(a.tone));
+
+// grains rising: toward the star when there is one, otherwise a few just above the head
+const drift: { pts: Pt[]; d: number }[] = [];
+{
+  const r2 = seeded(41);
+  const pts: Pt[] = [];
+  const [ex, ey] = p.eye;
+  const tx = star ? sx - 3 : ex + 4;
+  const ty = star ? sy + 5 : ey - 12;
+  const n = star ? 16 : 7;
+  for (let i = 0; i < n; i++) {
+    const t = (i + 0.5) / n;
+    const bend = Math.sin(t * Math.PI) * (star ? 4 : 2);
+    pts.push([ex + (tx - ex) * t - bend + (r2() - 0.5) * 2.2, ey - 2 + (ty - ey + 2) * t + (r2() - 0.5) * 2.2]);
+  }
+  drift.push({ pts: pts.filter((_, i) => i % 2 === 0), d: spacing * 0.9 }, { pts: pts.filter((_, i) => i % 2 === 1), d: spacing * 0.7 });
+}
+
+// a unique id for the glow filter (several marks may share a page)
+const uid = `cm${(globalThis as { __cmN?: number }).__cmN = ((globalThis as { __cmN?: number }).__cmN ?? 0) + 1}`;
 ---
 
 <svg
@@ -43,55 +89,115 @@ const sy = -padTop + 9;
   aria-label={label}
   aria-hidden={label ? undefined : 'true'}
 >
+  <defs>
+    <filter id={uid} x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation={(spacing * 2.6).toFixed(2)} />
+    </filter>
+  </defs>
   {
     star && (
-      <>
-        <path class="cm-dim" d={`M${p.eye[0]} ${p.eye[1]}L${sx - 5} ${sy + 6}`} />
-        <path class="cm-fill" d={`M${sx} ${sy - 6}q.6 5.4 4.4 6q-3.8.6-4.4 6q-.6-5.4-4.4-6q3.8-.6 4.4-6z`} />
-      </>
+      <path class="cm-star" d={`M${sx} ${sy - 6}q.6 5.4 4.4 6q-3.8.6-4.4 6q-.6-5.4-4.4-6q3.8-.6 4.4-6z`} />
     )
   }
-  {'prop' in p && <Fragment set:html={p.prop} />}
+  {'prop' in p && <g class="cm-prop" set:html={p.prop} />}
   {
     ground && floor && (
       <>
         <path class="cm-line" d={`M${-padX} ${floor + 0.4}h${vw}`} />
-        <path class="cm-sand" d={grains} />
+        <path class="cm-sand" d={sandGrains} />
       </>
     )
   }
-  <Fragment set:html={p.body} />
+  <!-- the soft glow of the figure, then its grains -->
+  <g class="cm-halo" filter={`url(#${uid})`} set:html={p.body} />
+  {layers.map((l) => <path class={`cm-g cm-${l.tone} cm-tw${l.tw}`} stroke-width={l.d.toFixed(2)} d={dotsPath(l.pts)} />)}
+  {drift.map((l, i) => <path class={`cm-g cm-glow cm-drift cm-drift${i + 1}`} stroke-width={l.d.toFixed(2)} d={dotsPath(l.pts)} />)}
 </svg>
 
 <style is:global>
   .child-mark {
-    color: var(--star);
     flex: none;
     overflow: visible;
   }
 
-  .child-mark .cm-fill {
-    fill: currentColor;
+  .child-mark .cm-halo {
+    fill: var(--gold, #ffc23d);
+    opacity: 0.38;
   }
 
-  .child-mark .cm-line,
-  .child-mark .cm-dim {
-    stroke: currentColor;
-    stroke-width: var(--line);
+  .child-mark .cm-g {
+    stroke-linecap: round;
+  }
+  .child-mark .cm-core {
+    stroke: var(--gold-core, #fff4c8);
+  }
+  .child-mark .cm-glow {
+    stroke: var(--gold-glow, #ffe39a);
+  }
+  .child-mark .cm-hi {
+    stroke: var(--gold-hi, #ffd36e);
+  }
+  .child-mark .cm-gold {
+    stroke: var(--gold, #ffc23d);
+  }
+  .child-mark .cm-amber {
+    stroke: var(--amber, #ffa62b);
+  }
+
+  .child-mark .cm-star {
+    fill: var(--gold-core, #fff4c8);
+  }
+
+  .child-mark .cm-prop .cm-line,
+  .child-mark .cm-line {
+    stroke: var(--gold-40, rgb(255 194 61 / 0.4));
+    stroke-width: var(--line, 1.25px);
     stroke-linecap: round;
     stroke-linejoin: round;
     vector-effect: non-scaling-stroke;
   }
 
-  .child-mark .cm-dim {
-    stroke: var(--star-40);
-    stroke-width: var(--line-hair);
-    stroke-dasharray: 2 4;
-  }
-
   .child-mark .cm-sand {
-    stroke: var(--sand);
+    stroke: var(--sand-shade, #b8862e);
     stroke-width: 0.8;
     stroke-linecap: round;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .child-mark .cm-tw1 {
+      animation: cm-twinkle 3.4s ease-in-out infinite alternate;
+    }
+    .child-mark .cm-tw2 {
+      animation: cm-twinkle 4.9s ease-in-out -2s infinite alternate;
+    }
+    .child-mark .cm-drift {
+      animation: cm-rise 5.5s linear infinite;
+    }
+    .child-mark .cm-drift2 {
+      animation-delay: -2.75s;
+    }
+  }
+
+  @keyframes cm-twinkle {
+    from {
+      opacity: 1;
+    }
+    to {
+      opacity: 0.55;
+    }
+  }
+
+  @keyframes cm-rise {
+    0% {
+      opacity: 0;
+      transform: translateY(1px);
+    }
+    20% {
+      opacity: 1;
+    }
+    100% {
+      opacity: 0;
+      transform: translateY(-5px);
+    }
   }
 </style>

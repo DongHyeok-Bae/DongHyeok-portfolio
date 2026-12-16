@@ -1,0 +1,33 @@
+---
+// STUB helper for the home section stubs: one chapter's activities as plain cards, sized by weight
+// (flagship lg, major md, minor sm, line one line). Section agents replace their stub body and stop
+// using this; the cleanup step deletes it. The leading underscore keeps it out of the public contract.
+import ActivityCard from '../../ui/ActivityCard.astro';
+import type { Lang } from '../../../i18n';
+import type { Activity } from '../../../lib/content';
+
+interface Props {
+  items: Activity[];
+  lang: Lang;
+}
+const { items, lang } = Astro.props;
+const size = { flagship: 'lg', major: 'md', minor: 'sm', line: 'line' } as const;
+---
+
+<div class="stub-cards" data-veil="floor">
+  {items.map((e) => <ActivityCard entry={e} lang={lang} size={size[e.data.weight]} />)}
+</div>
+
+<style>
+  .stub-cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr));
+    gap: var(--space-6);
+    padding-block: var(--space-7);
+  }
+
+  .stub-cards > :global([data-size='lg']),
+  .stub-cards > :global(.act-line) {
+    grid-column: 1 / -1;
+  }
+</style>

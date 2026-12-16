@@ -1,0 +1,113 @@
+---
+// The stopped attempts (weight 'line') as one quiet line on the world: the stopped icon, a label and
+// the names with their years, ' · ' between them. Muted, no boxes, no links, oldest first.
+// Part of the products chapter (../Products.astro). CLAUDE.md: stopped attempts keep name and year only.
+import Icon from '../../../../icons/Icon.astro';
+import { yearOf, type Activity } from '../../../../lib/content';
+import { pick, t, type Lang } from '../../../../i18n';
+
+interface Props {
+  items: Activity[];
+  lang: Lang;
+  class?: string;
+}
+
+const { items, lang, class: className } = Astro.props;
+const list = [...items].sort((a, b) => a.data.sort - b.data.sort || a.id.localeCompare(b.id));
+const labelId = 'products-stopped-label';
+---
+
+{
+  list.length > 0 && (
+    <div class:list={['p0', className]} data-rise>
+      <p class="p0__label" id={labelId}>
+        <Icon name="nature-stopped" size={20} class="p0__icon" draw />
+        {t(lang, 'products.stopped.label')}
+      </p>
+      <ul class="p0__list" aria-labelledby={labelId}>
+        {list.map((e, i) => (
+          <li class="p0__item">
+            <span class="p0__pair">
+              <span class="p0__name">{pick(e.data.title, lang)}</span> <span class="p0__year">{yearOf(e)}</span>
+            </span>
+            {i < list.length - 1 && (
+              <span class="p0__sep" aria-hidden="true">
+                {' · '}
+              </span>
+            )}
+          </li>
+        ))}
+      </ul>
+    </div>
+  )
+}
+
+<style>
+  .p0 {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.5rem 1.25rem;
+    max-width: 62rem;
+    /* on the world: a close, dark halo keeps muted words readable over lit sand */
+    text-shadow:
+      0 1px 2px rgb(5 11 36 / 0.9),
+      0 0 10px rgb(5 11 36 / 0.85),
+      0 0 22px rgb(5 11 36 / 0.6);
+  }
+
+  .p0__label {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55rem;
+    margin: 0;
+    font-size: var(--fs-body);
+    font-weight: 500;
+    color: var(--ink-2);
+    white-space: nowrap;
+  }
+
+  .p0 :global(.p0__icon) {
+    flex: none;
+    align-self: center;
+    color: var(--ink-2);
+    filter: drop-shadow(0 1px 3px rgb(5 11 36 / 0.9));
+  }
+
+  .p0__list {
+    display: inline;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: var(--fs-body);
+    font-weight: 400;
+    line-height: 1.7;
+    color: var(--ink-2);
+  }
+
+  .p0__item {
+    display: inline;
+  }
+
+  .p0__name {
+    color: var(--ink);
+  }
+
+  .p0__year {
+    font-family: var(--font-mono);
+    font-size: 0.82em;
+    letter-spacing: 0.04em;
+    font-variant-numeric: tabular-nums;
+    color: var(--ink-2);
+  }
+
+  .p0__sep {
+    white-space: pre;
+    color: var(--ink-3);
+  }
+
+  /* keep a name and its year together on one line */
+  .p0__pair {
+    white-space: nowrap;
+  }
+</style>

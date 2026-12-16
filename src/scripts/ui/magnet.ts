@@ -27,7 +27,8 @@ export function initMagnet(scope: ParentNode) {
       iy?.(dy * pull * 0.5);
     });
     el.addEventListener('pointerleave', () => {
-      gsap.to([el, inner].filter(Boolean), { x: 0, y: 0, duration: 0.9, ease: 'elastic.out(1, 0.45)' });
+      // UI v2: settle back without a bounce
+      gsap.to([el, inner].filter(Boolean), { x: 0, y: 0, duration: 0.8, ease: 'power3.out' });
     });
   });
 }

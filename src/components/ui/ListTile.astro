@@ -1,0 +1,79 @@
+---
+// 목록 타일 (UI v2): three to five rows, each an icon, a title and a year. Rows with `href` are links
+// (the underline grows on hover). Owned by the design-system stream (U1).
+//
+//   <ListTile kicker="수상·발표" title="2026" lang={lang} items={[
+//     { icon: 'nature-award', title: '공학페스티벌 전국 본선 최우수상', year: '2026' },
+//     { icon: 'nature-talk', title: 'KICT BIM센터 세미나', year: '2025', href: '…' },
+//   ]} />
+//
+// More than five rows belong on a detail page or the archive.
+import Tile, { type TileSpan } from './Tile.astro';
+import Icon from '../../icons/Icon.astro';
+import type { IconName } from '../../icons/icons';
+import type { Lang } from '../../i18n';
+
+interface Item {
+  icon?: IconName;
+  title: string;
+  year?: string;
+  href?: string;
+}
+
+interface Props {
+  items: Item[];
+  kicker?: string;
+  title?: string;
+  heading?: 'h2' | 'h3' | 'h4';
+  lang: Lang;
+  span?: TileSpan;
+  cols?: number;
+  rows?: number;
+  as?: 'div' | 'article' | 'li';
+  rise?: boolean;
+  class?: string;
+  [key: `data-${string}`]: unknown;
+}
+
+const {
+  items,
+  kicker,
+  title,
+  heading: Heading = 'h3',
+  lang,
+  span = 'tall',
+  cols,
+  rows,
+  as = 'article',
+  rise = true,
+  class: className,
+  ...rest
+} = Astro.props;
+const shown = items.slice(0, 5);
+---
+
+<Tile span={span} cols={cols} rows={rows} as={as} kind="list" align="top" rise={rise} class={className} {...rest}>
+  {(kicker || title) && (
+    <div class="tile__words">
+      {kicker && <p class="tile__kicker">{kicker}</p>}
+      {title && <Heading class="tile__title">{title}</Heading>}
+    </div>
+  )}
+  <ul class="tile__rows" style="margin-top:auto" lang={lang === 'en' ? 'en' : undefined}>
+    {
+      shown.map((item) => {
+        const Row = item.href ? 'a' : 'span';
+        const external = item.href && /^https?:/.test(item.href);
+        return (
+          <li>
+            <Row class="tile__row" href={item.href} target={external ? '_blank' : undefined} rel={external ? 'noopener' : undefined}>
+              {item.icon ? <Icon name={item.icon} size={24} class="tile__row-icon" /> : <span />}
+              <span class="tile__row-title">{item.title}</span>
+              {item.year ? <span class="tile__row-year">{item.year}</span> : <span />}
+            </Row>
+          </li>
+        );
+      })
+    }
+  </ul>
+</Tile>

@@ -10,7 +10,7 @@ export const site = {
   description:
     '건축공학 × AI. 도면을 읽는 AI를 만들고 직접 운영합니다. 배동혁과 MAGNO의 포트폴리오.',
   contact: {
-    email: 'dhbae07@naver.com',
+    email: 'dhbae07@magno.kr',
     github: 'https://github.com/DongHyeok-Bae',
     kakao: 'dhbae07',
   },

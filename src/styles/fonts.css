@@ -1,19 +1,22 @@
 /*
- * Fonts. Owned by the concept-system session. No external requests: package files only.
+ * Fonts — 「밤의 편집」. Owned by the main (orchestrating) session. No external requests: package files only.
  *
- *   Wanted Sans Variable (wanted-sans)   titles and running text, Hangul + Latin, weight 400–1000.
- *                                        Split into unicode-range subsets: the browser downloads
- *                                        only the slices a page actually uses.
- *   Commit Mono (@fontsource/commit-mono) drawing annotations only: numbers, years, EL marks,
- *                                        dimension text. Latin subset, weight 400, one 28KB file.
+ *   Hahmlet Variable   (@fontsource-variable/hahmlet)     display: headlines, big numerals and years.
+ *                                                         Korean serif, wght 100–900, unicode-range slices.
+ *   Pretendard Variable (pretendard, dynamic subset)      running text, UI, captions. Hangul + Latin (Inter).
+ *   Instrument Serif   (@fontsource/instrument-serif)     English display lines; the italic marks one word.
+ *   Geist Mono Variable (@fontsource-variable/geist-mono) annotations only: numbers, dates, EL marks, labels.
  *
- * Site subsets (src/styles/fonts/, made by scripts/subset-fonts.mjs): one small file per face with
- * exactly the characters the pages use, declared last so it wins for every character it covers.
- * The package faces stay as the fallback for characters added later (the whole Commit Mono file is
- * declared in site.css with the range it really covers). Base.astro preloads both subsets.
+ * All four are SIL OFL 1.1. Pretendard has the Reserved Font Name 'Pretendard': a pre-cut subset made by
+ * scripts/subset-fonts.mjs must carry a different internal name (the script renames it).
  *
- * Not used: pretendard (can be removed from package.json).
+ * Site subsets (src/styles/fonts/site.css, generated after a build by `npm run fonts:subset`) are loaded
+ * last so the small file wins for every character it covers; the package slices stay as the fallback.
  */
 
-@import 'wanted-sans/fonts/webfonts/variable/split/WantedSansVariable.css';
+@import '@fontsource-variable/hahmlet/wght.css';
+@import 'pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css';
+@import '@fontsource/instrument-serif/latin-400.css';
+@import '@fontsource/instrument-serif/latin-400-italic.css';
+@import '@fontsource-variable/geist-mono/wght.css';
 @import './fonts/site.css';

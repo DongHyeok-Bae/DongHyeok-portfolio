@@ -3,29 +3,48 @@
 // shows first and stays when 3D is not available (no WebGL, reduced motion,
 // a machine too slow, scripts off).
 //
-//   <World slot="world" />                 pages with chapters: scroll climbs the stairs
-//   <World slot="world" scene="river" />   pages without chapters: hold one scene
+//   <World slot="world" />                    pages with chapters: scroll climbs the stairs
+//   <World slot="world" scene="research" />   pages without chapters: hold one scene
 //
-// scene: top | work | path | craft | proof | river | magno | summit | contact
-// How the rest of the site talks to it: see the header of src/world/index.ts.
-import { isScene, type SceneId } from '../../world/config';
+// scene: top | magno | clients | products | river | research | build | proof | summit | contact
+//        (src/world/config.ts SCENE_P). The pre-overhaul ids work | path | craft still work
+//        and map to clients | products | build until the old pages are gone.
+// How the rest of the site talks to it: see the header of src/world/index.ts. In short, the world
+// lights the UI (<html> --world-glow, --world-star-x/-y, data-world-ready) and the UI throws sand
+// into the world (document events 'world:pulse' {x, y}, 'world:burst' {strength}). This component
+// also wires the UI side of that link: chapters entering send bursts, [data-world-pulse] elements
+// send pulses (src/scripts/ui/worldlink.ts), and [data-sandtext] headings form out of sand
+// (src/scripts/ui/sandtext.ts, loaded only when the page has one).
+import { resolveScene, type SceneId, type StationId } from '../../world/config';
 
 interface Props {
   /** Scene to hold when the page has no (or only one) [data-chapter] section. */
   scene?: SceneId;
 }
 
-const scene: SceneId = isScene(Astro.props.scene) ? Astro.props.scene : 'top';
+const held = resolveScene(Astro.props.scene);
+const scene: StationId = held ?? 'top';
 ---
 
-<div class="world" data-world data-scene={Astro.props.scene ? scene : undefined} aria-hidden="true">
-  <div class="world__poster is-front" data-world-poster style={`background-image:url("/world/${scene}.webp")`}></div>
+<!-- data-portrait: every scene also has a tall still (/world/<scene>-portrait.webp) for narrow screens -->
+<div class="world" data-world data-portrait data-scene={held ?? undefined} aria-hidden="true">
+  <div
+    class="world__poster is-front"
+    data-world-poster
+    style={`--poster:url("/world/${scene}.webp");--poster-tall:url("/world/${scene}-portrait.webp")`}
+  >
+  </div>
   <div class="world__poster" data-world-poster></div>
   <canvas class="world__canvas" data-world-canvas></canvas>
 </div>
 
 <script>
   import '../../world/index.ts';
+  import { initWorldLink } from '../../scripts/ui/worldlink';
+
+  initWorldLink();
+  // sand-formed headings outside a SceneTitle (which loads it itself)
+  if (document.querySelector('[data-sandtext]')) void import('../../scripts/ui/sandtext').then((m) => m.initSandText(document));
 </script>
 
 <style>
@@ -36,7 +55,7 @@ const scene: SceneId = isScene(Astro.props.scene) ? Astro.props.scene : 'top';
     height: 100lvh;
     z-index: -1;
     overflow: hidden;
-    background: #020a18;
+    background: #071235; /* palette.ts CLEAR_HEX / tokens --night */
     pointer-events: none;
     contain: strict;
   }
@@ -48,6 +67,7 @@ const scene: SceneId = isScene(Astro.props.scene) ? Astro.props.scene : 'top';
     height: 100%;
   }
   .world__poster {
+    background-image: var(--poster, none);
     background-size: cover;
     background-position: center;
     opacity: 0;
@@ -55,6 +75,12 @@ const scene: SceneId = isScene(Astro.props.scene) ? Astro.props.scene : 'top';
   }
   .world__poster.is-front {
     opacity: 1;
+  }
+  /* same breakpoint as posterUrl() in src/world/index.ts */
+  @media (max-aspect-ratio: 4/5) {
+    .world__poster {
+      background-image: var(--poster-tall, var(--poster, none));
+    }
   }
   .world__canvas {
     display: block;

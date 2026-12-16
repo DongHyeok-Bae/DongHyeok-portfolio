@@ -1,56 +1,96 @@
-// The eye. Progress 0..1 moves a "walker" up the stairs; the camera rides just
-// behind and beside it, so the steps being built are ahead and the steps falling
-// apart are right below. Values between keys are a smooth spline: the camera never
-// stops at a chapter, least of all at the river.
+// The eye. Progress 0..1 moves a "walker" up the stairs; the camera flies round it. Each station
+// of the climb (config.ts SCENE_P) has a shot, and values between keys are a smooth spline, so the
+// camera never stops at a chapter, least of all at the flow.
+//
+// A shot is the camera placed round the walker in plan (distance, and an angle: 0 behind, 90 to
+// the east, 180 ahead), at a height over the stairs (or the sand) beneath it, looking at a point on
+// the stair line, pulled toward the guide star by `lean`. Placing it by angle means a change of
+// angle between two keys is an arc round the walker (an orbit), not a cut across.
+//
+// Signature moves:
+//   top      a high crane shot behind the foot of the stairs: the child, the climb, the star
+//   river    the camera dives off the stairs and skims low over the gold flow, turning west to look
+//            along it under the stairs (a bridge of sand overhead) toward the low moon, then climbs out
+//   summit   it swings out ahead of the walker, rises and looks back down the whole climb
+//   contact  it swings back behind and tilts up to the guide star
+//
+// What moves with the scroll speed (engine.ts): the field of view widens a little (fovKick) and the
+// camera banks into its turns (roll, under 3°). Stills have neither.
 import { PerspectiveCamera, Vector3 } from 'three';
-import { SCENE_P as P } from '../config';
+import { POINTER_TILT_DEG, SCENE_P as P } from '../config';
 import { STAR_DIR, stairPos, terrainH } from './layout';
 
 interface Key {
   p: number;
   /** walker position, in steps */
   w: number;
-  /** camera: steps behind the walker, metres to the east of the stairs, metres above them */
-  back: number;
-  side: number;
+  /** camera: distance from the walker in plan (m) and angle round it (degrees: 0 behind, 90 east, 180 ahead) */
+  dist: number;
+  az: number;
+  /** metres above the stairs beneath the camera (or the sand, off the stairs) */
   up: number;
-  /** look target: steps ahead of the walker, then metres east / up from the stair line */
+  /** look target: steps ahead of the walker (negative: back down the stairs), then metres east / up */
   la: number;
   ls: number;
   lu: number;
   /** 0..1 how far the gaze is pulled from the target toward the guide star */
   lean: number;
   fov: number;
-  /** 0..1 turn to look back down at where we came from */
-  glance: number;
   /** 0..1 compose the shot on the guide star: it is placed at a fixed spot of the screen */
   frame: number;
 }
 
 // prettier-ignore
 const KEYS: Key[] = [
-  { p: P.top,     w: 1,   back: 24,  side: 11,  up: 3.0, la: 30, ls: 0,    lu: 2.0,  lean: 0.30, fov: 50, glance: 0, frame: 0 },
-  { p: 0.08,      w: 4,   back: 14,  side: 7.5, up: 2.9, la: 22, ls: 0,    lu: 1.5,  lean: 0.25, fov: 50, glance: 0, frame: 0 },
-  { p: P.work,    w: 8,   back: 7.5, side: 4.8, up: 2.7, la: 12, ls: -0.6, lu: 0.6,  lean: 0.20, fov: 50, glance: 0, frame: 0 },
-  { p: P.path,    w: 15,  back: 7.5, side: 5.0, up: 3.0, la: 13, ls: -0.4, lu: 0.2,  lean: 0.16, fov: 50, glance: 0, frame: 0 },
-  { p: P.craft,   w: 22,  back: 7,   side: 4.4, up: 3.2, la: 13, ls: -0.6, lu: -0.8, lean: 0.08, fov: 50, glance: 0, frame: 0 },
-  { p: P.proof,   w: 30,  back: 7,   side: 4.8, up: 3.4, la: 12, ls: -1.5, lu: -3.5, lean: 0.0,  fov: 51, glance: 0, frame: 0 },
-  { p: P.river,   w: 46,  back: 7.5, side: 5.4, up: 3.6, la: 6,  ls: -3.0, lu: -10,  lean: 0.0,  fov: 54, glance: 0, frame: 0 },
-  { p: P.magno,   w: 63,  back: 8,   side: 4.6, up: 3.1, la: 13, ls: -0.5, lu: 1.0,  lean: 0.30, fov: 50, glance: 0, frame: 0 },
-  { p: 0.80,      w: 67,  back: 8,   side: 4.5, up: 3.0, la: 14, ls: -0.3, lu: 1.3,  lean: 0.34, fov: 50, glance: 0, frame: 0 },
-  { p: P.summit,  w: 90,  back: 8,   side: 4.0, up: 3.0, la: 14, ls: 0,    lu: 1.5,  lean: 0.45, fov: 31, glance: 1, frame: 0 },
-  { p: 0.955,     w: 105, back: 8,   side: 3.2, up: 3.1, la: 15, ls: 0,    lu: 1.8,  lean: 0.75, fov: 49, glance: 0, frame: 0 },
-  { p: P.contact, w: 113, back: 8.5, side: 2.4, up: 3.4, la: 16, ls: 0,    lu: 2.0,  lean: 1.0,  fov: 54, glance: 0, frame: 1 },
+  // top: crane shot from behind and east of the foot, over the near dunes
+  { p: P.top,      w: 1,   dist: 27,  az: 24,  up: 7.5,  la: 24,  ls: 0,    lu: 1.0,  lean: 0.3,  fov: 47, frame: 0 },
+  { p: 0.065,      w: 4,   dist: 15,  az: 30,  up: 3.8,  la: 20,  ls: 0,    lu: 1.2,  lean: 0.25, fov: 49, frame: 0 },
+  // magno: close behind the walker, the stairs ahead under the sky
+  { p: P.magno,    w: 8,   dist: 9,   az: 33,  up: 2.7,  la: 12,  ls: -0.6, lu: 0.6,  lean: 0.2,  fov: 50, frame: 0 },
+  // clients: wider and lower to the east: the ribbons round the stairs against the sky
+  { p: P.clients,  w: 15,  dist: 10.5,az: 50,  up: 1.6,  la: 12,  ls: -0.4, lu: 1.0,  lean: 0.16, fov: 51, frame: 0 },
+  // products: up again, the flow ahead
+  { p: P.products, w: 23,  dist: 9,   az: 34,  up: 3.6,  la: 13,  ls: -0.8, lu: -1.0, lean: 0.06, fov: 50, frame: 0 },
+  // the dive: out east of the stairs, high, looking down on the flow ahead
+  { p: 0.445,      w: 32,  dist: 15,  az: 64,  up: 1.2,  la: 9,   ls: -7,   lu: -7.5, lean: 0,    fov: 53, frame: 0 },
+  // river: skimming the flow east of the stairs, looking west along it under the stairs (a bridge
+  // of sand overhead), the moon low ahead
+  { p: P.river,    w: 41,  dist: 21,  az: 94,  up: -6.9, la: -6,  ls: -45,  lu: 1.5,  lean: 0,    fov: 56, frame: 0 },
+  // climbing out
+  { p: 0.555,      w: 51,  dist: 14,  az: 62,  up: 0.2,  la: 12,  ls: -2,   lu: 0.5,  lean: 0.1,  fov: 53, frame: 0 },
+  { p: P.research, w: 60,  dist: 9.5, az: 38,  up: 3.0,  la: 13,  ls: -0.5, lu: 0.6,  lean: 0.24, fov: 50, frame: 0 },
+  // build: low and close, looking up the steep flight
+  { p: P.build,    w: 70,  dist: 8.5, az: 54,  up: 1.2,  la: 10,  ls: -0.3, lu: 1.6,  lean: 0.2,  fov: 51, frame: 0 },
+  { p: P.proof,    w: 80,  dist: 9.5, az: 30,  up: 3.8,  la: 14,  ls: -0.2, lu: 0.8,  lean: 0.34, fov: 50, frame: 0 },
+  // the swing out: east, rising
+  { p: 0.83,       w: 85,  dist: 12,  az: 64,  up: 5.5,  la: 7,   ls: -1.5, lu: -0.5, lean: 0.1,  fov: 49, frame: 0 },
+  { p: 0.865,      w: 89.5,dist: 15,  az: 100, up: 8.5,  la: -9,  ls: -1.5, lu: 0,    lean: 0,    fov: 52, frame: 0 },
+  // summit: out ahead of the walker and high, looking back down the climb: the top steps, the gold
+  // flow far below, the horizon along the top of the frame
+  { p: P.summit,   w: 94,  dist: 17,  az: 136, up: 9.5,  la: -40, ls: -2,   lu: 10,   lean: 0,    fov: 56, frame: 0 },
+  // swinging back: across the top of the stairs, west, toward the moon
+  { p: 0.955,      w: 104, dist: 12,  az: 92,  up: 5,    la: 3,   ls: -34,  lu: 6,    lean: 0.15, fov: 50, frame: 0 },
+  // contact: behind again, tilted up to the guide star
+  { p: P.contact,  w: 113, dist: 8.5, az: 18,  up: 3.4,  la: 16,  ls: 0,    lu: 2.0,  lean: 1.0,  fov: 54, frame: 1 },
 ];
 
-const FIELDS = ['w', 'back', 'side', 'up', 'la', 'ls', 'lu', 'lean', 'fov', 'glance', 'frame'] as const;
+const FIELDS = ['w', 'dist', 'az', 'up', 'la', 'ls', 'lu', 'lean', 'fov', 'frame'] as const;
 type Field = (typeof FIELDS)[number];
 export type Pose = Record<Field, number>;
 
+/** Tangent for the spline at key k (monotone: flat at a key that is a peak or a trough). */
 function tangent(k: number, f: Field) {
   const a = KEYS[Math.max(k - 1, 0)];
+  const c = KEYS[k];
   const b = KEYS[Math.min(k + 1, KEYS.length - 1)];
-  return (b[f] - a[f]) / (b.p - a.p);
+  const d0 = (c[f] - a[f]) / Math.max(c.p - a.p, 1e-6);
+  const d1 = (b[f] - c[f]) / Math.max(b.p - c.p, 1e-6);
+  if (k === 0) return d1;
+  if (k === KEYS.length - 1) return d0;
+  // a key where the value turns back (the dive, the swing out) is held there for a moment
+  if (d0 * d1 <= 0) return 0;
+  // otherwise the harmonic mean: no overshoot between keys (Fritsch–Carlson)
+  return (2 * d0 * d1) / (d0 + d1);
 }
 
 export function poseAt(p: number, out: Pose): Pose {
@@ -70,12 +110,23 @@ export function poseAt(p: number, out: Pose): Pose {
   for (const f of FIELDS) {
     out[f] = h00 * a[f] + h10 * h * tangent(k, f) + h01 * b[f] + h11 * h * tangent(k + 1, f);
   }
-  out.glance = Math.min(1, Math.max(0, out.glance));
   out.lean = Math.min(1, Math.max(0, out.lean));
   out.frame = Math.min(1, Math.max(0, out.frame));
   return out;
 }
 
+/** What the scroll adds to a shot (engine.ts); all zero for a still. */
+export interface Motion {
+  /** extra field of view, degrees */
+  fovKick: number;
+  /** bank about the view axis, radians (positive: banks left, the horizon tilts clockwise) */
+  roll: number;
+  /** pointer, -1..1 (spring-smoothed by the engine; 0 for touch and reduced motion) */
+  px: number;
+  py: number;
+}
+
+const TILT = (POINTER_TILT_DEG * Math.PI) / 180;
 const pos = new Vector3();
 const dir = new Vector3();
 const target = new Vector3();
@@ -84,44 +135,42 @@ const smooth = (a: number, b: number, x: number) => {
   const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
   return t * t * (3 - 2 * t);
 };
+/** max(x, lo), with a rounded corner (so the camera eases over a dune instead of bumping). */
+const softAbove = (x: number, lo: number, k = 0.8) => {
+  const d = (x - lo) / k;
+  return d > 8 ? x : lo + k * Math.log1p(Math.exp(d));
+};
 
-/** Where sand falling from the crumbling steps lands, for the river rings. */
-export const GLANCE_TARGET = new Vector3(-1.5, 3.5, -7);
-
-export function applyPose(camera: PerspectiveCamera, pose: Pose, aspect: number, px: number, py: number) {
-  const s = pose.w - pose.back;
+/** Camera position for a pose, without the pointer (also used to measure the yaw for the bank). */
+function place(pose: Pose) {
+  const az = (pose.az * Math.PI) / 180;
+  const back = pose.dist * Math.cos(az);
+  const side = pose.dist * Math.sin(az);
+  const s = pose.w - back;
   const sp = stairPos(Math.max(s, 0));
-  const x = (s >= 0 ? sp[0] : 0) + pose.side;
+  const x = (s >= 0 ? sp[0] : 0) + side;
   const z = -s;
-  const ground = terrainH(x, z);
+  const ground = Math.max(terrainH(x, z), 0); // (over the flow: its surface)
   const onStairs = smooth(-6, 5, s);
-  const y = Math.max(ground + 1.4, ground + (sp[1] - ground) * onStairs + pose.up);
+  const y = softAbove(ground + (sp[1] - ground) * onStairs + pose.up, ground + 1.5);
   pos.set(x, y, z);
+}
 
-  const tp = stairPos(pose.w + pose.la);
+export function applyPose(camera: PerspectiveCamera, pose: Pose, aspect: number, m: Motion) {
+  place(pose);
+  const tp = stairPos(Math.max(pose.w + pose.la, 0));
   target.set(tp[0] + pose.ls, tp[1] + pose.lu, tp[2]);
   dir.subVectors(target, pos).normalize().lerp(star, pose.lean).normalize();
 
-  const fov = pose.fov * (aspect < 1 ? 1 + (1 - aspect) * 0.5 : 1);
+  const shotFov = pose.fov * (aspect < 1 ? 1 + (1 - aspect) * 0.5 : 1);
+  const fov = shotFov + m.fovKick;
   let yaw = Math.atan2(dir.x, -dir.z);
   let pitch = Math.asin(dir.y);
-  if (pose.glance > 0) {
-    const g = pose.glance;
-    const gx = GLANCE_TARGET.x - pos.x;
-    const gy = GLANCE_TARGET.y - pos.y;
-    const gz = GLANCE_TARGET.z - pos.z;
-    let yawG = Math.atan2(gx, -gz);
-    if (yawG < yaw) yawG += Math.PI * 2; // always turn by the east: the moonlit side
-    const pitchG = Math.atan2(gy, Math.hypot(gx, gz));
-    yaw += (yawG - yaw) * g;
-    pitch += (pitchG - pitch) * g;
-  }
-  // the pointer nudges the view a little: depth you can feel without scrolling
   // The last shot is composed on the star: right of centre and a third down on wide
   // screens, centred and higher on tall ones, so it stays in view at any shape
   // and leaves the middle of the screen to the text.
   if (pose.frame > 0) {
-    const tv = Math.tan((fov * Math.PI) / 360);
+    const tv = Math.tan((shotFov * Math.PI) / 360);
     const sx = aspect >= 1 ? 0.22 : 0;
     const sy = aspect >= 1 ? 0.3 : 0.46;
     const yawWant = Math.atan2(star.x, -star.z) - Math.atan(sx * tv * aspect);
@@ -129,20 +178,25 @@ export function applyPose(camera: PerspectiveCamera, pose: Pose, aspect: number,
     yaw += (yawWant - yaw) * pose.frame;
     pitch += (pitchWant - pitch) * pose.frame;
   }
-  yaw += px * 0.022;
-  pitch -= py * 0.014;
+  // the pointer nudges the view a little (up to POINTER_TILT_DEG each way, fine pointers only:
+  // engine.ts): depth you can feel without scrolling
+  yaw += m.px * TILT;
+  pitch -= m.py * TILT;
   const cp = Math.cos(pitch);
   dir.set(Math.sin(yaw) * cp, Math.sin(pitch), -Math.cos(yaw) * cp);
-  pos.x += Math.cos(yaw) * px * 0.4;
-  pos.z += Math.sin(yaw) * px * 0.4;
-  pos.y -= py * 0.22;
+  pos.x += Math.cos(yaw) * m.px * 0.4;
+  pos.z += Math.sin(yaw) * m.px * 0.4;
+  pos.y -= m.py * 0.22;
 
   camera.position.copy(pos);
+  camera.up.set(0, 1, 0);
   target.copy(pos).add(dir);
   camera.lookAt(target);
+  if (m.roll) camera.rotateZ(m.roll);
   if (Math.abs(camera.fov - fov) > 0.01 || camera.aspect !== aspect) {
     camera.fov = fov;
     camera.aspect = aspect;
     camera.updateProjectionMatrix();
   }
+  return yaw;
 }

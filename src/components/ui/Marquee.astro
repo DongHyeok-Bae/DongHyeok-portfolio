@@ -1,0 +1,103 @@
+---
+// 흐르는 띠 (UI v2): one line of words flowing slowly sideways, for a stack of tools or a list of
+// names that would otherwise be a row of chips. Owned by the design-system stream (U1).
+//
+//   <Marquee label="기술" items={['Python', 'PyTorch', 'IFC 4', 'Three.js', 'FastAPI']} />
+//   <Marquee label="Stack" items={stack} size="lg" speed={24} />        ← large outlined words
+//
+// Script: data-marquee (src/scripts/ui/marquee.ts). It flows faster while the page scrolls, holds
+// under the pointer and on focus, stops off screen. With reduced motion or no script it is a row
+// you can scroll sideways. The copies made to fill the loop are aria-hidden.
+interface Props {
+  items: string[];
+  /** Accessible name. */
+  label: string;
+  /** Pixels per second. */
+  speed?: number;
+  direction?: 'left' | 'right';
+  /** md: mono words; lg: big outlined display words. */
+  size?: 'md' | 'lg';
+  class?: string;
+}
+
+const { items, label, speed = 28, direction = 'left', size = 'md', class: className } = Astro.props;
+---
+
+<div
+  class:list={['mq', className]}
+  role="group"
+  aria-label={label}
+  data-marquee
+  data-speed={speed}
+  data-direction={direction}
+  data-size={size}
+>
+  <ul class="mq__track" role="list">
+    {items.map((item) => <li class="mq__item">{item}</li>)}
+  </ul>
+</div>
+
+<style>
+  .mq {
+    overflow-x: auto;
+    scrollbar-width: none;
+    -webkit-mask-image: linear-gradient(to right, transparent, #000 10%, #000 90%, transparent);
+    mask-image: linear-gradient(to right, transparent, #000 10%, #000 90%, transparent);
+  }
+
+  .mq::-webkit-scrollbar {
+    display: none;
+  }
+
+  .mq[data-marquee-on] {
+    overflow: hidden;
+  }
+
+  .mq__track {
+    display: flex;
+    width: max-content;
+    padding-block: 0.75rem;
+    will-change: transform;
+  }
+
+  .mq__item {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    font-family: var(--font-mono);
+    font-size: clamp(0.9375rem, 0.88rem + 0.2vw, 1.0625rem);
+    /* product names keep their own case (PyTorch, DeepLabV3+, verA2) */
+    letter-spacing: 0.04em;
+    white-space: nowrap;
+    color: var(--ink-2);
+  }
+
+  /* the separator travels with each word, so the loop stays seamless */
+  .mq__item::after {
+    content: '';
+    width: 5px;
+    height: 5px;
+    margin-inline: 1.6rem;
+    border-radius: 50%;
+    background: var(--gold);
+    box-shadow: 0 0 8px rgb(255 194 61 / 0.7);
+  }
+
+  .mq[data-size='lg'] .mq__item {
+    font-family: var(--font-display);
+    font-size: clamp(2.5rem, 1.6rem + 3vw, 4.5rem);
+    font-weight: var(--fw-black);
+    letter-spacing: -0.03em;
+    text-transform: none;
+    /* the stroke is painted under an opaque night fill, so the variable font's inner contours hide */
+    color: #0c1745;
+    -webkit-text-stroke: 1.5px var(--gold-glow);
+    paint-order: stroke fill;
+  }
+
+  .mq[data-size='lg'] .mq__item::after {
+    width: 8px;
+    height: 8px;
+    margin-inline: 2.25rem;
+  }
+</style>

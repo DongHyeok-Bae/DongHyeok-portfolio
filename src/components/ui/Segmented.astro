@@ -1,0 +1,220 @@
+---
+// 세그먼트 컨트롤 (UI v2): one rounded container holding plain text segments; the active segment has
+// gold text and a gold underline that slides between segments (src/scripts/ui/segmented.ts).
+// Used for filters and for KO | EN. No chip rows. Owned by the design-system stream (U1).
+//
+// Filters (buttons, aria-pressed; works with the filter script):
+//   <Segmented label="성격" filter="#archive-list" items={[
+//     { label: '전체', value: 'all', current: true },
+//     { label: '회사', value: 'company' },
+//     { label: '고객 과업', value: 'client' },
+//   ]} />
+//   → items of #archive-list carry data-tags="company …"; pressing a segment shows the matching ones
+//     (src/scripts/ui/filter.ts) and sends 'ui:filter' { value } to the list.
+//
+// Navigation (links, aria-current):
+//   <Segmented label="언어 선택" items={[{ label: 'KO', href: '/', current: true, attrs: { hreflang: 'ko' } }, …]} />
+//
+// Without scripts the active segment shows its own underline; buttons do nothing (lists show all).
+interface Item {
+  label: string;
+  /** Filter value (button mode). */
+  value?: string;
+  /** Link mode. */
+  href?: string;
+  current?: boolean;
+  /** Small count after the label. */
+  count?: number;
+  /** Words for screen readers instead of the visible label (e.g. 'English' for 'EN'). */
+  srLabel?: string;
+  /** Extra attributes on the segment (hreflang, lang, data-*). */
+  attrs?: Record<string, string | undefined>;
+}
+
+interface Props {
+  items: Item[];
+  /** Accessible name of the group. */
+  label: string;
+  /** Button mode: CSS selector of the list to filter. */
+  filter?: string;
+  size?: 'sm' | 'md';
+  /** Mono labels (short codes like KO | EN). */
+  mono?: boolean;
+  class?: string;
+  [key: `data-${string}`]: unknown;
+}
+
+const { items, label, filter, size = 'md', mono = false, class: className, ...rest } = Astro.props;
+const links = items.every((i) => i.href);
+---
+
+<div
+  class:list={['seg', className]}
+  role="group"
+  aria-label={label}
+  data-seg
+  data-size={size}
+  data-mono={mono ? '' : undefined}
+  data-filter-chips={!links && filter ? filter : undefined}
+  {...rest}
+>
+  {
+    items.map((item) =>
+      links ? (
+        <a class="seg__item" href={item.href} aria-current={item.current ? 'true' : undefined} {...item.attrs}>
+          <span aria-hidden={item.srLabel ? 'true' : undefined}>{item.label}</span>
+          {item.srLabel && <span class="visually-hidden">{item.srLabel}</span>}
+        </a>
+      ) : (
+        <button
+          class="seg__item"
+          type="button"
+          aria-pressed={item.current ? 'true' : 'false'}
+          data-filter={item.value ?? item.label}
+          {...item.attrs}
+        >
+          <span aria-hidden={item.srLabel ? 'true' : undefined}>{item.label}</span>
+          {item.srLabel && <span class="visually-hidden">{item.srLabel}</span>}
+          {item.count !== undefined && <span class="seg__count">{item.count}</span>}
+        </button>
+      ),
+    )
+  }
+  <span class="seg__bar" aria-hidden="true"></span>
+</div>
+
+<style>
+  .seg {
+    position: relative;
+    display: inline-flex;
+    align-items: stretch;
+    gap: 0.25rem;
+    max-width: 100%;
+    padding: 0.25rem 0.5rem;
+    border-radius: var(--r-control);
+    background: rgb(5 11 36 / 0.55);
+    box-shadow:
+      inset 0 0 0 1px var(--line-10),
+      var(--glass-top);
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  :global(html:not([data-world-tier='low']):not([data-world-tier='off'])) .seg {
+    background: rgb(14 27 82 / 0.45);
+    -webkit-backdrop-filter: blur(12px) saturate(140%);
+    backdrop-filter: blur(12px) saturate(140%);
+  }
+
+  .seg::-webkit-scrollbar {
+    display: none;
+  }
+
+  .seg__item {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    min-height: 2.75rem;
+    padding: 0 0.85rem;
+    border: 0;
+    border-radius: 8px;
+    background: none;
+    color: var(--ink-3);
+    font-family: var(--font-sans);
+    font-size: var(--fs-body);
+    font-weight: var(--fw-medium);
+    line-height: 1;
+    white-space: nowrap;
+    text-decoration: none;
+    cursor: pointer;
+    transition: color 400ms var(--ease-glide);
+  }
+
+  .seg[data-size='sm'] .seg__item {
+    min-height: 2.25rem;
+    padding: 0 0.6rem;
+    font-size: var(--fs-small);
+  }
+
+  .seg[data-mono] .seg__item {
+    font-family: var(--font-mono);
+    font-size: var(--fs-note);
+    letter-spacing: 0.12em;
+  }
+
+  .seg__item:hover {
+    color: var(--ink);
+  }
+
+  .seg__item:is([aria-pressed='true'], [aria-current='true']) {
+    color: var(--gold-hi);
+  }
+
+  .seg__item:focus-visible {
+    outline-offset: -2px;
+  }
+
+  .seg__count {
+    font-family: var(--font-mono);
+    font-size: var(--fs-min);
+    font-variant-numeric: tabular-nums;
+    color: var(--ink-4);
+  }
+
+  /* the underline: without the script each active segment draws its own; the script slides one bar */
+  .seg__item::after {
+    content: '';
+    position: absolute;
+    left: 0.85rem;
+    right: 0.85rem;
+    bottom: 0.45rem;
+    height: 1.5px;
+    border-radius: 1px;
+    background: var(--gold);
+    box-shadow: 0 0 8px rgb(255 194 61 / 0.6);
+    transform: scaleX(0);
+    transition: transform 500ms var(--ease-glide);
+  }
+
+  .seg[data-size='sm'] .seg__item::after {
+    left: 0.6rem;
+    right: 0.6rem;
+    bottom: 0.3rem;
+  }
+
+  .seg:not([data-seg-on]) .seg__item:is([aria-pressed='true'], [aria-current='true'])::after {
+    transform: scaleX(1);
+  }
+
+  .seg__bar {
+    position: absolute;
+    left: 0;
+    bottom: 0.7rem;
+    width: 100px;
+    height: 1.5px;
+    border-radius: 1px;
+    background: var(--gold);
+    box-shadow: 0 0 8px rgb(255 194 61 / 0.6);
+    transform-origin: left center;
+    opacity: 0;
+    pointer-events: none;
+    transition:
+      transform 600ms var(--ease-glide),
+      opacity 300ms var(--ease-glide);
+  }
+
+  .seg[data-size='sm'] .seg__bar {
+    bottom: 0.55rem;
+  }
+
+  .seg[data-seg-on] .seg__bar {
+    opacity: 1;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .seg__bar {
+      transition: none;
+    }
+  }
+</style>

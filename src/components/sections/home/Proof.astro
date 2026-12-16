@@ -1,0 +1,47 @@
+---
+// Home chapter 06 · 수상·발표 / Awards and talks (#proof). UI v2 rollout. Owned by the proof section agent.
+//
+// Scene opener: the world and the sand-formed title with its English line, in the dark sky (the
+// title's sand brings the chapter's one world burst; nothing here sends another). Then, top to bottom:
+//
+//   1  the 2026 award climb (./proof/Climb.astro): campus → consortium → national finals as three
+//      steps set straight on the world, rising to the right, the two upper steps carrying their event
+//      photo (the photos open the Lightbox). One line under the title: MAGNO entry, team of three,
+//      MAGNO founder and development lead.
+//   2  talks (./proof/Talks.astro): two photos of him presenting and the list of MAGNO talks.
+//   3  earlier (./proof/Earlier.astro): one tile for the Air Force (service and the 2022 startup
+//      award), the programs as a compact row on the world, and the contests without an award as one
+//      muted count line, last.
+//
+// The hero photo (people/profile-robot-arm.webp) and its twin (awards/festa-exhibit-robot-arm.webp)
+// are not used here: the robot-arm photo belongs to the first screen only.
+import SceneTitle from '../../ui/SceneTitle.astro';
+import Climb from './proof/Climb.astro';
+import Talks from './proof/Talks.astro';
+import Earlier from './proof/Earlier.astro';
+import { t, type Lang } from '../../../i18n';
+import { chapterNo, chapterTitleId } from '../../../lib/content';
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const id = 'proof';
+---
+
+<section id={id} data-chapter={id} class="chapter pf" aria-labelledby={chapterTitleId(id)}>
+  <SceneTitle no={chapterNo(id)} title={t(lang, 'chapter.proof')} en={t(lang, 'proof.scene.en')} id={chapterTitleId(id)} lang={lang} />
+
+  <div class="shell chapter__body pf-body">
+    <Climb lang={lang} />
+    <Talks lang={lang} />
+    <Earlier lang={lang} />
+  </div>
+</section>
+
+<style>
+  .pf-body {
+    gap: clamp(5rem, 14vh, 9rem);
+  }
+</style>

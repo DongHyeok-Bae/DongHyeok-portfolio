@@ -1,0 +1,80 @@
+---
+// 글자 링크 (UI v2): the default control. A label and an arrow; the underline grows from the left and
+// the arrow moves 4px on hover and focus. Owned by the design-system stream (U1).
+//
+//   <TextLink href={workHref(lang, 'magno-bim')}>자세히</TextLink>
+//   <TextLink href="https://github.com/…" lang={lang}>GitHub</TextLink>          ← outside: ↗, new tab
+//   <TextLink href="#contact" size="lg">연락</TextLink>
+//   <TextLink as="button" data-copy={id} …>카카오톡 ID 복사</TextLink>
+//
+// Styles: .tlink in src/styles/base.css (so plain markup can use them too).
+import Icon from '../../icons/Icon.astro';
+import type { IconName } from '../../icons/icons';
+import { type Lang, t } from '../../i18n';
+
+interface Props {
+  href?: string;
+  /** A button instead of a link (copy, toggles). */
+  as?: 'a' | 'button';
+  /** Arrow: right (default), out (↗, default for outside links), down, none, or any icon. */
+  arrow?: 'right' | 'out' | 'down' | 'none' | IconName;
+  size?: 'sm' | 'md' | 'lg';
+  /** Gold label (one per screen at most). */
+  gold?: boolean;
+  /** For the hidden "(opens in a new tab)" on outside links. */
+  lang?: Lang;
+  class?: string;
+  [key: string]: unknown;
+}
+
+const { href, as = 'a', arrow, size = 'md', gold = false, lang = 'ko', class: className, ...rest } = Astro.props;
+const external = typeof href === 'string' && /^https?:/.test(href);
+const Tag = as === 'button' || !href ? 'button' : 'a';
+const which = arrow ?? (external ? 'out' : 'right');
+const icon: IconName | null =
+  which === 'none' ? null : which === 'right' ? 'arrow-right' : which === 'out' ? 'arrow-out' : which === 'down' ? 'arrow-down' : which;
+const iconSize = size === 'lg' ? 22 : size === 'sm' ? 16 : 18;
+---
+
+<Tag
+  class:list={['tlink', className]}
+  href={Tag === 'a' ? href : undefined}
+  type={Tag === 'button' ? 'button' : undefined}
+  target={external ? '_blank' : undefined}
+  rel={external ? 'noopener' : undefined}
+  data-size={size}
+  data-gold={gold ? '' : undefined}
+  data-dir={which === 'out' ? 'up' : undefined}
+  {...rest}
+>
+  <span class="tlink__label"><slot /></span>
+  {external && <span class="visually-hidden"> ({t(lang, 'footer.newTab')})</span>}
+  {icon && <Icon name={icon} size={iconSize} class="tlink__arrow" />}
+</Tag>
+
+<style>
+  .tlink {
+    font-size: var(--fs-body);
+    background: none;
+    border: 0;
+    padding: 0;
+    font-family: inherit;
+  }
+
+  .tlink[data-size='sm'] {
+    min-height: 2.25rem;
+    font-size: var(--fs-small);
+  }
+
+  .tlink[data-size='lg'] {
+    font-size: var(--fs-lead);
+  }
+
+  .tlink[data-gold] {
+    --tl-color: var(--gold-glow);
+  }
+
+  .tlink[data-copied] {
+    --tl-color: var(--gold-hi);
+  }
+</style>

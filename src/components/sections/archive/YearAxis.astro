@@ -1,0 +1,366 @@
+---
+// The archive's year axis: every year of the span on one hairline, each with a bar as tall as the
+// number of activities that started in it (a small histogram), and the year as the button that
+// filters the list. Pressing the pressed year again goes back to every year.
+// Owned by the archive agent. Filtering: src/scripts/ui/filter.ts (data-filter-chips on this group,
+// ?year= in the address). The bars follow the kind filter: ./archive.ts rescales them (transform only)
+// from data-counts when a kind is chosen.
+//
+//   <YearAxis axis={data.axis} total={data.total} list="#arc-list" lang={lang} />
+//
+// A year with no new activity (2023) stays on the axis as a quiet tick, not a button. Without
+// scripts the buttons do nothing and every row shows; the bars show the full counts.
+import type { AxisYear } from './rows';
+import { t, type Lang } from '../../../i18n';
+
+interface Props {
+  axis: AxisYear[];
+  total: number;
+  /** selector of the filtered list */
+  list: string;
+  lang: Lang;
+}
+
+const { axis, total, list, lang } = Astro.props;
+const max = Math.max(1, ...axis.map((y) => y.total));
+const scale = (n: number) => (n === 0 ? 0 : Math.max(0.06, n / max)).toFixed(3);
+---
+
+<div
+  class="ya"
+  role="group"
+  aria-label={t(lang, 'archive.filter.year')}
+  data-filter-chips={list}
+  data-filter-param="year"
+  data-filter-toggle
+  data-ya
+  data-sr={t(lang, 'archive.year.sr', { year: '{year}', n: '{n}' })}
+>
+  <button class="ya__all" type="button" data-filter="all" aria-pressed="true">
+    <span>{t(lang, 'archive.year.all')}</span>
+    <span class="ya__all-n" data-ya-n>{total}</span>
+  </button>
+
+  <ol class="ya__track" role="list" style={`--cols:${axis.length}`}>
+    {
+      axis.map((y) => {
+        const counts = JSON.stringify({ all: y.total, ...y.byGroup });
+        return (
+          <li class="ya__col" data-empty={y.total === 0 ? '' : undefined}>
+            {y.total > 0 ? (
+              <button
+                class="ya__year"
+                type="button"
+                data-filter={String(y.year)}
+                aria-pressed="false"
+                aria-label={t(lang, 'archive.year.sr', { year: y.year, n: y.total })}
+                data-ya-year={y.year}
+                data-counts={counts}
+                style={`--h:${scale(y.total)}`}
+              >
+                <span class="ya__n" data-ya-n aria-hidden="true">
+                  {y.total}
+                </span>
+                <span class="ya__bar" aria-hidden="true">
+                  <span class="ya__fill" />
+                </span>
+                <span class="ya__tick" aria-hidden="true" />
+                <span class="ya__label">{y.year}</span>
+              </button>
+            ) : (
+              <span class="ya__year ya__year--gap" aria-hidden="true" style="--h:0">
+                <span class="ya__n" />
+                <span class="ya__bar">
+                  <span class="ya__fill" />
+                </span>
+                <span class="ya__tick" />
+                <span class="ya__label">{y.year}</span>
+              </span>
+            )}
+          </li>
+        );
+      })
+    }
+  </ol>
+</div>
+
+<style>
+  .ya {
+    --ya-bar: clamp(3rem, 2rem + 3vw, 5rem);
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: end;
+    gap: clamp(1rem, 3vw, 2.5rem);
+    min-width: 0;
+  }
+
+  /* 'All years': a text segment like the kind filter's, the gold underline when pressed */
+  .ya__all {
+    position: relative;
+    display: inline-flex;
+    align-items: baseline;
+    gap: 0.5rem;
+    min-height: 2.75rem;
+    padding: 0.5rem 0;
+    border: 0;
+    background: none;
+    font-family: var(--font-sans);
+    font-size: var(--fs-body);
+    font-weight: var(--fw-medium);
+    line-height: 1.2;
+    white-space: nowrap;
+    color: var(--ink-3);
+    cursor: pointer;
+    transition: color 400ms var(--ease-glide);
+  }
+
+  .ya__all-n {
+    min-width: 2ch;
+    font-family: var(--font-mono);
+    font-size: var(--fs-note);
+    font-variant-numeric: tabular-nums;
+    color: var(--ink-3);
+  }
+
+  .ya__all::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0.2rem;
+    height: 1.5px;
+    border-radius: 1px;
+    background: var(--gold);
+    box-shadow: 0 0 8px rgb(255 194 61 / 0.6);
+    transform: scaleX(0);
+    transform-origin: left center;
+    transition: transform 500ms var(--ease-glide);
+  }
+
+  .ya__all:hover {
+    color: var(--ink);
+  }
+
+  .ya__all[aria-pressed='true'] {
+    color: var(--gold-hi);
+  }
+
+  .ya__all[aria-pressed='true']::after {
+    transform: scaleX(1);
+  }
+
+  .ya__all[aria-pressed='true'] .ya__all-n {
+    color: var(--gold-hi);
+  }
+
+  /* ── the track: one column a year, a hairline through the ticks ── */
+  .ya__track {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  /* the axis line, level with the ticks (label height + its gap above) */
+  .ya__track::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: calc(1.6rem + 0.7rem);
+    height: 1px;
+    background: linear-gradient(to right, transparent, var(--line-20) 6%, var(--line-20) 94%, transparent);
+    pointer-events: none;
+  }
+
+  .ya__col {
+    display: grid;
+    min-width: 0;
+  }
+
+  .ya__year {
+    position: relative;
+    display: grid;
+    justify-items: center;
+    align-content: end;
+    gap: 0;
+    width: 100%;
+    min-height: 2.75rem;
+    padding: 0;
+    border: 0;
+    border-radius: var(--r-control);
+    background: none;
+    color: var(--ink-3);
+    cursor: pointer;
+    transition: color 400ms var(--ease-glide);
+  }
+
+  .ya__year--gap {
+    cursor: default;
+    color: var(--ink-4);
+  }
+
+  .ya__year:focus-visible {
+    outline-offset: 2px;
+  }
+
+  /* the count over its bar */
+  .ya__n {
+    min-height: 1.1rem;
+    margin-bottom: 0.4rem;
+    font-family: var(--font-mono);
+    font-size: var(--fs-note);
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+    color: var(--ink-3);
+    transition:
+      color 400ms var(--ease-glide),
+      opacity 400ms var(--ease-glide);
+  }
+
+  .ya__n[data-zero] {
+    opacity: 0;
+  }
+
+  /* the bar: a fixed box, the fill scales up from the axis (transform only) */
+  .ya__bar {
+    position: relative;
+    display: block;
+    width: min(55%, 2.25rem);
+    height: var(--ya-bar);
+  }
+
+  .ya__fill {
+    position: absolute;
+    inset: 0;
+    border-radius: 3px 3px 0 0;
+    background: linear-gradient(to top, rgb(255 194 61 / 0.32), rgb(255 211 110 / 0.78));
+    box-shadow: inset 0 1px 0 rgb(255 244 200 / 0.7);
+    transform: scaleY(var(--h, 0));
+    transform-origin: 50% 100%;
+    transition:
+      transform 700ms var(--ease-glide),
+      background 400ms var(--ease-glide);
+  }
+
+  /* the tick on the axis line */
+  .ya__tick {
+    display: block;
+    width: 5px;
+    height: 5px;
+    margin-block: 0.45rem 0.7rem;
+    border-radius: 50%;
+    background: var(--ink-4);
+    transition:
+      background 400ms var(--ease-glide),
+      box-shadow 400ms var(--ease-glide);
+  }
+
+  .ya__year--gap .ya__tick {
+    background: transparent;
+    box-shadow: inset 0 0 0 1px var(--ink-4);
+  }
+
+  .ya__label {
+    font-family: var(--font-mono);
+    font-size: clamp(0.8125rem, 0.75rem + 0.2vw, 0.9375rem);
+    font-weight: 450;
+    line-height: 1.6rem;
+    letter-spacing: 0.04em;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* hover, and years that the chosen kind has nothing in */
+  .ya__year:not(.ya__year--gap):hover {
+    color: var(--ink);
+  }
+
+  .ya__year:hover .ya__fill {
+    background: linear-gradient(to top, rgb(255 194 61 / 0.4), rgb(255 227 154 / 0.8));
+  }
+
+  .ya__year[data-none] {
+    color: var(--ink-4);
+  }
+
+  /* the chosen year: gold label, a lit tick, the brightest bar */
+  .ya__year[aria-pressed='true'] {
+    color: var(--gold-hi);
+  }
+
+  .ya__year[aria-pressed='true'] .ya__n {
+    color: var(--gold-hi);
+  }
+
+  .ya__year[aria-pressed='true'] .ya__fill {
+    background: linear-gradient(to top, rgb(255 194 61 / 0.55), var(--gold-glow));
+    box-shadow:
+      inset 0 1px 0 var(--gold-core),
+      0 0 18px rgb(255 194 61 / 0.35);
+  }
+
+  .ya__year[aria-pressed='true'] .ya__tick {
+    background: var(--gold);
+    box-shadow: 0 0 10px 2px rgb(255 194 61 / 0.55);
+  }
+
+  /* first view: the bars grow from the axis once (transform only) */
+  @media (prefers-reduced-motion: no-preference) {
+    :global(html.js:not(.ui-static)) .ya__fill {
+      /* backwards only: once grown, later rescales (the kind filter) are plain transitions */
+      animation: ya-grow 1.1s var(--ease-glide) backwards;
+      animation-delay: calc(0.35s + var(--i, 0) * 0.07s);
+    }
+
+    .ya__col:nth-child(2) .ya__fill {
+      --i: 1;
+    }
+
+    .ya__col:nth-child(3) .ya__fill {
+      --i: 2;
+    }
+
+    .ya__col:nth-child(4) .ya__fill {
+      --i: 3;
+    }
+
+    .ya__col:nth-child(5) .ya__fill {
+      --i: 4;
+    }
+
+    .ya__col:nth-child(6) .ya__fill {
+      --i: 5;
+    }
+
+    .ya__col:nth-child(n + 7) .ya__fill {
+      --i: 6;
+    }
+  }
+
+  @keyframes ya-grow {
+    from {
+      transform: scaleY(0);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .ya__fill {
+      transition: none;
+    }
+  }
+
+  /* phones: 'All years' above the track */
+  @media (max-width: 39.99rem) {
+    .ya {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 0.75rem;
+    }
+
+    .ya__all {
+      justify-self: start;
+      font-size: var(--fs-small);
+    }
+  }
+</style>

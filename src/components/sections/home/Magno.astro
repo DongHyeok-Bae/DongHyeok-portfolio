@@ -1,0 +1,317 @@
+---
+// Home chapter 01 · MAGNO (#magno). UI v2 prototype (U3), cut to three beats in U5.
+//
+// Scene opener: the world and a sand-formed title ('매그노' / 'MAGNO') with its English line, in the
+// dark sky at the top of the frame. Then three beats, read top to bottom (phones the same order):
+//
+//   1  one full-width film: the conversion film, the words (status kicker, 'MAGNO BIM') at the
+//      bottom-left; the whole tile is the link to /work/magno-bim. The film's own side numerals are
+//      cropped off and sunk into the night on the left, so only the device and our words show.
+//   2  three numbers set straight on the world, no glass: conversion time, storeys, people.
+//      Thin gold Hahmlet, the unit small on the number, gold hairlines between, a plain label.
+//   3  a row of two: the evacuation film with its words on the film's gradient, and the link to the
+//      company page.
+//
+// The version timeline and the AiAEL collaboration are not here any more: versions live on the work
+// page (the versions film and the staircase), the lab on the company page (/magno).
+// Facts come from the work entry (works/magno-bim); labels lose their brackets (../work/label.ts).
+import SceneTitle from '../../ui/SceneTitle.astro';
+import Bento from '../../ui/Bento.astro';
+import MediaTile from '../../ui/MediaTile.astro';
+import LinkTile from '../../ui/LinkTile.astro';
+import { formatDate, localePath, pick, t, type Lang, type UiKey } from '../../../i18n';
+import { activitiesFor, chapterNo, chapterTitleId, company, filmOf, periodOf, work, workHref } from '../../../lib/content';
+import { splitLabel } from '../work/label';
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const id = 'magno';
+
+const bim = await work('magno-bim');
+if (!bim) throw new Error('Magno.astro: works/magno-bim is missing');
+const items = await activitiesFor(id);
+const firm = items.find((e) => e.data.nature === 'company');
+const evac = items.find((e) => e.id === 'product-magno-evac');
+const { profile: companyProfile } = await company();
+
+// the three numbers, in reading order: time, storeys, people (the fourth fact, the engine
+// generations, is told by the versions on the work page)
+const [maxFloors, convertTime, evacPeople] = bim.data.facts;
+const numbers = [convertTime, maxFloors, evacPeople]
+  .filter((f): f is NonNullable<typeof f> => Boolean(f))
+  .map((f) => {
+    const { text, unit } = splitLabel(pick(f.label, lang));
+    return { value: f.value, unit, label: text };
+  });
+
+const hasConvert = Boolean(filmOf('magno-convert'));
+const hasEvac = Boolean(filmOf('magno-evac'));
+const liveLabel = `${periodOf(bim, lang)} · ${t(lang, `status.${bim.data.status}` as UiKey)}`;
+const evacKicker = evac ? [formatDate(evac.data.start, lang), evac.data.role ? pick(evac.data.role, lang) : ''].filter(Boolean).join(' · ') : '';
+---
+
+<section id={id} data-chapter={id} class="chapter mg" aria-labelledby={chapterTitleId(id)}>
+  <SceneTitle
+    no={chapterNo(id)}
+    title={t(lang, 'magno.scene.title')}
+    kicker={t(lang, 'label.company')}
+    en={t(lang, 'magno.scene.en')}
+    id={chapterTitleId(id)}
+    lang={lang}
+  />
+
+  <div class="shell chapter__body mg-body">
+    <!-- 1 · the film, the whole tile is the link -->
+    {
+      hasConvert && (
+        <Bento class="mg-bento" label={t(lang, 'magno.bento.label')}>
+          <MediaTile
+            class="mg-film mg-film--convert"
+            span="full"
+            film="magno-convert"
+            ratio="16 / 10"
+            href={workHref(lang, bim.id)}
+            kicker={liveLabel}
+            title={pick(bim.data.title, lang)}
+            heading="h3"
+            lang={lang}
+          />
+        </Bento>
+      )
+    }
+
+    <!-- 2 · three numbers on the world -->
+    {
+      numbers.length > 0 && (
+        <dl class="mg-nums" data-rise>
+          {numbers.map((n) => (
+            <div class="mg-num">
+              <dt class="mg-num__label">{n.label}</dt>
+              <dd class="mg-num__value">
+                {n.value}
+                {n.unit && <small class="mg-num__unit">{n.unit}</small>}
+              </dd>
+            </div>
+          ))}
+        </dl>
+      )
+    }
+
+    <!-- 3 · the evacuation film and the company page -->
+    <Bento class="mg-bento mg-row" label={t(lang, 'magno.more')}>
+      {
+        hasEvac && evac && (
+          <MediaTile
+            class="mg-film mg-film--evac"
+            span="wide"
+            film="magno-evac"
+            ratio="16 / 10"
+            kicker={evacKicker}
+            title={pick(evac.data.title, lang)}
+            lang={lang}
+          />
+        )
+      }
+      <LinkTile
+        class="mg-company"
+        span="third"
+        href={localePath(lang, '/magno')}
+        icon="nature-company"
+        kicker={firm ? periodOf(firm, lang) : undefined}
+        title={t(lang, 'magno.more')}
+        line={pick(companyProfile.tagline, lang)}
+        lang={lang}
+      />
+    </Bento>
+  </div>
+</section>
+
+<style>
+  .mg-body {
+    display: grid;
+    gap: clamp(4rem, 12vh, 8rem);
+  }
+
+  /* ── films in tiles: cropped toward the device; the film's own side numerals fall off the left
+        edge, and what is left of them sinks into a night gradient under the words ── */
+  .mg-bento :global(.mg-film) {
+    aspect-ratio: 16 / 9;
+    justify-self: stretch;
+    align-self: stretch;
+    min-width: 0;
+  }
+
+  .mg-bento :global(.mg-film--convert) {
+    max-height: 78svh;
+  }
+
+  .mg-bento :global(.mg-film .film__video) {
+    object-fit: cover;
+  }
+
+  .mg-bento :global(.mg-film--convert .film__video) {
+    scale: 1.14;
+    transform-origin: 100% 52%;
+  }
+
+  .mg-bento :global(.mg-film--convert .tile__media::after) {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    background: linear-gradient(to right, rgb(6 12 38) 0%, rgb(6 12 38 / 0.98) 19%, rgb(6 12 38 / 0.6) 24%, transparent 30%);
+    pointer-events: none;
+  }
+
+  .mg-bento :global(.mg-film .tile__title) {
+    font-size: clamp(2rem, 1.4rem + 1.8vw, 3.25rem);
+  }
+
+  .mg-bento :global(.mg-film .tile__words) {
+    max-width: min(34rem, 60%);
+  }
+
+  /* ── 2 · numbers straight on the world ─────────────────────────────── */
+  .mg-nums {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2.5rem;
+    margin: 0;
+  }
+
+  .mg-num {
+    display: flex;
+    flex-direction: column-reverse;
+    justify-content: flex-end;
+    gap: 0.9rem;
+    min-width: 0;
+    /* the numerals are sized against their own column (cqi) */
+    container-type: inline-size;
+  }
+
+  .mg-num__value {
+    display: flex;
+    align-items: baseline;
+    gap: 0.06em;
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: var(--fs-stat);
+    font-weight: var(--fw-thin);
+    line-height: 0.82;
+    letter-spacing: -0.055em;
+    font-variant-numeric: lining-nums tabular-nums;
+    white-space: nowrap;
+    color: var(--gold-hi);
+    text-shadow:
+      0 1px 2px rgb(5 11 36 / 0.55),
+      0 0 0.35em rgb(255 194 61 / calc(0.1 + 0.18 * var(--world-glow, 0.6)));
+  }
+
+  .mg-num__unit {
+    font-size: 0.3em;
+    font-weight: var(--fw-light);
+    letter-spacing: 0;
+    color: var(--ink-2);
+  }
+
+  .mg-num__label {
+    max-width: 28ch;
+    font-size: 1.125rem;
+    font-weight: 500;
+    line-height: 1.4;
+    color: var(--ink-2);
+    text-wrap: balance;
+    text-shadow:
+      0 1px 2px rgb(5 11 36 / 0.9),
+      0 0 12px rgb(5 11 36 / 0.8),
+      0 0 24px rgb(5 11 36 / 0.55);
+  }
+
+  /* desktop and tablets: one row, a 1px gold hairline between the numbers */
+  @media (min-width: 40rem) {
+    .mg-nums {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 0;
+    }
+
+    .mg-num {
+      padding-inline: clamp(1.25rem, 3vw, 3rem);
+    }
+
+    .mg-num:first-child {
+      padding-left: 0;
+    }
+
+    .mg-num + .mg-num {
+      border-left: 1px solid rgb(255 194 61 / 0.4);
+    }
+
+    /* one size for the three: the widest ('17–40분') fits its column */
+    .mg-num__value {
+      font-size: min(var(--fs-stat), 28cqi);
+    }
+  }
+
+  /* ── 3 · a row of two ──────────────────────────────────────────────── */
+  .mg-row :global(.mg-film--evac) {
+    aspect-ratio: auto;
+    min-height: clamp(20rem, 24vw + 10rem, 32rem);
+  }
+
+  .mg-row :global(.mg-company) {
+    min-height: clamp(20rem, 24vw + 10rem, 32rem);
+  }
+
+  /* tablets (6 columns): both full width */
+  @media (min-width: 40rem) and (max-width: 63.99rem) {
+    .mg-row :global(:is(.mg-film--evac, .mg-company)) {
+      grid-column: span 6;
+    }
+
+    .mg-row :global(.mg-company) {
+      min-height: 16rem;
+    }
+  }
+
+  /* phones: the film on top, the words under it on the tile's own glass (never over a bright screen) */
+  @media (max-width: 39.99rem) {
+    .mg-bento :global(.mg-film) {
+      aspect-ratio: auto;
+      min-height: 0;
+    }
+
+    .mg-bento :global(.mg-film .tile__media) {
+      position: relative;
+      inset: auto;
+      aspect-ratio: 16 / 10;
+      margin: calc(-1 * var(--tile-pad)) calc(-1 * var(--tile-pad)) 0;
+      border-radius: inherit;
+      border-bottom-left-radius: 0;
+      border-bottom-right-radius: 0;
+    }
+
+    .mg-bento :global(.mg-film[data-words]::after) {
+      content: none;
+    }
+
+    .mg-bento :global(.mg-film .tile__words) {
+      max-width: none;
+      padding-top: 1.25rem;
+    }
+
+    .mg-bento :global(.mg-film .tile__title) {
+      font-size: var(--fs-tile);
+    }
+
+    .mg-row :global(:is(.mg-film--evac, .mg-company)) {
+      min-height: 0;
+    }
+
+    .mg-num__value {
+      font-size: min(var(--fs-stat), 21vw);
+    }
+  }
+</style>

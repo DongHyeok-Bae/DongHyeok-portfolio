@@ -1,0 +1,182 @@
+---
+// /magno facts: the company's numbers set straight on the world (no glass), thin gold Hahmlet with a
+// gold hairline between them. Each number carries the head of its own label only ('고객사 · 한국화재
+// 보험협회 · …' → '고객사'): the names behind it are shown further down (the client tiles, the
+// 2026 chart). The running-services number keeps its proof: the live services' addresses as links.
+//
+// Values are below 10, so they do not count up (count.ts skips them anyway). Facts come from
+// src/content/company (kind: fact, `source` on every one); `needsConfirm` and `source` are never shown.
+import TextLink from '../../ui/TextLink.astro';
+import { pick, t, type Lang } from '../../../i18n';
+import { company, countOf, works } from '../../../lib/content';
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const { facts, pillars } = await company();
+
+// the head of a label: '고객사 · 한국화재보험협회 · 비욘드콘택트' → '고객사', 'Clients: KFPA and …' → 'Clients'
+const head = (label: string) => label.split(/\s·\s|:|,|\s—\s/)[0].trim();
+
+// the live services of the company's own works (pillar works with status live), by their first link
+const all = await works();
+const services = pillars
+  .flatMap((p) => p.works)
+  .map((id) => all.find((w) => w.id === id))
+  .filter((w): w is NonNullable<typeof w> => Boolean(w) && w!.data.status === 'live' && w!.data.links.length > 0)
+  .map((w) => ({ label: pick(w.data.links[0].label, lang), href: w.data.links[0].href }));
+
+const rows = facts
+  .filter((f) => countOf(f.value) !== null)
+  .map((f) => {
+    const label = pick(f.label, lang);
+    // the services number: its addresses, when there are as many as the number says
+    const isServices = /서비스/.test(f.label.ko) && services.length === countOf(f.value);
+    // the competition awards: a plain English label of our own (owner: never 'capstone' in English)
+    const isAwards = /창의적종합설계/.test(f.label.ko);
+    return {
+      value: f.value,
+      label: isAwards && lang === 'en' ? t(lang, 'company.fact.awards') : head(label),
+      links: isServices ? services : [],
+    };
+  });
+---
+
+{
+  rows.length > 0 && (
+    <section class="shell co-facts" aria-labelledby="co-facts-title">
+      <h2 class="visually-hidden" id="co-facts-title">
+        {t(lang, 'company.facts')}
+      </h2>
+      <dl class="co-facts__list" data-rise>
+        {rows.map((r) => (
+          <div class="co-fact">
+            <dt class="co-fact__label">{r.label}</dt>
+            <dd class="co-fact__value">{r.value}</dd>
+            {r.links.length > 0 && (
+              <dd class="co-fact__links">
+                <ul role="list" aria-label={t(lang, 'company.services')}>
+                  {r.links.map((l) => (
+                    <li>
+                      <TextLink href={l.href} size="sm" lang={lang}>
+                        {l.label}
+                      </TextLink>
+                    </li>
+                  ))}
+                </ul>
+              </dd>
+            )}
+          </div>
+        ))}
+      </dl>
+    </section>
+  )
+}
+
+<style>
+  .co-facts {
+    padding-block: clamp(1rem, 4vh, 3rem) clamp(5rem, 14vh, 9rem);
+  }
+
+  .co-facts__list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 2.5rem 0;
+    margin: 0;
+  }
+
+  /* the number on top, the label under it, the links last */
+  .co-fact {
+    display: grid;
+    grid-template-rows: auto auto auto;
+    align-content: start;
+    gap: 0.85rem;
+    min-width: 0;
+    padding-inline: clamp(1rem, 2.6vw, 2.75rem);
+  }
+
+  .co-fact:nth-child(odd) {
+    padding-left: 0;
+  }
+
+  .co-fact:nth-child(even) {
+    border-left: 1px solid rgb(255 194 61 / 0.4);
+  }
+
+  .co-fact__value {
+    grid-row: 1;
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: clamp(4.5rem, 2.6rem + 5vw, 8.5rem);
+    font-weight: var(--fw-thin);
+    line-height: 0.82;
+    letter-spacing: -0.05em;
+    font-variant-numeric: lining-nums tabular-nums;
+    color: var(--gold-hi);
+    text-shadow:
+      0 1px 2px rgb(5 11 36 / 0.6),
+      0 0 0.3em rgb(5 11 36 / 0.35),
+      0 0 0.35em rgb(255 194 61 / calc(0.1 + 0.18 * var(--world-glow, 0.6)));
+  }
+
+  /* a label on the world: a close, dark halo keeps it readable where it crosses the lit sand */
+  .co-fact__label {
+    grid-row: 2;
+    max-width: 16ch;
+    font-size: clamp(1.125rem, 1.02rem + 0.3vw, 1.3125rem);
+    font-weight: 500;
+    line-height: 1.4;
+    color: var(--ink);
+    text-wrap: balance;
+    text-shadow:
+      0 1px 2px rgb(5 11 36 / 0.9),
+      0 0 12px rgb(5 11 36 / 0.85),
+      0 0 26px rgb(5 11 36 / 0.6);
+  }
+
+  :global(:lang(en)) .co-fact__label {
+    max-width: 18ch;
+  }
+
+  .co-fact__links {
+    grid-row: 3;
+    margin: 0;
+  }
+
+  .co-fact__links ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 1.25rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .co-fact__links :global(.tlink) {
+    font-variant-numeric: tabular-nums;
+    text-shadow:
+      0 1px 2px rgb(5 11 36 / 0.9),
+      0 0 12px rgb(5 11 36 / 0.85);
+  }
+
+  /* desktop: one row of four */
+  @media (min-width: 64rem) {
+    .co-facts__list {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+
+    .co-fact:nth-child(odd) {
+      padding-left: clamp(1rem, 2.6vw, 2.75rem);
+    }
+
+    .co-fact:first-child {
+      padding-left: 0;
+    }
+
+    .co-fact + .co-fact {
+      border-left: 1px solid rgb(255 194 61 / 0.4);
+    }
+  }
+</style>

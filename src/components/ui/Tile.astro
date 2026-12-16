@@ -1,0 +1,111 @@
+---
+// 타일: the base of the bento tile family (UI v2). A night-glass plate whose hairline is lit from the
+// guide star, placed in a <Bento> by its span. Owned by the design-system stream (U1).
+//
+//   <Tile span="third"> …any words… </Tile>
+//   <Tile span="custom" cols={5} rows={2}> … </Tile>
+//   <Tile span="half" as="li" align="top"> … </Tile>
+//
+// Prefer the named tiles (MediaTile, StatTile, LogoTile, TimelineTile, ListTile, LinkTile); use Tile
+// directly only for a short block of words that fits none of them. Words in a tile: one kicker
+// (.tile__kicker), one title (.tile__title), one line (.tile__line), at the bottom unless align="top".
+//
+// Behaviour (src/scripts/ui/tiles.ts, wired by the UI entry):
+//   data-rise     rises 24px and fades in when it enters, in batches with a short stagger
+//   data-tilt     opt-in hover tilt (tilt.ts, tilt={3}); off by default since U5. Tiles in a bento still
+//                 lean a little (0.4°) with the pointer anywhere (tiles.ts)
+//   data-tile     hover or focus sends 'world:pulse' to the 3D world (a pulse runs along the ribbon)
+//   .glass        hairline brightest toward the star (--glass-a …), solid on low/off world tiers
+import './tiles.css';
+
+export type TileSpan = 'full' | 'hero' | 'wide' | 'tall' | 'half' | 'third' | 'quarter' | 'custom';
+
+interface Props {
+  /** Size in the bento grid (see tiles.css). Default 'third'. */
+  span?: TileSpan;
+  /** span="custom": columns on desktop (of 12) and rows. Tablet uses colsMd (of 6, default 6). */
+  cols?: number;
+  rows?: number;
+  colsMd?: number;
+  /** Element of the tile itself. 'a' with `href` makes the whole tile one link (LinkTile does this). */
+  as?: 'div' | 'article' | 'li' | 'section' | 'aside' | 'a';
+  href?: string;
+  /** What the tile holds; styles hook on it. */
+  kind?: 'media' | 'stat' | 'logo' | 'timeline' | 'list' | 'link' | 'text';
+  /** Words at the bottom (default) or the top. */
+  align?: 'bottom' | 'top';
+  /** No inner padding (media fills the tile). */
+  flush?: boolean;
+  /** Big corner (28px) whatever the span. Spans full/hero/wide/tall are big already. */
+  big?: boolean;
+  /** Hover tilt in degrees; false for none (default: the 2019 tilt look is off; hover brightens the hairline). */
+  tilt?: number | false;
+  /** Rise in when it enters. Default true. Off for tiles on the first screen. */
+  rise?: boolean;
+  /** Send 'world:pulse' on hover and focus. Default true. */
+  pulse?: boolean;
+  /** Stronger glass (more opaque): for tiles with more words on a busy part of the world. */
+  strong?: boolean;
+  label?: string;
+  /** With as="a": link target and rel (outside links open in a new tab). */
+  target?: string;
+  rel?: string;
+  class?: string;
+  style?: string;
+  [key: `data-${string}`]: unknown;
+  [key: `aria-${string}`]: unknown;
+}
+
+const {
+  span = 'third',
+  cols,
+  rows,
+  colsMd,
+  as = 'div',
+  href,
+  kind = 'text',
+  align = 'bottom',
+  flush = false,
+  big = false,
+  tilt = false,
+  rise = true,
+  pulse = true,
+  strong = false,
+  label,
+  target,
+  rel,
+  class: className,
+  style,
+  ...rest
+} = Astro.props;
+
+const Tag = href && as === 'a' ? 'a' : as === 'a' ? 'div' : as;
+const vars = [
+  span === 'custom' && cols ? `--c:${cols}` : '',
+  span === 'custom' && rows ? `--r:${rows}` : '',
+  span === 'custom' && colsMd ? `--c-md:${colsMd}` : '',
+  style ?? '',
+]
+  .filter(Boolean)
+  .join(';');
+---
+
+<Tag
+  class:list={['tile', 'glass', { 'glass--strong': strong }, className]}
+  href={Tag === 'a' ? href : undefined}
+  target={Tag === 'a' ? target : undefined}
+  rel={Tag === 'a' ? rel : undefined}
+  data-span={span}
+  data-kind={kind}
+  data-align={align === 'top' ? 'top' : undefined}
+  data-flush={flush ? '' : undefined}
+  data-big={big ? '' : undefined}
+  data-rise={rise ? '' : undefined}
+  data-tilt={tilt === false ? undefined : String(tilt)}
+  data-tile={pulse ? '' : undefined}
+  aria-label={label}
+  style={vars || undefined}
+  {...rest}
+>
+  <slot />
+</Tag>

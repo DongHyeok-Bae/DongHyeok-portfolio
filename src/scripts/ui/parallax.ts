@@ -1,7 +1,9 @@
 // Depth.
-//   data-tilt                 a photo box leans toward the pointer and its picture slides the other way
 //   data-parallax="0.08"      the element (or the picture inside a photo box) drifts against the scroll.
 //                             The number is the share of its own height it travels each way.
+//   data-tilt                 a photo box leans toward the pointer and its picture slides the other way.
+//                             Only while ./tilt.ts (device frames, stream B1) is absent: that module owns
+//                             data-tilt once it exists (src/scripts/ui/index.ts decides).
 import { gsap } from 'gsap';
 
 const finePointer = matchMedia('(hover: hover) and (pointer: fine)');
@@ -50,13 +52,13 @@ function drift(el: HTMLElement) {
   );
 }
 
-export function initParallax(scope: ParentNode) {
+export function initParallax(scope: ParentNode, withTilt = true) {
   scope.querySelectorAll<HTMLElement>('[data-parallax]').forEach((el) => {
     if (drifting.has(el)) return;
     drifting.add(el);
     drift(el);
   });
-  if (!finePointer.matches) return;
+  if (!withTilt || !finePointer.matches) return;
   scope.querySelectorAll<HTMLElement>('[data-tilt]').forEach((el) => {
     if (tilting.has(el)) return;
     tilting.add(el);

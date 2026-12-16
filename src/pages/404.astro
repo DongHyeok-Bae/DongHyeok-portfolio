@@ -1,55 +1,7 @@
 ---
-// 없는 주소. The child sits on the first step and looks up; two ways back.
-import Base from '../layouts/Base.astro';
-import World from '../components/world/World.astro';
-import Header from '../components/shell/Header.astro';
-import Button from '../components/ui/Button.astro';
-import Note from '../components/ui/Note.astro';
-import ChildMark from '../art/ChildMark.astro';
+// 404 — one page for both languages (Netlify serves /404.html for every missing path); the view picks
+// the language from the path before the first paint. Thin shell: src/views/NotFoundView.astro.
+import NotFoundView from '../views/NotFoundView.astro';
 ---
 
-<Base title="없는 단" description="찾는 페이지가 없습니다.">
-  <World slot="world" scene="top" />
-  <Header slot="header" back="work" />
-
-  <section class="lost wrap">
-    <div class="lost__in">
-      <ChildMark size={132} ground star label="첫 단에 앉아 위를 올려다보는 어린 나" />
-      <Note tone="bright">404</Note>
-      <h1 class="t-h2 on-world" data-reveal="lines">이 단은 아직 쌓이지 않았습니다</h1>
-      <p class="t-lead" data-veil="glow" data-reveal="rise" data-reveal-delay="0.2">주소가 바뀌었거나 없는 페이지입니다.</p>
-      <div class="lost__go" data-reveal="stagger" data-reveal-delay="0.3">
-        <Button variant="solid" href="/" icon="arrow-left" magnet>첫 단으로 돌아가기</Button>
-        <Button href="/#work" iconEnd="arrow-right">작업 보기</Button>
-      </div>
-    </div>
-  </section>
-</Base>
-
-<style>
-  .lost {
-    display: grid;
-    align-content: center;
-    min-height: 100vh;
-    min-height: 100svh;
-    padding-block: 7rem var(--space-8);
-  }
-
-  .lost__in {
-    display: grid;
-    justify-items: start;
-    gap: var(--space-4);
-  }
-
-  .lost__in :global(.child-mark) {
-    margin-bottom: var(--space-4);
-    filter: drop-shadow(0 0 1.25rem rgb(2 10 24 / 0.9));
-  }
-
-  .lost__go {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-3);
-    margin-top: var(--space-4);
-  }
-</style>
+<NotFoundView />

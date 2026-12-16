@@ -1,0 +1,347 @@
+---
+// 활동 타일: one entry of the `activities` collection. UI v2 rebuilt it as a tile of the bento family
+// (night glass, corner 20/28, the hairline lit from the star); the props are unchanged, so older
+// callers keep working. New layouts may use MediaTile / LinkTile directly. Owned by the design-system
+// stream (U1).
+//
+//   <ActivityCard entry={e} lang={lang} size="lg" />     flagship: picture beside the words, up to 3 numbers
+//   <ActivityCard entry={e} lang={lang} size="md" />     media tile: picture to the edges, words bottom-left
+//   <ActivityCard entry={e} lang={lang} size="sm" />     words only: kicker, title, one line
+//   <ActivityCard entry={e} lang={lang} size="line" />   one row: icon · title · grade · year (stopped attempts)
+//   <ActivityCard entry={e} lang={lang} size="md" span="third" />   ← inside a <Bento>
+//
+// Words follow the brief: one kicker (nature · period), one title, one line. Links to /work/<work>
+// (localePath) when `work` is set: the whole tile is the target, the title is the link. Never
+// renders `source` or `needsConfirm`. Root carries data-nature, data-year and data-status for filters.
+import type { CollectionEntry } from 'astro:content';
+import { Picture } from 'astro:assets';
+import { type Lang, formatPeriod, localePath, pick, pickOpt, t } from '../../i18n';
+import Icon from '../../icons/Icon.astro';
+import { isIconName, natureIcon } from '../../icons/icons';
+import DeviceFrame from './DeviceFrame.astro';
+import type { TileSpan } from './Tile.astro';
+import './tiles.css';
+
+interface Props {
+  entry: CollectionEntry<'activities'>;
+  lang: Lang;
+  size?: 'lg' | 'md' | 'sm' | 'line';
+  /** Heading level of the title. */
+  as?: 'h2' | 'h3' | 'h4';
+  /** @deprecated UI v1 sand entrance; tiles rise instead. Accepted and ignored. */
+  sand?: boolean;
+  /** First screen only. */
+  priority?: boolean;
+  /** Place in a <Bento>: the tile's span (defaults: lg → hero, md → third, sm → third). */
+  span?: TileSpan;
+  class?: string;
+}
+
+const { entry, lang, size = 'md', as: Heading = 'h3', priority = false, span, class: className } = Astro.props;
+const d = entry.data;
+const title = pick(d.title, lang);
+const line = pickOpt(d.line, lang);
+const grade = pickOpt(d.grade, lang);
+const period = formatPeriod(d.start, d.end, lang);
+const year = d.start.slice(0, 4);
+const href = d.work ? localePath(lang, `/work/${d.work}`) : undefined;
+const icon = isIconName(d.icon) ? d.icon : natureIcon(d.nature);
+const photo = size === 'lg' || size === 'md' ? d.photos[0] : undefined;
+const stopped = d.status === 'stopped' || d.nature === 'stopped';
+const facts = size === 'lg' ? d.facts.slice(0, 3) : [];
+const sizes = size === 'lg' ? '(min-width: 64rem) 50vw, 100vw' : '(min-width: 64rem) 30vw, (min-width: 40rem) 50vw, 100vw';
+const nature = t(lang, `nature.${d.nature}`);
+const tileSpan = span ?? (size === 'lg' ? 'full' : size === 'md' ? 'third' : 'third');
+const kind = size === 'md' && photo ? 'media' : 'text';
+---
+
+{
+  size === 'line' ? (
+    <div
+      class:list={['act-line', className]}
+      data-nature={d.nature}
+      data-year={year}
+      data-status={d.status}
+      data-stopped={stopped ? '' : undefined}
+    >
+      <Icon name={icon} size={22} />
+      <Heading class="act-line__title">{href ? <a href={href}>{title}</a> : title}</Heading>
+      {grade && <span class="act-line__grade">{grade}</span>}
+      <span class="act-line__year">{year}</span>
+    </div>
+  ) : (
+    <article
+      class:list={['tile', 'glass', 'act', className]}
+      data-size={size}
+      data-span={tileSpan}
+      data-kind={kind}
+      data-big={size === 'lg' ? '' : undefined}
+      data-rise={priority ? undefined : ''}
+      data-tile
+      data-words={kind === 'media' ? '' : undefined}
+      data-nature={d.nature}
+      data-year={year}
+      data-status={d.status}
+      data-stopped={stopped ? '' : undefined}
+      data-linked={href ? '' : undefined}
+    >
+      {photo &&
+        (size === 'md' ? (
+          <div class="tile__media" data-device={photo.device ? '' : undefined} data-tilt-depth={photo.device ? undefined : '-0.35'}>
+            {photo.device ? (
+              <DeviceFrame
+                kind={photo.device}
+                src={photo.src}
+                alt={pick(photo.alt, lang)}
+                width={photo.device === 'phone' ? 'min(11rem, 52cqw, 44cqh)' : 'min(100cqw, 128cqh)'}
+                tilt={false}
+                priority={priority}
+              />
+            ) : (
+              <Picture
+                src={photo.src}
+                alt={pick(photo.alt, lang)}
+                formats={['avif']}
+                fallbackFormat="webp"
+                widths={[480, 800, 1200].filter((w) => w <= photo.src.width).concat(photo.src.width < 480 ? [photo.src.width] : [])}
+                sizes={sizes}
+                loading={priority ? 'eager' : 'lazy'}
+                fetchpriority={priority ? 'high' : undefined}
+              />
+            )}
+          </div>
+        ) : (
+          <div class="act__media" data-device={photo.device ? '' : undefined}>
+            {photo.device ? (
+              <DeviceFrame
+                kind={photo.device}
+                src={photo.src}
+                alt={pick(photo.alt, lang)}
+                width={photo.device === 'phone' ? 'min(15rem, 60%)' : '92%'}
+                tilt={false}
+                priority={priority}
+              />
+            ) : (
+              <Picture
+                src={photo.src}
+                alt={pick(photo.alt, lang)}
+                formats={['avif']}
+                fallbackFormat="webp"
+                widths={[640, 960, 1280, 1600].filter((w) => w <= photo.src.width).concat(photo.src.width < 640 ? [photo.src.width] : [])}
+                sizes={sizes}
+                loading={priority ? 'eager' : 'lazy'}
+                fetchpriority={priority ? 'high' : undefined}
+              />
+            )}
+          </div>
+        ))}
+
+      <div class="tile__words act__words">
+        <p class="tile__kicker">
+          <Icon name={icon} size={16} class="act__icon" />
+          <span>{nature}</span>
+          <time>{period}</time>
+        </p>
+        <Heading class="tile__title">{href ? <a class="tile__link" href={href}>{title}</a> : title}</Heading>
+        {grade && <p class="act__grade">{grade}</p>}
+        {line && <p class="tile__line">{line}</p>}
+        {facts.length > 0 && (
+          <ul class="act__facts" role="list">
+            {facts.map((f) => (
+              <li>
+                <span class="act__fact-value">{f.value}</span>
+                <span class="act__fact-label">{pick(f.label, lang)}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+
+      {href && (
+        <>
+          <span class="tile__sweep" aria-hidden="true" />
+          <span class="tile__go" aria-hidden="true">
+            <Icon name="arrow-out" size={20} />
+          </span>
+        </>
+      )}
+    </article>
+  )
+}
+
+<style>
+  .act {
+    min-height: 16rem;
+  }
+
+  .act :global(.act__icon) {
+    align-self: center;
+    color: var(--gold-hi);
+  }
+
+  .act[data-nature='company'] :global(.act__icon) {
+    color: var(--magno-teal-light);
+  }
+
+  .act .tile__kicker time {
+    color: var(--gold-hi);
+  }
+
+  .act__grade {
+    margin-top: 0.5rem;
+    font-size: var(--fs-lead);
+    color: var(--gold-glow);
+  }
+
+  .act[data-stopped] {
+    background: transparent;
+    backdrop-filter: none;
+  }
+
+  /* md with a picture: a media tile, taller than a row on its own */
+  .act[data-size='md'][data-kind='media'] {
+    min-height: 22rem;
+  }
+
+  .act[data-size='md'] .tile__words {
+    padding-top: 6rem;
+  }
+
+  /* lg: the picture beside the words */
+  .act[data-size='lg'] {
+    display: grid;
+    gap: clamp(1.5rem, 3vw, 3rem);
+    padding: 0;
+  }
+
+  .act__media {
+    position: relative;
+    overflow: hidden;
+    min-height: 18rem;
+    border-radius: var(--r-tile-lg) var(--r-tile-lg) 0 0;
+    background: var(--abyss);
+  }
+
+  .act__media :global(picture),
+  .act__media :global(img) {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .act__media[data-device] {
+    display: grid;
+    place-items: center;
+    padding: 2rem 2rem 4rem;
+    background:
+      radial-gradient(60% 50% at 50% 78%, rgb(255 194 61 / 0.16), transparent 70%),
+      rgb(5 11 36 / 0.35);
+  }
+
+  .act[data-size='lg'] .act__words {
+    align-self: end;
+    padding: 0 var(--tile-pad) var(--tile-pad);
+  }
+
+  .act[data-size='lg'] .tile__title {
+    font-size: clamp(2rem, 1.4rem + 1.8vw, 3rem);
+  }
+
+  @media (min-width: 56rem) {
+    .act[data-size='lg'] {
+      grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+      min-height: min(70vh, 38rem);
+    }
+
+    .act__media {
+      border-radius: var(--r-tile-lg) 0 0 var(--r-tile-lg);
+    }
+
+    .act[data-size='lg'] .act__words {
+      padding: var(--tile-pad) var(--tile-pad) var(--tile-pad) 0;
+    }
+  }
+
+  .act__facts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1.5rem 2.5rem;
+    margin-top: 2rem;
+  }
+
+  .act__facts li {
+    display: grid;
+    gap: 0.35rem;
+  }
+
+  .act__fact-value {
+    font-family: var(--font-display);
+    font-size: clamp(2.5rem, 1.8rem + 2vw, 3.75rem);
+    font-weight: var(--fw-thin);
+    line-height: 0.9;
+    letter-spacing: -0.04em;
+    font-variant-numeric: lining-nums tabular-nums;
+    color: var(--gold-hi);
+  }
+
+  .act__fact-label {
+    max-width: 16ch;
+    font-size: var(--fs-small);
+    line-height: 1.4;
+    color: var(--ink-2);
+  }
+
+  /* ── one row ── */
+  .act-line {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto auto;
+    align-items: center;
+    gap: 1rem;
+    min-height: 3.75rem;
+    padding-block: 0.75rem;
+    border-bottom: 1px solid var(--line-10);
+  }
+
+  .act-line :global(.icon) {
+    color: var(--gold-hi);
+  }
+
+  .act-line[data-stopped] :global(.icon) {
+    color: var(--ink-3);
+  }
+
+  .act-line__title {
+    font-family: var(--font-sans);
+    font-size: clamp(1.0625rem, 1rem + 0.25vw, 1.25rem);
+    font-weight: var(--fw-medium);
+    letter-spacing: 0;
+    line-height: 1.35;
+    color: var(--ink);
+  }
+
+  .act-line[data-stopped] .act-line__title {
+    color: var(--ink-2);
+  }
+
+  .act-line__title a {
+    text-decoration: none;
+  }
+
+  .act-line__title a:hover {
+    text-decoration: underline;
+  }
+
+  .act-line__grade {
+    font-size: var(--fs-small);
+    color: var(--gold-glow);
+  }
+
+  .act-line__year {
+    font-family: var(--font-mono);
+    font-size: var(--fs-note);
+    letter-spacing: 0.06em;
+    font-variant-numeric: tabular-nums;
+    color: var(--gold-hi);
+  }
+</style>

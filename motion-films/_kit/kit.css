@@ -1,0 +1,573 @@
+/*
+ * HyperFrames film kit: palette, type, stage, device frames, overlays.
+ * Source of truth lives in motion-films/_kit/. `node motion-films/_kit/sync.mjs <film>` copies it to
+ * <film>/assets/kit/kit.css; never edit the copy. Link it from the film's index.html <head>.
+ *
+ * Rules this file keeps (HyperFrames render contract):
+ *   - no CSS `transform` on anything the kit helpers animate (devices, screens, rings, dots, sparks);
+ *     centring uses negative margins, not translate.
+ *   - no full-frame linear gradients on the night ground (they band under H.264): radial glows only.
+ *   - every size scales from a custom property, so a film sets one number per device.
+ */
+
+:root {
+  /* night */
+  --abyss: #050b24;
+  --night: #071235;
+  --indigo: #0e1b52;
+  --royal: #16276e;
+  --twilight: #2a4ba8;
+  /* dreamsand gold */
+  --gold-core: #fff4c8;
+  --gold-glow: #ffe39a;
+  --gold-hi: #ffd36e;
+  --gold: #ffc23d;
+  --amber: #ffa62b;
+  --ember: #f2811d;
+  --sand-lit: #e9c27a;
+  --sand-shade: #b8862e;
+  /* ink */
+  --ink: #eef3ff;
+  --ink-2: #c3cef0;
+  --ink-3: #8f9ccb;
+  --line-20: rgb(238 243 255 / 0.2);
+  --line-10: rgb(238 243 255 / 0.1);
+  /* rare accents */
+  --moon: #8fddf0;
+  --magno-teal: #14938a;
+
+  /* type: @font-face rules come from assets/fonts/fonts.css (written by sync.mjs) */
+  --font-display: 'Hahmlet Variable', serif;
+  --font-sans: 'Pretendard Variable', sans-serif;
+  --font-mono: 'Geist Mono Variable', monospace;
+
+  /* devices (override per film or per element) */
+  --phone-w: 400px;
+  --phone-ar: 9 / 19.5;
+  --laptop-w: 1240px;
+  --device-body: #0d1640;
+  --device-rim: rgb(255 227 154 / 0.22);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html,
+body {
+  width: 1920px;
+  height: 1080px;
+  overflow: hidden;
+  background: var(--night);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ───────────────────────────── stage ───────────────────────────── */
+
+/* Full-bleed night ground with local radial glows. Put it first inside a scene's #root. */
+.kit-ground {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(60% 55% at var(--glow-x, 68%) var(--glow-y, 62%), rgb(22 39 110 / 0.85), transparent 70%),
+    radial-gradient(38% 30% at var(--glow-x, 68%) 96%, rgb(255 194 61 / 0.16), transparent 72%),
+    radial-gradient(120% 90% at 50% 0%, var(--abyss), transparent 60%),
+    var(--night);
+}
+/* A fine static dither so the glows do not band after compression. */
+.kit-ground::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  opacity: 0.09;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 .9 0 0 0 0 .7 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* Camera wrapper: KIT.push() tweens its scale/x/y. Everything that moves with the camera goes inside. */
+.kit-cam {
+  position: absolute;
+  inset: 0;
+  perspective: 2400px;
+  transform-origin: 50% 50%;
+}
+
+/* Ambient dreamsand grains, filled by KIT.dust(). */
+.kit-dust {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.kit-dust > i {
+  position: absolute;
+  display: block;
+  border-radius: 50%;
+  background: var(--gold-glow);
+  box-shadow: 0 0 6px 1px rgb(255 194 61 / 0.55);
+}
+
+/* ───────────────────────────── type ───────────────────────────── */
+
+/* Giant thin numeral (step index, figure). Hahmlet 200, gold. */
+.kit-numeral {
+  font-family: var(--font-display);
+  font-weight: 200;
+  font-size: 260px;
+  line-height: 0.86;
+  letter-spacing: -0.04em;
+  color: var(--gold-hi);
+  font-variant-numeric: lining-nums tabular-nums;
+}
+.kit-numeral--bold {
+  font-weight: 800;
+}
+/* Mono annotation: indices, units, counters. */
+.kit-mono {
+  font-family: var(--font-mono);
+  font-weight: 500;
+  font-size: 30px;
+  letter-spacing: 0.14em;
+  color: var(--ink-2);
+  font-variant-numeric: tabular-nums;
+}
+/* Per-character spans made by KIT.blurIn() / KIT.roll() need a box to transform. */
+.kit-char {
+  display: inline-block;
+}
+
+/* Slot-machine roll: KIT.roll() fills .kit-roll with a track of values. */
+.kit-roll {
+  display: inline-block;
+  overflow: hidden;
+  height: 1em;
+  line-height: 1;
+  vertical-align: top;
+}
+.kit-roll__track {
+  display: block;
+}
+.kit-roll__track > span {
+  display: block;
+  height: 1em;
+}
+
+/* ───────────────────────────── phone ───────────────────────────── */
+
+/*
+ * <div class="kit-phone" id="phone">            ← KIT.deviceIn() moves this
+ *   <div class="kit-phone__screen">
+ *     <div class="kit-screen" id="scr-a">…</div>  ← one layer per app screen; KIT.screenSwap() moves these
+ *   </div>
+ * </div>
+ */
+.kit-phone {
+  position: absolute;
+  width: var(--phone-w);
+  aspect-ratio: var(--phone-ar);
+  border-radius: calc(var(--phone-w) * 0.15);
+  padding: calc(var(--phone-w) * 0.03);
+  background:
+    radial-gradient(120% 60% at 30% 0%, rgb(255 227 154 / 0.1), transparent 55%),
+    var(--device-body);
+  box-shadow:
+    inset 0 0 0 1.5px var(--device-rim),
+    inset 0 0 0 calc(var(--phone-w) * 0.012) #060c26,
+    0 70px 120px -40px rgb(2 5 20 / 0.95),
+    0 30px 90px -30px rgb(255 166 43 / 0.18);
+}
+/* side keys */
+.kit-phone::before,
+.kit-phone::after {
+  content: '';
+  position: absolute;
+  width: calc(var(--phone-w) * 0.012);
+  border-radius: 3px;
+  background: #1a2660;
+  box-shadow: inset 0 0 0 1px var(--device-rim);
+}
+.kit-phone::before {
+  right: calc(var(--phone-w) * -0.011);
+  top: 24%;
+  height: 11%;
+}
+.kit-phone::after {
+  left: calc(var(--phone-w) * -0.011);
+  top: 19%;
+  height: 16%;
+}
+.kit-phone__screen {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  border-radius: calc(var(--phone-w) * 0.12);
+  background: var(--screen-bg, #000);
+  isolation: isolate;
+}
+/* punch-hole camera, above the screen layers */
+.kit-phone__screen::after {
+  content: '';
+  position: absolute;
+  z-index: 10;
+  top: calc(var(--phone-w) * 0.028);
+  left: 50%;
+  width: calc(var(--phone-w) * 0.034);
+  height: calc(var(--phone-w) * 0.034);
+  margin-left: calc(var(--phone-w) * -0.017);
+  border-radius: 50%;
+  background: #02040e;
+  box-shadow: inset 0 0 0 1.5px #1b2350;
+}
+/* home indicator */
+.kit-phone__home {
+  position: absolute;
+  z-index: 10;
+  bottom: calc(var(--phone-w) * 0.022);
+  left: 50%;
+  width: 34%;
+  height: calc(var(--phone-w) * 0.011);
+  margin-left: -17%;
+  border-radius: 99px;
+  background: rgb(20 24 40 / 0.55);
+}
+.kit-phone__home--light {
+  background: rgb(255 255 255 / 0.7);
+}
+
+/* ───────────────────────────── laptop ───────────────────────────── */
+
+/*
+ * <div class="kit-laptop" id="laptop">
+ *   <div class="kit-laptop__lid"><div class="kit-laptop__screen">
+ *     <div class="kit-screen" id="lap-a">…</div>
+ *   </div></div>
+ *   <div class="kit-laptop__base"></div>
+ * </div>
+ */
+.kit-laptop {
+  position: absolute;
+  width: var(--laptop-w);
+}
+.kit-laptop__lid {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 10.4;
+  padding: calc(var(--laptop-w) * 0.022) calc(var(--laptop-w) * 0.018) calc(var(--laptop-w) * 0.026);
+  border-radius: calc(var(--laptop-w) * 0.018) calc(var(--laptop-w) * 0.018) 4px 4px;
+  background:
+    radial-gradient(90% 60% at 20% 0%, rgb(255 227 154 / 0.08), transparent 60%),
+    var(--device-body);
+  box-shadow:
+    inset 0 0 0 1.5px var(--device-rim),
+    0 60px 120px -50px rgb(2 5 20 / 0.95);
+}
+/* webcam */
+.kit-laptop__lid::before {
+  content: '';
+  position: absolute;
+  top: calc(var(--laptop-w) * 0.008);
+  left: 50%;
+  width: calc(var(--laptop-w) * 0.006);
+  height: calc(var(--laptop-w) * 0.006);
+  margin-left: calc(var(--laptop-w) * -0.003);
+  border-radius: 50%;
+  background: #02040e;
+  box-shadow: 0 0 0 1px #1b2350;
+}
+.kit-laptop__screen {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  border-radius: 3px;
+  background: var(--screen-bg, #000);
+  isolation: isolate;
+}
+.kit-laptop__base {
+  position: relative;
+  left: -7%;
+  width: 114%;
+  height: calc(var(--laptop-w) * 0.026);
+  border-radius: 2px 2px calc(var(--laptop-w) * 0.02) calc(var(--laptop-w) * 0.02);
+  background:
+    radial-gradient(60% 140% at 50% 0%, rgb(255 227 154 / 0.16), transparent 70%),
+    #121d52;
+  box-shadow:
+    inset 0 1.5px 0 rgb(255 227 154 / 0.3),
+    inset 0 -6px 10px rgb(2 5 20 / 0.5),
+    0 40px 70px -30px rgb(2 5 20 / 0.95),
+    0 20px 80px -20px rgb(255 166 43 / 0.14);
+}
+/* thumb groove */
+.kit-laptop__base::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 43%;
+  width: 14%;
+  height: 38%;
+  border-radius: 0 0 8px 8px;
+  background: #0a1238;
+}
+
+/* A generic browser bar for web-app screens inside the laptop (no address text). */
+.kit-browserbar {
+  position: relative;
+  flex: none;
+  height: calc(var(--laptop-w) * 0.026);
+  display: flex;
+  align-items: center;
+  gap: calc(var(--laptop-w) * 0.0055);
+  padding: 0 calc(var(--laptop-w) * 0.01);
+  background: #e9ebf1;
+  border-bottom: 1px solid #d4d8e2;
+}
+.kit-browserbar > i {
+  width: calc(var(--laptop-w) * 0.0075);
+  height: calc(var(--laptop-w) * 0.0075);
+  border-radius: 50%;
+  background: #c3c8d4;
+}
+.kit-browserbar > b {
+  margin-left: 2%;
+  width: 38%;
+  height: 56%;
+  border-radius: 99px;
+  background: #fff;
+  box-shadow: inset 0 0 0 1px #d4d8e2;
+}
+.kit-browserbar--dark {
+  background: #1b1f2a;
+  border-bottom-color: #2b303c;
+}
+.kit-browserbar--dark > i {
+  background: #3a4050;
+}
+.kit-browserbar--dark > b {
+  background: #262b36;
+  box-shadow: none;
+}
+
+/* ───────────────────────────── screens and shots ───────────────────────────── */
+
+/*
+ * A screen layer fills the device screen. Inside it, .kit-shot has the screenshot's own aspect
+ * ratio (--ar: <w>/<h> in source pixels), so overlays placed in % of the shot land on the same UI
+ * element whatever the device size. Screens are stacked; KIT.screenSwap() moves them.
+ */
+.kit-screen {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--screen-bg, #fff);
+}
+.kit-status {
+  flex: none;
+  height: var(--status-h, 6.2%);
+  min-height: 30px;
+}
+.kit-shot {
+  position: relative;
+  flex: none;
+  width: 100%;
+  aspect-ratio: var(--ar, 9 / 16);
+}
+.kit-shot > img,
+.kit-shot > video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+/* Fill the screen instead of keeping the ratio (crops); use for photos, not for UI. */
+.kit-shot--fill {
+  flex: 1 1 auto;
+  aspect-ratio: auto;
+}
+
+/* ───────────────────────────── overlays ───────────────────────────── */
+
+/*
+ * Gold highlight ring around a UI element. Place it inside a .kit-shot in % of the screenshot:
+ *   <div class="kit-ring" id="ring-1" style="--x:5.6; --y:26; --w:42.2; --h:22.7; --r:14"></div>
+ * --x/--y/--w/--h: percent of the shot (the element's box). --r: the element's corner radius in px
+ * (as drawn, after scaling); a circle is a square box with --r of half its width. --gap: px between
+ * the element and the line (default 6). KIT.ring() fills it and draws the line around (a conic mask).
+ */
+.kit-ring {
+  position: absolute;
+  left: calc(var(--x) * 1%);
+  top: calc(var(--y) * 1%);
+  width: calc(var(--w) * 1%);
+  height: calc(var(--h) * 1%);
+  pointer-events: none;
+  opacity: 0;
+}
+.kit-ring__glow {
+  position: absolute;
+  inset: 0;
+  border-radius: calc(var(--r, 14) * 1px);
+  background: rgb(255 211 110 / 0.16);
+  opacity: 0;
+}
+.kit-ring__sweep {
+  position: absolute;
+  inset: -24px;
+  --sweep: 0;
+  -webkit-mask-image: conic-gradient(from var(--from, 0deg), #000 calc(var(--sweep) * 1deg), transparent calc(var(--sweep) * 1deg + 0.6deg));
+  mask-image: conic-gradient(from var(--from, 0deg), #000 calc(var(--sweep) * 1deg), transparent calc(var(--sweep) * 1deg + 0.6deg));
+}
+.kit-ring__under,
+.kit-ring__stroke {
+  position: absolute;
+  inset: calc(24px - var(--gap, 6px) - 4px);
+  border: 4px solid var(--gold);
+  border-radius: calc(var(--r, 14) * 1px + var(--gap, 6px) + 4px);
+}
+.kit-ring__under {
+  inset: calc(24px - var(--gap, 6px) - 6.5px);
+  border: 9px solid rgb(7 18 53 / 0.32);
+  border-radius: calc(var(--r, 14) * 1px + var(--gap, 6px) + 6.5px);
+}
+.kit-ring__stroke {
+  box-shadow:
+    0 0 14px 2px rgb(255 194 61 / 0.6),
+    inset 0 0 10px rgb(255 194 61 / 0.3);
+}
+
+/*
+ * Tap point: a small gold dot that settles onto the spot and presses.
+ *   <div class="kit-tap" id="tap-1" style="--x:26.6; --y:35"></div>
+ */
+.kit-tap {
+  position: absolute;
+  left: calc(var(--x) * 1%);
+  top: calc(var(--y) * 1%);
+  width: var(--tap, 46px);
+  height: var(--tap, 46px);
+  margin: calc(var(--tap, 46px) / -2) 0 0 calc(var(--tap, 46px) / -2);
+  border-radius: 50%;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(circle, rgb(255 244 200 / 0.95) 0 22%, rgb(255 194 61 / 0.55) 23% 46%, rgb(255 194 61 / 0) 70%);
+  box-shadow: 0 0 0 2px rgb(255 194 61 / 0.85), 0 0 18px 2px rgb(255 166 43 / 0.45);
+}
+
+/* Sand-grain sparkle (4-point glint). KIT.sparkle() makes these inside a container. */
+.kit-sparkles {
+  position: absolute;
+  pointer-events: none;
+}
+.kit-spark {
+  position: absolute;
+  width: var(--s, 22px);
+  height: var(--s, 22px);
+  margin: calc(var(--s, 22px) / -2) 0 0 calc(var(--s, 22px) / -2);
+  opacity: 0;
+}
+.kit-spark::before {
+  content: '';
+  position: absolute;
+  inset: -60%;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgb(255 211 110 / 0.5), rgb(255 194 61 / 0) 62%);
+}
+.kit-spark::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--gold-core);
+  clip-path: polygon(50% 0, 57% 43%, 100% 50%, 57% 57%, 50% 100%, 43% 57%, 0 50%, 43% 43%);
+}
+
+/* ───────────────────────────── step indicator ───────────────────────────── */
+
+/*
+ * <div class="kit-steps" id="steps">
+ *   <div class="kit-steps__track"><div class="kit-steps__fill"></div></div>
+ *   <div class="kit-step"><span class="kit-step__dot"></span><span class="kit-step__n">01</span></div>
+ *   … one .kit-step per step
+ * </div>
+ * KIT.steps() lights them in order. Add .kit-steps--vertical for a column.
+ */
+.kit-steps {
+  position: absolute;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  width: var(--steps-w, 420px);
+}
+.kit-steps__track {
+  position: absolute;
+  left: calc(var(--step-w, 72px) / 2);
+  right: calc(var(--step-w, 72px) / 2);
+  top: 8px;
+  height: 2px;
+  background: var(--line-20);
+}
+.kit-steps__fill {
+  position: absolute;
+  inset: 0;
+  background: var(--gold);
+  transform-origin: 0 50%;
+  box-shadow: 0 0 10px rgb(255 194 61 / 0.6);
+}
+.kit-step {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+  width: var(--step-w, 72px);
+}
+.kit-step__dot {
+  display: block;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--night);
+  box-shadow: inset 0 0 0 2px var(--ink-3);
+}
+.kit-step__n {
+  font-family: var(--font-mono);
+  font-weight: 500;
+  font-size: 30px;
+  letter-spacing: 0.12em;
+  color: var(--ink-3);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.kit-steps--vertical {
+  flex-direction: column;
+  width: auto;
+  height: var(--steps-h, 420px);
+}
+.kit-steps--vertical .kit-steps__track {
+  left: 8px;
+  right: auto;
+  top: 9px;
+  bottom: 9px;
+  width: 2px;
+  height: auto;
+}
+.kit-steps--vertical .kit-steps__fill {
+  transform-origin: 50% 0;
+}
+.kit-steps--vertical .kit-step {
+  flex-direction: row;
+  width: auto;
+  height: 18px;
+  align-items: center;
+}
+.kit-steps--vertical .kit-step__n {
+  line-height: 18px;
+}

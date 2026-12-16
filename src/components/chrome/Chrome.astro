@@ -1,0 +1,41 @@
+---
+// The fixed chrome of every page (UI v2), placed in Base.astro's "chrome" slot:
+//
+//   <Chrome slot="chrome" lang={lang} chapters={homeChapters} />                 home: chapter dock
+//   <Chrome slot="chrome" lang={lang} />                                         other pages: home · archive
+//   <Chrome slot="chrome" lang={lang} prev={{ href, title }} next={{ href, title }} />   work pages
+//
+//   Dock             the floating bottom navigation (the only pill), ./Dock.astro
+//   PageTransition   golden sand sweep between pages (+ cross-document view transitions)
+//   sand cursor      gold grains trailing a mouse pointer (canvas made by script, after first paint)
+//
+// The left chapter index, the bottom progress bar and the inset frame of the 2026-12 first pass are
+// gone: the dock does their work. Also loads ./effects.css (entrance states of data-decode /
+// data-gather / data-sand, data-hgallery layouts, Lenis and view-transition rules, --chrome-* sizes).
+// Scripts: src/scripts/ui/chrome.ts. Everything works without scripts (links are anchors) and stops
+// under prefers-reduced-motion.
+import './effects.css';
+import Dock, { type DockLink } from './Dock.astro';
+import PageTransition from './PageTransition.astro';
+import type { Lang } from '../../i18n';
+
+interface Props {
+  lang?: Lang;
+  /** Chapters of this page in order ({ id, no }), e.g. homeChapters from src/data/profile.ts. */
+  chapters?: readonly { id: string; no: string }[];
+  /** Other pages: the previous and next page in a sequence (work pages). */
+  prev?: DockLink;
+  next?: DockLink;
+  /** Chapters kept in the dock on phones (default magno, clients, products, research, proof). */
+  compact?: readonly string[];
+}
+
+const { lang = 'ko', chapters, prev, next, compact } = Astro.props;
+---
+
+<PageTransition />
+<Dock lang={lang} chapters={chapters} prev={prev} next={next} compact={compact} />
+
+<script>
+  import '../../scripts/ui/chrome.ts';
+</script>

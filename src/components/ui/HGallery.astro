@@ -1,0 +1,183 @@
+---
+// 가로 갤러리: a frame that is pinned while the page scrolls down, its row moving sideways (build
+// chapter, field-photo rows). Owned by the design-system stream (B1); the pinning is the motion
+// stream's script (src/scripts/ui/hgallery.ts, global CSS in src/components/chrome/effects.css).
+//
+//   <HGallery label="건축공학 프로젝트" lang={lang}>
+//     <Kicker slot="head" no="05" label="Engineering" rule />
+//     <article>…</article>  <article>…</article>  …            ← each direct child is one panel
+//   </HGallery>
+//
+// Markup contract (shared with hgallery.ts — do not rename):
+//   section[data-hgallery]            the frame. While pinned the script sets [data-hgallery-on] and
+//                                     --hg-progress (0…1) on it; data-hgallery-speed slows the travel
+//     [data-hgallery-track]           the row; the script moves it with transform: translateX
+//       > *                           the panels (width: --panel). The panel in the middle gets [data-hg-active]
+//   The progress bar below the row reads --hg-progress (transform: scaleX).
+// Wide screens with motion allowed: pinned. Narrow screens, reduced motion, no script: a sideways
+// scroller with snap points (keyboard: focus the row, then the arrow keys).
+import { type Lang, t } from '../../i18n';
+
+interface Props {
+  /** Accessible name of the gallery. */
+  label: string;
+  lang: Lang;
+  /** Width of one panel. */
+  panel?: string;
+  /** Gap between panels. */
+  gap?: string;
+  /** Scroll distance per pixel of sideways travel (1 = default, 1.4 = slower). */
+  speed?: number;
+  /** Show the sideways hint and the progress bar. */
+  hint?: boolean;
+  id?: string;
+  class?: string;
+}
+
+const {
+  label,
+  lang,
+  panel = 'min(80vw, 34rem)',
+  gap = 'clamp(1rem, 3vw, 2.5rem)',
+  speed,
+  hint = true,
+  id,
+  class: className,
+} = Astro.props;
+---
+
+<section
+  class:list={['hg', className]}
+  data-hgallery
+  data-hgallery-speed={speed}
+  aria-label={label}
+  id={id}
+  style={`--panel:${panel};--gap:${gap}`}
+>
+  {
+    Astro.slots.has('head') && (
+      <div class="hg__head">
+        <slot name="head" />
+      </div>
+    )
+  }
+  <div class="hg__viewport">
+    <div class="hg__track" data-hgallery-track tabindex="0">
+      <slot />
+    </div>
+  </div>
+  {
+    hint && (
+      <div class="hg__foot" aria-hidden="true">
+        <span class="hg__hint">{t(lang, 'gallery.hint')}</span>
+        <span class="hg__bar">
+          <span class="hg__fill" />
+        </span>
+      </div>
+    )
+  }
+</section>
+
+<style>
+  .hg {
+    position: relative;
+    display: grid;
+    align-content: center;
+    gap: var(--space-6);
+    padding-block: var(--space-8);
+  }
+
+  .hg__head,
+  .hg__foot {
+    width: min(100% - 2 * var(--gutter), var(--page-max));
+    margin-inline: auto;
+  }
+
+  .hg__viewport {
+    position: relative;
+    min-width: 0;
+  }
+
+  /* the native fallback: a sideways scroller with snap points */
+  .hg__track {
+    display: flex;
+    gap: var(--gap);
+    padding-inline: max(var(--gutter), (100% - var(--page-max)) / 2);
+    padding-block: var(--space-4) var(--space-5);
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory;
+    scroll-padding-inline: max(var(--gutter), (100% - var(--page-max)) / 2);
+    scrollbar-width: thin;
+    scrollbar-color: var(--gold-40) transparent;
+  }
+
+  .hg__track:focus-visible {
+    outline-offset: -2px;
+  }
+
+  .hg__track > :global(*) {
+    flex: none;
+    width: var(--panel);
+    scroll-snap-align: start;
+    transition: opacity var(--dur-slow) var(--ease);
+  }
+
+  /* ── pinned by the script: one screen tall, the row moves as one layer ── */
+  .hg[data-hgallery-on] {
+    display: grid;
+    align-content: center;
+    padding-block: var(--chrome-header, 4rem) var(--chrome-bottom, 2rem);
+  }
+
+  .hg[data-hgallery-on] .hg__viewport {
+    overflow: hidden;
+  }
+
+  .hg[data-hgallery-on] .hg__track {
+    width: max-content;
+    gap: var(--gap);
+    overflow: visible;
+    scroll-snap-type: none;
+  }
+
+  /* once a panel holds the middle, the others step back a little */
+  .hg[data-hgallery-on] .hg__track:has(> :global([data-hg-active])) > :global(:not([data-hg-active])) {
+    opacity: 0.6;
+  }
+
+  .hg__foot {
+    display: flex;
+    align-items: center;
+    gap: var(--space-4);
+  }
+
+  .hg__hint {
+    font-family: var(--font-mono);
+    font-size: var(--fs-note);
+    letter-spacing: var(--ls-note);
+    color: var(--ink-3);
+  }
+
+  .hg__bar {
+    position: relative;
+    flex: 1;
+    max-width: 18rem;
+    height: var(--line-hair);
+    overflow: hidden;
+    background: var(--line-10);
+  }
+
+  .hg__fill {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(to right, var(--amber), var(--gold-hi));
+    transform: scaleX(var(--hg-progress, 0));
+    transform-origin: left center;
+  }
+
+  /* without the pin the bar has nothing to report */
+  .hg:not([data-hgallery-on]) .hg__bar {
+    display: none;
+  }
+</style>

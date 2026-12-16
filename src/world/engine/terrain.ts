@@ -1,220 +1,228 @@
-// Moonlit dunes. Heights come from layout.terrainH on the CPU (one mesh, built once);
-// ripples, glints, wet banks, river light and blowing sand are done per pixel.
-import { BufferAttribute, BufferGeometry, Mesh, ShaderMaterial, type IUniform } from 'three';
-import { COMMON_GLSL, OUT_GLSL } from './glsl';
-import { MOON_DIR, terrainH } from './layout';
+// Moonlit dunes, drawn from the baked heightfield (heightfield.ts).
+//
+// Geometry: a clipmap. Seven square grids of the same number of cells follow the camera, each
+// with cells twice the size of the one inside it (finest 0.4 m on the high tier, the last one
+// reaching past 1.2 km). Each grid moves in steps of two of its own cells, so its vertices stay
+// on a fixed lattice and the dunes never "swim". In the outer band of a grid, every other vertex
+// slides onto the next coarser lattice (geomorphing), so at its edge a grid has exactly the shape
+// of the one outside it: no cracks, no popping. A grid has a hole a little smaller than the grid
+// inside it; the overlap left over is cut per pixel (discard), on the exact edge of the finer grid.
+//
+// Shading, all per pixel: normal, moon shadow, crest and hollow from the heightfield; wind
+// ripples from the baked ripple map (shallow ripples across the wind on flat sand, steep ones
+// along the contour on slopes, none on the slip faces); Journey's diffuse contrast between lit
+// gold sand and an indigo shadow; a near-only rim and a broad soft highlight; HDR glitter, silver
+// under the moon and gold by the dreamsand; a faint gold light along the dune crests.
+import {
+  BufferAttribute,
+  Group,
+  InstancedBufferAttribute,
+  InstancedBufferGeometry,
+  Mesh,
+  ShaderMaterial,
+  type IUniform,
+} from 'three';
+import { COMMON_GLSL, DREAM_LIGHT_GLSL, OUT_GLSL, SAND_GLSL } from './glsl';
+import { HEIGHTFIELD_FRAG_GLSL, HEIGHTFIELD_GLSL } from './heightfield';
 import type { TierSpec } from '../config';
 
-const CENTRE_Z = -45;
-/** Dense cells near the stairs, coarse toward the horizon. */
-const spread = (u: number) => u * 86 + u * u * u * 760;
+/** Grids in the clipmap (each twice the size of the last). */
+const LEVELS = 7;
+
+/** A grid of n × n cells centred on 0, optionally with a square hole of half-size `hole` cells. */
+function grid(n: number, hole: number, levels: number[]) {
+  const v = n + 1;
+  const pos = new Float32Array(v * v * 3);
+  for (let j = 0; j < v; j++)
+    for (let i = 0; i < v; i++) {
+      const o = (j * v + i) * 3;
+      pos[o] = i - n / 2;
+      pos[o + 2] = j - n / 2;
+    }
+  const idx: number[] = [];
+  const h0 = n / 2 - hole;
+  const h1 = n / 2 + hole;
+  for (let j = 0; j < n; j++)
+    for (let i = 0; i < n; i++) {
+      if (hole > 0 && i >= h0 && i < h1 && j >= h0 && j < h1) continue;
+      const a = j * v + i;
+      const b = a + 1;
+      const c = a + v;
+      const d = c + 1;
+      idx.push(a, c, b, b, c, d);
+    }
+  const g = new InstancedBufferGeometry();
+  g.setAttribute('position', new BufferAttribute(pos, 3));
+  g.setIndex(idx);
+  g.setAttribute('aLevel', new InstancedBufferAttribute(new Float32Array(levels), 1));
+  g.instanceCount = levels.length;
+  return g;
+}
 
 export function createTerrain(spec: TierSpec, shared: Record<string, IUniform>, defines: Record<string, string>) {
-  const [nx, nz] = spec.terrain;
-  const vx = nx + 1;
-  const vz = nz + 1;
-  const pos = new Float32Array(vx * vz * 3);
-  for (let j = 0; j < vz; j++) {
-    const z = CENTRE_Z + spread((j / nz) * 2 - 1);
-    for (let i = 0; i < vx; i++) {
-      const x = spread((i / nx) * 2 - 1);
-      const o = (j * vx + i) * 3;
-      pos[o] = x;
-      pos[o + 1] = terrainH(x, z);
-      pos[o + 2] = z;
-    }
-  }
-  const index = new Uint32Array(nx * nz * 6);
-  let k = 0;
-  for (let j = 0; j < nz; j++) {
-    for (let i = 0; i < nx; i++) {
-      const a = j * vx + i;
-      const b = a + 1;
-      const c = a + vx;
-      const d = c + 1;
-      index[k++] = a;
-      index[k++] = c;
-      index[k++] = b;
-      index[k++] = b;
-      index[k++] = c;
-      index[k++] = d;
-    }
-  }
-  // Moon shadows cast by the dunes, marched once over the grid itself (no noise calls).
-  const xs = new Float32Array(vx);
-  const zs = new Float32Array(vz);
-  for (let i = 0; i < vx; i++) xs[i] = pos[i * 3];
-  for (let j = 0; j < vz; j++) zs[j] = pos[j * vx * 3 + 2];
-  const cell = (arr: Float32Array, v: number) => {
-    let lo = 0;
-    let hi = arr.length - 1;
-    if (v <= arr[0]) return 0;
-    if (v >= arr[hi]) return hi - 1e-4;
-    while (hi - lo > 1) {
-      const m = (lo + hi) >> 1;
-      if (arr[m] <= v) lo = m;
-      else hi = m;
-    }
-    return lo + (v - arr[lo]) / (arr[hi] - arr[lo]);
-  };
-  const heightAt = (x: number, z: number) => {
-    const fi = cell(xs, x);
-    const fj = cell(zs, z);
-    const i = Math.floor(fi);
-    const j = Math.floor(fj);
-    const tx = fi - i;
-    const tz = fj - j;
-    const o = (j * vx + i) * 3 + 1;
-    const a = pos[o];
-    const b = pos[o + 3];
-    const c = pos[o + vx * 3];
-    const d = pos[o + vx * 3 + 3];
-    return a + (b - a) * tx + (c - a) * tz + (a - b - c + d) * tx * tz;
-  };
-  const hl = Math.hypot(MOON_DIR[0], MOON_DIR[2]);
-  const mx = MOON_DIR[0] / hl;
-  const mz = MOON_DIR[2] / hl;
-  const climb = MOON_DIR[1] / hl;
-  const shade = new Float32Array(vx * vz * 2); // moon shadow, crest
-  for (let v = 0; v < vx * vz; v++) {
-    const x = pos[v * 3];
-    const y = pos[v * 3 + 1];
-    const z = pos[v * 3 + 2];
-    let lit = 1;
-    if (Math.abs(x) < 520 && Math.abs(z - CENTRE_Z) < 520) {
-      for (let t = 1.5; t < 260 && lit > 0; t *= 1.22) {
-        const clear = y + 0.25 + climb * t - heightAt(x + mx * t, z + mz * t);
-        lit = Math.min(lit, (7 * clear) / t + 0.5);
-      }
-    }
-    shade[v * 2] = Math.max(0, lit);
-    // how much of a crest this is: higher than its surroundings a few metres out
-    const d = 2.5;
-    const around = (heightAt(x + d, z) + heightAt(x - d, z) + heightAt(x, z + d) + heightAt(x, z - d)) / 4;
-    shade[v * 2 + 1] = Math.min(1, Math.max(0, (y - around) * 1.6));
-  }
-
-  const geo = new BufferGeometry();
-  geo.setAttribute('position', new BufferAttribute(pos, 3));
-  geo.setAttribute('aShade', new BufferAttribute(shade, 2));
-  geo.setIndex(new BufferAttribute(index, 1));
-  geo.computeVertexNormals();
-
+  const n = spec.clipCells;
+  // the hole of a grid must stay inside the finer grid wherever both have snapped to
+  const hole = Math.floor((n / 2 - 3) / 2);
   const mat = new ShaderMaterial({
-    uniforms: shared,
-    defines,
+    uniforms: { ...shared, uCell: { value: spec.clipCell } },
+    defines: {
+      ...defines,
+      CELLS: n.toFixed(1),
+      ...(spec.glitter >= 2 ? { GLITTER2: '' } : {}),
+      ...(spec.twinkle ? { TWINKLE: '' } : {}),
+    },
     vertexShader: /* glsl */ `
       ${COMMON_GLSL}
+      ${HEIGHTFIELD_GLSL}
+      uniform float uCell;
+      attribute float aLevel;
       varying vec3 vW;
-      varying vec3 vN;
-      varying float vShore;
-      attribute vec2 aShade;
-      varying vec2 vShade2;
+      varying float vLevel;
       void main(){
-        vShade2 = aShade;
-        vW = position;
-        vN = normal;
-        vShore = abs(riverD(position.xz)) - riverW(position.x);
-        gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.0);
+        float s = uCell*exp2(aLevel);
+        vec2 c = floor(uCam.xz/(2.0*s) + 0.5)*2.0*s;   // moves in steps of two cells
+        vec2 g = position.xz;
+        vec2 xz = c + g*s;
+        // outer band: odd vertices slide onto the next coarser lattice (fully at the edge)
+        float H = 0.5*CELLS*s;
+        vec2 d = abs(xz - uCam.xz);
+        float a = smoothstep(H*0.7, H - 3.5*s, max(d.x, d.y));
+        xz -= mod(g, 2.0)*s*a;
+        vW = vec3(xz.x, hfHeight(xz), xz.y);
+        vLevel = aLevel;
+        gl_Position = projectionMatrix * viewMatrix * vec4(vW, 1.0);
       }`,
     fragmentShader: /* glsl */ `
       ${COMMON_GLSL}
-        ${OUT_GLSL}
+      ${OUT_GLSL}
+      ${HEIGHTFIELD_GLSL}
+      ${HEIGHTFIELD_FRAG_GLSL}
+      ${SAND_GLSL}
+      ${DREAM_LIGHT_GLSL}
+      uniform float uCell;
       varying vec3 vW;
-      varying vec3 vN;
-      varying float vShore;
-      varying vec2 vShade2;
+      varying float vLevel;
+
+      // tiles of the ripple map, in metres: fine ripples (λ ≈ 12 cm), broad ones (λ ≈ 0.8 m), on slopes (λ ≈ 0.6 m)
+      #define RIP_FINE (1.0/2.9)
+      #define RIP_COARSE (1.0/19.0)
+      #define RIP_STEEP (1.0/9.0)
+      // glitter: grains about 1.4 cm (near) and 6 cm (far layer)
+      #define GLIT_FINE (1.0/3.6)
+      #define GLIT_COARSE (1.0/15.0)
+
+      mat2 frame(vec2 a){ return mat2(a.x, -a.y, a.y, a.x); }  // rows: a, a turned 90°
+
       void main(){
-        float vShade = vShade2.x, crest = vShade2.y;
-        vec3 N = normalize(vN);
+        // inside the finer grid, the finer grid draws
+        if (vLevel > 0.5) {
+          float sf = uCell*exp2(vLevel - 1.0);
+          vec2 cf = floor(uCam.xz/(2.0*sf) + 0.5)*2.0*sf;
+          vec2 q = abs(vW.xz - cf);
+          if (max(q.x, q.y) < 0.5*CELLS*sf) discard;
+        }
+        vec2 p = vW.xz;
+        vec2 dpx = dFdx(p), dpy = dFdy(p);
         vec3 toCam = uCam - vW;
         float dist = length(toCam);
         vec3 V = toCam/dist;
-        vec2 p = vW.xz;
 
-        // wind ripples at three sizes: finger-wide ones at your feet, hand-wide ones
-        // in patches, and a slow swell that reads from far off
-        float nearF = 1.0 - smoothstep(12.0, 52.0, dist);
-        float closeF = 1.0 - smoothstep(5.0, 20.0, dist);
-        float midF = 1.0 - smoothstep(60.0, 230.0, dist);
-        float patches = smoothstep(0.28, 0.72, vnoise(p*0.027 + 3.0));
-        float patches2 = smoothstep(0.35, 0.8, vnoise(p*0.011 + 31.0));
-        float wv = vnoise(p*0.045)*7.0 + vnoise(p*0.23)*1.6;
-        vec2 rd = vec2(0.87, 0.49);
-        float along = dot(p, rd);
-        #ifdef LITE
-        float ph0 = along*27.0 + wv*5.0;
-        #else
-        float ph0 = along*27.0 + wv*5.0 + vnoise(p*1.3)*2.0;
-        #endif
-        float ph1 = along*11.0 + wv*2.6;
-        float ph2 = dot(p, vec2(0.78, 0.63))*2.3 + vnoise(p*0.016)*14.0 + wv*0.6;
-        float flatness = smoothstep(0.62, 0.93, N.y);
-        float g = cos(ph0)*0.11*closeF
-                + cos(ph1 + 0.45*sin(ph1))*0.15*nearF*(0.15 + 0.85*patches)
-                + cos(ph2 + 0.5*sin(ph2))*0.075*midF*patches2;
-        float grain = (vnoise(p*29.0) - 0.5)*0.26*nearF;
-        // soft unevenness a few metres across: wind-packed sand is never a plane
-        vec2 swell = (vec2(vnoise(p*0.19 + 5.0), vnoise(p*0.19 + 41.0)) - 0.5)*0.17*midF;
-        #ifndef LITE
-        swell += (vec2(vnoise(p*0.62), vnoise(p*0.62 + 17.0)) - 0.5)*0.11*nearF;
-        #endif
-        N = normalize(N + vec3(rd.x, 0.0, rd.y)*g*flatness + vec3(grain + swell.x, 0.0, swell.y - grain));
+        vec4 hf, aux;
+        hfSample(p, hf, aux);
+        vec2 grad = hf.yz;
+        float slope = length(grad);
+        vec3 Ng = normalize(vec3(-grad.x, 1.0, -grad.y));
+        float vis = smoothstep(0.0, 1.0, aux.r);
+        float crest = aux.g, hollow = aux.b;
 
-        // sand colour: paler on crests and ripple tops, darker in hollows, never one flat tone
-        float tone = 0.80 + 0.26*vnoise(p*0.03 + 9.0) + 0.05*sin(ph1)*nearF*flatness*patches + 0.10*crest;
-        #ifndef LITE
-        tone += 0.07*(vnoise(p*0.9) - 0.5) + 0.05*(vnoise(p*17.0) - 0.5)*nearF;
-        #endif
+        // ── wind ripples ── (beyond a few hundred metres the mips are flat: skip the look-ups)
+        vec3 N = Ng;
+        if (dist < 420.0) {
+          mat2 Mw = frame(WIND);
+          vec2 sF = textureGrad(tRipple, Mw*p*RIP_FINE, Mw*dpx*RIP_FINE, Mw*dpy*RIP_FINE).rg*2.0 - 1.0;
+          mat2 Mc = frame(normalize(WIND + vec2(0.0, 0.17)));
+          vec2 sC = textureGrad(tRipple, Mc*p*RIP_COARSE + 0.31, Mc*dpx*RIP_COARSE, Mc*dpy*RIP_COARSE).rg*2.0 - 1.0;
+          vec2 shallow = (sF*0.4)*Mw + (sC*0.13)*Mc;
+          // on slopes: larger, more regular ripples (a fixed frame: turning it with the slope would
+          // draw rings in every hollow)
+          mat2 Ms = frame(normalize(WIND + vec2(0.0, -0.3)));
+          vec2 sS = textureGrad(tRipple, Ms*p*RIP_STEEP + 0.57, Ms*dpx*RIP_STEEP, Ms*dpy*RIP_STEEP).ba*2.0 - 1.0;
+          float steep = smoothstep(0.12, 0.4, slope);
+          float lee = smoothstep(0.55, 0.95, slope);     // slip faces: smooth avalanche faces
+          vec2 tilt = mix(shallow, (sS*0.24)*Ms, steep)*(1.0 - 0.85*lee)*(1.0 - smoothstep(300.0, 420.0, dist));
+          tilt *= 1.0 - 0.7*(1.0 - smoothstep(-0.2, 0.35, vW.y));   // the flow keeps its bed smooth
+          N = normalize(Ng + vec3(tilt.x, 0.0, tilt.y));
+        }
+
+        // ── glitter (looked up here: its alpha is also the grain tone) ──
+        vec2 gu = p*GLIT_FINE, gx = dpx*(0.5*GLIT_FINE), gy = dpy*(0.5*GLIT_FINE);
+        vec4 gt = textureGrad(tGlitter, gu, gx, gy);
+
+        // ── colour of the sand: paler on crests, darker in hollows, never one flat tone ──
+        float tone = 0.84 + 0.3*hf.w + 0.08*crest - 0.14*hollow + 0.06*(gt.a - 0.5);
         vec3 albedo = SAND*tone;
+        // the channel floor under the gold flow: smoother, paler sand (no ripples, see below)
+        float bedK = 1.0 - smoothstep(-0.2, 0.35, vW.y);
 
-        // the wet band where water laps the bank
-        float lap = 0.05*sin(uFlow*1.3 + p.x*0.45) + 0.04*sin(uFlow*0.7 - p.x*0.17);
-        float wet = 1.0 - smoothstep(0.0, 0.40, vW.y + lap);
-        albedo *= mix(1.0, 0.30, wet);
+        // ── moonlight ──
+        float lit = sandDiffuse(N, MOON_DIR)*vis;
+        vec3 shade = SAND_SHADOW*(0.6 + 0.4*tone)*(0.65 + 0.35*Ng.y) + albedo*SKY_AMB*0.22*(0.5 + 0.5*N.y);
+        vec3 col = sandTone(shade, albedo*MOON_COL*SAND_KEY*sandForm(N, MOON_DIR), lit);
+        float facing = smoothstep(-0.15, 0.35, dot(Ng, MOON_DIR));
+        col += sandSheen(N, V, MOON_DIR, dist, 0.22, 0.45)*vis*facing*MOON_COL*SAND_KEY*mix(albedo, vec3(1.0), 0.15);
+        // crests of the dunes hold a thread of gold
+        col += DREAM_GOLD*crest*crest*(0.012 + 0.03*vis)*(1.0 - smoothstep(150.0, 700.0, dist));
 
-        float ndl = dot(N, MOON_DIR);
-        float diff = max((ndl + 0.04)/1.04, 0.0)*1.9;            // raking light: faces toward the moon stand out
-        diff *= smoothstep(0.0, 1.0, vShade);                     // shadows the dunes cast on each other
-        vec3 col = albedo*(MOON_COL*diff + SKY_AMB*(0.55 + 0.55*N.y));
-        // sand glows at grazing angles, and the crest of a dune catches a line of light
-        float rim = pow(clamp(1.0 - dot(N, V), 0.0, 1.0), 4.0);
-        col += albedo*MOON_COL*rim*0.36*max(ndl + 0.35, 0.0)*(0.25 + 0.75*vShade);
-        col += albedo*MOON_COL*crest*(0.35 + 1.1*rim)*smoothstep(0.2, 1.0, vShade)*0.9;
-
-        // river light on the banks
-        float glow = riverGlow(vW);
+        // ── the gold flow: its channel lies in its own shadow (the flow's light is what shows
+        //    there, see river.ts), and it lights its banks ──
+        col = mix(col, SAND_SHADOW*0.9 + albedo*SKY_AMB*0.15, bedK*0.82);
+        float shore = max(abs(riverD(p)) - riverW(p.x), 0.0);
         vec3 Lr = riverLightDir(vW);
-        float rl = max(dot(N, Lr)*0.6 + 0.4, 0.0);
-        float reach = max(vShore, 0.0);
-        float spill = (0.6*exp(-reach/8.0) + 0.4*exp(-reach/30.0))/(1.0 + vW.y*vW.y/85.0)*(0.86 + 0.14*sin(uFlow*1.1 - p.x*0.21));
-        col += mix(albedo, vec3(0.7), 0.4)*RIVER_COL*spill*rl*1.05;
-        // wet sand mirrors the glow
-        float fres = pow(clamp(1.0 - dot(N, V), 0.0, 1.0), 3.0);
-        col += RIVER_COL*wet*(0.12 + 0.88*fres)*0.5*(0.8 + 0.2*sin(uFlow*2.0 + p.x*0.9));
+        float spill = 0.55*exp(-shore/6.0)/(1.0 + vW.y*vW.y/85.0)*(0.86 + 0.14*sin(uFlow*1.1 - p.x*0.21))*uFx.y*(1.0 - 0.65*bedK);
+        col += albedo*FLOW_COL*spill*max(dot(N, Lr)*0.6 + 0.4, 0.0);
+        col += albedo*FLOW_COL*bedK*0.05*uFx.y;
 
-        // glints
-        float sp = sparkle(p, N, V, MOON_DIR, dist, 44.0)*2.6;
-        #ifndef LITE
-        sp += sparkle(p + 11.3, N, V, MOON_DIR, dist, 9.0)*1.3;
-        #endif
-        col += vec3(0.80, 0.88, 1.0)*sp*(1.0 - wet)*vShade;
-        #ifndef LITE
-        col += RIVER_COL*sparkle(p + 31.7, N, V, -Lr, dist, 38.0)*glow*2.0;
-        #endif
+        // ── the moving gold lights (the heads of the light ribbons) ──
+        col += albedo*dreamLight(vW, N);
 
-        // sand blowing low over the surface
-        float sx = dot(p, WIND);
-        float sy = dot(p, vec2(-WIND.y, WIND.x));
-        float st = vnoise(vec2(sx*0.085 - uTime*0.55, sy*0.75 + vnoise(vec2(sx*0.02, sy*0.1))*3.0));
-        st = pow(smoothstep(0.52, 0.95, st), 2.0)*vnoise(vec2(sx*0.5 - uTime*2.4, sy*2.6));
-        col += albedo*(MOON_COL*(0.3 + 0.7*diff) + RIVER_COL*glow*0.3)*st*0.9*midF*flatness*(1.0 - wet);
+        // ── glints: silver under the moon, gold where the dreamsand lights the sand ──
+        // (only where something can flash: lit or by the flow, and not too far away)
+        float moonGlints = vis*facing;
+        vec4 dk = dreamKey(vW);
+        if (dist < 260.0 && (moonGlints > 0.01 || spill > 0.01 || dk.w > 0.02)) {
+          float near1 = 1.0 - smoothstep(16.0, 34.0, dist);
+          float power = mix(700.0, 260.0, smoothstep(4.0, 40.0, dist));
+          vec4 f1 = facet(gt, gu, gx, gy, V, 1.0);
+          float gm = glint(f1, N, V, MOON_DIR, power)*near1;
+          #ifdef GLITTER2
+          vec2 cu = p*GLIT_COARSE + 0.43, cx = dpx*(0.5*GLIT_COARSE), cy = dpy*(0.5*GLIT_COARSE);
+          vec4 f2 = facet(textureGrad(tGlitter, cu, cx, cy), cu, cx, cy, V, 0.35);
+          gm += glint(f2, N, V, MOON_DIR, 320.0)*0.7*smoothstep(8.0, 18.0, dist)*(1.0 - smoothstep(110.0, 260.0, dist));
+          #endif
+          float gold = clamp(spill*2.0 + exp(-length(p - vec2(0.0, clamp(p.y, -float(N_STEPS), 0.0)))/9.0)*0.6, 0.0, 1.0);
+          col += mix(GLINT_MOON, DREAM_AMBER*0.8, gold)*min(gm*GLINT_HDR, 40.0)*moonGlints;
+          col += DREAM_AMBER*min(glint(f1, N, V, Lr, 300.0)*step(0.4, gt.a)*near1, 1.0)*spill*GLINT_HDR*0.6;
+          // grains flash gold as a ribbon head passes
+          col += DREAM_AMBER*min(glint(f1, N, V, dk.xyz, 320.0)*near1, 1.0)*min(dk.w, 1.0)*GLINT_HDR*0.5;
+        }
 
         col = applyFog(col, vW);
         gl_FragColor = worldOut(col, 1.0);
       }`,
   });
-  const mesh = new Mesh(geo, mat);
-  mesh.frustumCulled = false;
-  return { mesh };
+  const group = new Group();
+  const core = new Mesh(grid(n, 0, [0]), mat);
+  const rings = new Mesh(
+    grid(
+      n,
+      hole,
+      Array.from({ length: LEVELS - 1 }, (_, i) => i + 1),
+    ),
+    mat,
+  );
+  for (const m of [core, rings]) {
+    m.frustumCulled = false;
+    group.add(m);
+  }
+  return { mesh: group };
 }

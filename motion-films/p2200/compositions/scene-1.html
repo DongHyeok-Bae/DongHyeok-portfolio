@@ -1,0 +1,316 @@
+<template>
+  <style>
+    #root {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+    }
+    #p-ground {
+      --glow-x: 60%;
+      --glow-y: 52%;
+    }
+    #p-laptop {
+      left: 420px;
+      top: 140px;
+      --laptop-w: 1300px;
+    }
+    /* left scrim: shown only while the map push slides the laptop under the step column */
+    #p-scrim {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 900px;
+      height: 1080px;
+      pointer-events: none;
+      background: radial-gradient(120% 92% at 0% 50%, rgb(5 11 36 / 0.97) 0%, rgb(5 11 36 / 0.93) 38%, rgb(5 11 36 / 0) 78%);
+      opacity: 0;
+    }
+    /* redaction patch over the blurred agent-log lines (handles), with neutral skeleton lines */
+    #p-log {
+      position: absolute;
+      left: 9.5%;
+      top: 6.6%;
+      width: 37%;
+      height: 9.5%;
+      background: #17181c;
+    }
+    #p-log > i {
+      position: absolute;
+      left: 6%;
+      display: block;
+      height: 12%;
+      margin-top: -6%;
+      border-radius: 99px;
+      background: rgb(238 243 255 / 0.16);
+    }
+
+    /* HUD */
+    #p-index {
+      position: absolute;
+      left: 148px;
+      top: 104px;
+      font-size: 200px;
+    }
+    #p-steps {
+      left: 156px;
+      top: 384px;
+      --steps-h: 330px;
+    }
+    .p-sic {
+      width: 38px;
+      height: 38px;
+      margin-left: 4px;
+      color: var(--ink-3);
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 2.2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      overflow: visible;
+    }
+    #p-count {
+      position: absolute;
+      left: 150px;
+      top: 790px;
+      display: flex;
+      align-items: center;
+      gap: 22px;
+      color: var(--gold-hi);
+    }
+    #p-count svg,
+    #p-pick svg {
+      flex: none;
+      width: 44px;
+      height: 44px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 2.2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+    #p-count-n {
+      font-family: var(--font-display);
+      font-weight: 200;
+      font-size: 104px;
+      line-height: 1;
+      letter-spacing: -0.02em;
+      font-variant-numeric: lining-nums tabular-nums;
+    }
+    #p-pick {
+      position: absolute;
+      left: 150px;
+      top: 922px;
+      display: flex;
+      align-items: center;
+      gap: 22px;
+      color: var(--gold-hi);
+      font-family: var(--font-mono);
+      font-weight: 500;
+      font-size: 44px;
+      letter-spacing: 0.06em;
+      font-variant-numeric: tabular-nums;
+    }
+  </style>
+
+  <div id="root" data-composition-id="scene-1" data-width="1920" data-height="1080">
+    <div class="kit-ground" id="p-ground"></div>
+    <div class="kit-dust" id="p-dust"></div>
+
+    <div class="kit-cam" id="p-cam" data-layout-allow-overflow>
+      <div class="kit-laptop" id="p-laptop">
+        <div class="kit-laptop__lid">
+          <div class="kit-laptop__screen">
+            <div class="kit-screen" id="p-s-book" style="--screen-bg: #ffffff">
+              <div class="kit-browserbar"><i></i><i></i><i></i><b></b></div>
+              <div class="kit-shot" style="--ar: 1440 / 1000">
+                <img src="assets/w-book.webp" alt="" />
+                <div class="kit-ring" id="p-r-title" style="--x: 10.3; --y: 51.8; --w: 42.5; --h: 5.8; --r: 7"></div>
+                <div class="kit-sparkles" id="p-sp-intro" style="left: 12%; top: 76%; width: 39%; height: 9%"></div>
+              </div>
+            </div>
+            <div class="kit-screen" id="p-s-terms" style="--screen-bg: #ffffff">
+              <div class="kit-browserbar"><i></i><i></i><i></i><b></b></div>
+              <div class="kit-shot" id="p-shot-terms" style="--ar: 1440 / 1000">
+                <img src="assets/w-terms.webp" alt="" />
+                <div class="kit-sparkles" id="p-sp-t1" style="left: 11%; top: 52.5%; width: 12%; height: 6%"></div>
+                <div class="kit-sparkles" id="p-sp-t2" style="left: 11%; top: 75%; width: 10%; height: 6%"></div>
+                <div class="kit-ring" id="p-r-term" style="--x: 8.1; --y: 52; --w: 84; --h: 19.6; --r: 10"></div>
+                <div class="kit-ring" id="p-r-confirm" style="--x: 75.6; --y: 91.3; --w: 14.8; --h: 5.6; --r: 24"></div>
+                <div class="kit-tap" id="p-t-confirm" style="--x: 83; --y: 94; --tap: 34px"></div>
+              </div>
+            </div>
+            <div class="kit-screen" id="p-s-depart" style="--screen-bg: #ffffff">
+              <div class="kit-browserbar"><i></i><i></i><i></i><b></b></div>
+              <div class="kit-shot" style="--ar: 1440 / 1000">
+                <img src="assets/w-depart.webp" alt="" />
+                <div class="kit-ring" id="p-r-agent" style="--x: 27; --y: 49.6; --w: 46.6; --h: 26.4; --r: 10"></div>
+              </div>
+            </div>
+            <div class="kit-screen" id="p-s-search" style="--screen-bg: #ffffff">
+              <div class="kit-browserbar"><i></i><i></i><i></i><b></b></div>
+              <div class="kit-shot" style="--ar: 1440 / 1000">
+                <img src="assets/w-search.webp" alt="" />
+                <div class="kit-sparkles" id="p-sp-radar" style="left: 39%; top: 15%; width: 24%; height: 26%"></div>
+              </div>
+            </div>
+            <div class="kit-screen" id="p-s-map" style="--screen-bg: #ffffff">
+              <div class="kit-browserbar"><i></i><i></i><i></i><b></b></div>
+              <div class="kit-shot" style="--ar: 1440 / 1000">
+                <img src="assets/w-map.webp" alt="" />
+                <div id="p-log"><i style="top: 23%; width: 32%"></i><i style="top: 50%; width: 52%"></i><i style="top: 77%; width: 66%"></i></div>
+                <div class="kit-sparkles" id="p-sp-map" style="left: 57%; top: 27%; width: 33%; height: 58%"></div>
+              </div>
+            </div>
+            <div class="kit-screen" id="p-s-done" style="--screen-bg: #ffffff">
+              <div class="kit-browserbar"><i></i><i></i><i></i><b></b></div>
+              <div class="kit-shot" style="--ar: 1440 / 1000">
+                <img src="assets/w-done.webp" alt="" />
+                <div class="kit-ring" id="p-r-done" style="--x: 18.2; --y: 36.6; --w: 28.4; --h: 8.6; --r: 6"></div>
+                <div class="kit-tap" id="p-t-done" style="--x: 23.5; --y: 49.5; --tap: 34px"></div>
+              </div>
+            </div>
+            <div class="kit-screen" id="p-s-results" style="--screen-bg: #ffffff">
+              <div class="kit-browserbar"><i></i><i></i><i></i><b></b></div>
+              <div class="kit-shot" style="--ar: 1440 / 1000">
+                <img src="assets/w-results.webp" alt="" />
+                <div class="kit-ring" id="p-r-line" style="--x: 7.8; --y: 37.9; --w: 32.6; --h: 4.4; --r: 5"></div>
+              </div>
+            </div>
+            <div class="kit-screen" id="p-s-evidence" style="--screen-bg: #ffffff">
+              <div class="kit-browserbar"><i></i><i></i><i></i><b></b></div>
+              <div class="kit-shot" style="--ar: 1440 / 1000">
+                <img src="assets/w-evidence.webp" alt="" />
+                <div class="kit-ring" id="p-r-evid" style="--x: 53.6; --y: 11.4; --w: 30.2; --h: 22.8; --r: 8"></div>
+                <div class="kit-sparkles" id="p-sp-21" style="left: 10%; top: 37%; width: 14%; height: 9%"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="kit-laptop__base"></div>
+      </div>
+    </div>
+
+    <div id="p-scrim"></div>
+
+    <!-- HUD: step index and the app's own four steps -->
+    <div class="kit-numeral kit-roll" id="p-index">01</div>
+    <div class="kit-steps kit-steps--vertical" id="p-steps">
+      <div class="kit-steps__track"><div class="kit-steps__fill"></div></div>
+      <div class="kit-step">
+        <span class="kit-step__dot"></span><span class="kit-step__n">01</span>
+        <!-- open book -->
+        <svg class="p-sic" id="p-sic-1" viewBox="0 0 48 48"><path d="M5 11c7-2.5 13-2 19 2.5V40c-6-4.5-12-5-19-2.5z" /><path d="M43 11c-7-2.5-13-2-19 2.5V40c6-4.5 12-5 19-2.5z" /></svg>
+      </div>
+      <div class="kit-step">
+        <span class="kit-step__dot"></span><span class="kit-step__n">02</span>
+        <!-- search-term tag with an AI glint -->
+        <svg class="p-sic" id="p-sic-2" viewBox="0 0 48 48"><path d="M5 25L21 9h13v13L18 38z" /><circle cx="28" cy="15" r="2.4" /><path d="M38 28l1.5 4 4 1.5-4 1.5-1.5 4-1.5-4-4-1.5 4-1.5z" /></svg>
+      </div>
+      <div class="kit-step">
+        <span class="kit-step__dot"></span><span class="kit-step__n">03</span>
+        <!-- agent walking a channel network -->
+        <svg class="p-sic" id="p-sic-3" viewBox="0 0 48 48"><circle cx="11" cy="12" r="4.2" /><circle cx="37" cy="12" r="4.2" /><circle cx="24" cy="36" r="4.2" /><circle cx="41" cy="34" r="3" /><path d="M15.2 12h17.6M13.2 15.6l8.6 16.8M34.8 15.6l-8.6 16.8M28.2 35.6l9.8-1.2" /></svg>
+      </div>
+      <div class="kit-step">
+        <span class="kit-step__dot"></span><span class="kit-step__n">04</span>
+        <!-- ranked list with a star -->
+        <svg class="p-sic" id="p-sic-4" viewBox="0 0 48 48"><path d="M10 7.5l1.6 3.4 3.7.5-2.7 2.6.7 3.7-3.3-1.8-3.3 1.8.7-3.7-2.7-2.6 3.7-.5z" /><path d="M20 12h22M20 24h22M20 36h22M7 24h6M7 36h6" /></svg>
+      </div>
+    </div>
+
+    <!-- channels reviewed, then the 10 + 10 picked -->
+    <div id="p-count">
+      <svg viewBox="0 0 48 48"><circle cx="11" cy="12" r="4.2" /><circle cx="37" cy="12" r="4.2" /><circle cx="24" cy="36" r="4.2" /><path d="M15.2 12h17.6M13.2 15.6l8.6 16.8M34.8 15.6l-8.6 16.8" /></svg>
+      <span id="p-count-n">0</span>
+    </div>
+    <div id="p-pick">
+      <svg viewBox="0 0 48 48"><path d="M24 6l5.2 10.6 11.7 1.7-8.5 8.2 2 11.6L24 32.6l-10.4 5.5 2-11.6-8.5-8.2 11.7-1.7z" /></svg>
+      <span>10 + 10</span>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const D = 22;
+      const tl = gsap.timeline({ paused: true });
+      const GOLD = "#ffd36e";
+      const DONE = "#e9c27a";
+      const DIM = "#8f9ccb";
+
+      // Camera: frame a point of the screenshot (in % of the shot) at screen (sx, sy) with scale s.
+      // Shot geometry from the laptop above: left 420 + 1.8 %, top 140 + 2.2 % + browser bar, 1253.2 × 870.3.
+      const SHOT = { left: 443.4, top: 202.4, w: 1253.2, h: 870.3 };
+      const cam = (xp, yp, s, sx = 1180, sy = 560) => {
+        const wx = SHOT.left + (SHOT.w * xp) / 100;
+        const wy = SHOT.top + (SHOT.h * yp) / 100;
+        return { scale: s, x: +(sx - 960 - s * (wx - 960)).toFixed(1), y: +(sy - 540 - s * (wy - 540)).toFixed(1) };
+      };
+      const WIDE = { scale: 0.94, x: 86.6, y: -32 };
+      const P1 = cam(31, 64, 1.35); // book title and intro
+      const P2 = cam(50, 62, 1.18); // search terms
+      const P3 = cam(50, 56, 1.2); // agent departure, radar
+      const P4 = cam(73, 58, 1.4); // channel map
+      const P5 = cam(36, 44, 1.3); // done card
+      const P6 = cam(34, 36, 1.3); // results header
+      const P7 = cam(46, 30, 1.25); // rank-1 evidence
+
+      KIT.dust(tl, "#p-dust", { duration: D, count: 44, seed: 23 });
+      KIT.deviceIn(tl, "#p-laptop", { at: 0, from: "bottom", distance: 50, duration: 1.3, tilt: 5, fade: false, blur: 0 });
+
+      const T = [0.4, 4.4, 8.2, 15.5];
+      KIT.steps(tl, "#p-steps", T);
+      KIT.roll(tl, "#p-index", ["01", "02", "03", "04"], T.slice(1));
+      T.forEach((t, i) => {
+        const ic = "#p-sic-" + (i + 1);
+        tl.fromTo(ic, { color: DIM }, { color: GOLD, duration: 0.3, ease: "power2.out", immediateRender: false }, t);
+        if (T[i + 1]) tl.fromTo(ic, { color: GOLD }, { color: DONE, duration: 0.3, ease: "power2.out", immediateRender: false }, T[i + 1]);
+      });
+
+      // 01 book in
+      KIT.push(tl, "#p-cam", { at: 0.6, duration: 1.3, from: WIDE, to: P1, ease: "power2.inOut" });
+      KIT.ring(tl, "#p-r-title", { at: 1.7, draw: 0.5, hold: 0.8, out: 0.25 });
+      KIT.sparkle(tl, "#p-sp-intro", { at: 2.6, count: 6, seed: 3, spread: 0.8 });
+
+      // 02 AI terms; a person confirms them
+      KIT.screenSwap(tl, "#p-s-book", "#p-s-terms", { at: 3.6, dir: "fade" });
+      KIT.push(tl, "#p-cam", { at: 3.6, duration: 1.2, from: P1, to: P2, ease: "power2.inOut" });
+      KIT.sparkle(tl, "#p-sp-t1", { at: 4.7, count: 3, seed: 11, spread: 0.3, size: [14, 26] });
+      KIT.sparkle(tl, "#p-sp-t2", { at: 4.9, count: 3, seed: 12, spread: 0.3, size: [14, 26] });
+      KIT.ring(tl, "#p-r-term", { at: 5.3, draw: 0.5, hold: 0.5, out: 0.2 });
+      KIT.scroll(tl, "#p-shot-terms", { at: 6.4, duration: 0.9, y: "-12%" });
+      KIT.ring(tl, "#p-r-confirm", { at: 7.3, draw: 0.35, hold: 0.25, out: 0.15 });
+      let p = KIT.tap(tl, "#p-t-confirm", { at: 7.45, settle: 0.3, hold: 0.12 });
+      KIT.screenSwap(tl, "#p-s-terms", "#p-s-depart", { at: p + 0.2, dir: "fade" });
+
+      // 03 the agent departs and searches
+      KIT.push(tl, "#p-cam", { at: 7.95, duration: 1.0, from: P2, to: P3, ease: "power2.inOut" });
+      KIT.ring(tl, "#p-r-agent", { at: 8.4, draw: 0.6, hold: 0.6, out: 0.25 });
+      KIT.screenSwap(tl, "#p-s-depart", "#p-s-search", { at: 9.9, dir: "fade" });
+      KIT.sparkle(tl, "#p-sp-radar", { at: 10.2, count: 5, seed: 17, spread: 0.6 });
+      KIT.screenSwap(tl, "#p-s-search", "#p-s-map", { at: 11.1, dir: "fade" });
+      KIT.push(tl, "#p-cam", { at: 11.2, duration: 1.4, from: P3, to: P4, ease: "power2.inOut" });
+      tl.fromTo("#p-scrim", { opacity: 0 }, { opacity: 1, duration: 1.0, ease: "power2.inOut", immediateRender: false }, 11.3);
+      KIT.enter(tl, "#p-count", { at: 11.3, duration: 0.4 });
+      KIT.count(tl, "#p-count-n", { at: 11.4, from: 0, to: 146, duration: 1.6 });
+      KIT.sparkle(tl, "#p-sp-map", { at: 12.4, count: 8, seed: 19, spread: 0.8 });
+
+      // 04 done → results 10 + 10 → evidence
+      KIT.screenSwap(tl, "#p-s-map", "#p-s-done", { at: 13.6, dir: "fade" });
+      KIT.push(tl, "#p-cam", { at: 13.6, duration: 1.2, from: P4, to: P5, ease: "power2.inOut" });
+      tl.fromTo("#p-scrim", { opacity: 1 }, { opacity: 0, duration: 0.9, ease: "power2.inOut", immediateRender: false }, 13.7);
+      KIT.ring(tl, "#p-r-done", { at: 14.2, draw: 0.5, hold: 0.35, out: 0.2 });
+      p = KIT.tap(tl, "#p-t-done", { at: 15.1, settle: 0.3, hold: 0.12 });
+      KIT.screenSwap(tl, "#p-s-done", "#p-s-results", { at: p + 0.1, dir: "fade" });
+      KIT.push(tl, "#p-cam", { at: 15.5, duration: 1.0, from: P5, to: P6, ease: "power2.inOut" });
+      KIT.ring(tl, "#p-r-line", { at: 16.0, draw: 0.5, hold: 0.7, out: 0.25 });
+      KIT.enter(tl, "#p-pick", { at: 16.2, duration: 0.4 });
+      KIT.screenSwap(tl, "#p-s-results", "#p-s-evidence", { at: 17.4, dir: "up", duration: 0.6 });
+      KIT.push(tl, "#p-cam", { at: 17.6, duration: 1.2, from: P6, to: P7, ease: "power2.inOut" });
+      KIT.ring(tl, "#p-r-evid", { at: 18.9, draw: 0.55, hold: 1.0, out: 0.3 });
+      KIT.sparkle(tl, "#p-sp-21", { at: 19.3, count: 4, seed: 29, spread: 0.4 });
+      KIT.push(tl, "#p-cam", { at: 20.3, duration: 1.1, from: P7, to: WIDE, ease: "power2.inOut" });
+
+      window.__timelines["scene-1"] = tl;
+    })();
+  </script>
+</template>

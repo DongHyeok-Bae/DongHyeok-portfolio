@@ -1,0 +1,191 @@
+---
+// 미디어 타일 (UI v2): a photo, a film or a device frame filling the tile to its edges, with the words
+// at the bottom-left over a soft gradient. No inner frame. Owned by the design-system stream (U1).
+//
+//   <MediaTile span="hero" src={p.src} alt={alt} kicker="2026.11" title="MAGNO BIM" line="…" href={workHref(lang,'magno-bim')} lang={lang} />
+//   <MediaTile span="tall" film="talksensei" lang={lang} title="톡센세" />
+//   <MediaTile span="half" device="phone" src={shot} alt={alt} title="AX 점검 촬영" lang={lang} />
+//   <MediaTile span="third" lang={lang}><Fragment slot="media"><DeviceFrame … /></Fragment></MediaTile>
+//
+// With `href` the whole tile is one link (the title is the link; a bare gold arrow sits top-right and
+// moves on hover, a light sweeps across). The picture is cropped to the tile (object-fit cover, `position`).
+// On phones the tile keeps `ratio` (default 4 / 3, tall 4 / 5).
+import { Picture } from 'astro:assets';
+import type { ImageMetadata } from 'astro';
+import Tile, { type TileSpan } from './Tile.astro';
+import Film from './Film.astro';
+import DeviceFrame from './DeviceFrame.astro';
+import Icon from '../../icons/Icon.astro';
+import type { FilmId } from '../../data/films';
+import { type Lang, t } from '../../i18n';
+
+interface Props {
+  span?: TileSpan;
+  cols?: number;
+  rows?: number;
+  colsMd?: number;
+  as?: 'div' | 'article' | 'li';
+  /** A photo (astro:assets). Required unless `film` or the "media" slot is used. */
+  src?: ImageMetadata;
+  alt?: string;
+  /** A rendered HyperFrames film id (src/data/films.ts). Plays only while seen (film.ts). */
+  film?: FilmId;
+  /** Show `src` inside an unbranded device frame standing in the tile instead of filling it. */
+  device?: 'phone' | 'laptop' | 'browser';
+  /** Largest width of that device, e.g. '15rem'. */
+  deviceWidth?: string;
+  kicker?: string;
+  title?: string;
+  line?: string;
+  /** Heading level of the title. */
+  heading?: 'h2' | 'h3' | 'h4';
+  href?: string;
+  lang: Lang;
+  /** object-position of the picture, e.g. '50% 30%'. */
+  position?: string;
+  /** cover (default) or contain (certificates, films that must not be cropped). */
+  fit?: 'cover' | 'contain';
+  /** Phone aspect ratio, e.g. '16 / 10'. */
+  ratio?: string;
+  /** First screen only: load eagerly. Also turns the rise entrance off. */
+  priority?: boolean;
+  sizes?: string;
+  widths?: number[];
+  /** Picture slides against the hover tilt (depth). Default true. */
+  depth?: boolean;
+  tilt?: number | false;
+  rise?: boolean;
+  class?: string;
+  [key: `data-${string}`]: unknown;
+}
+
+const {
+  span = 'half',
+  cols,
+  rows,
+  colsMd,
+  as = 'article',
+  src,
+  alt = '',
+  film,
+  device,
+  deviceWidth,
+  kicker,
+  title,
+  line,
+  heading: Heading = 'h3',
+  href,
+  lang,
+  position,
+  fit = 'cover',
+  ratio,
+  priority = false,
+  sizes,
+  widths = [480, 800, 1200, 1600, 2000],
+  depth = true,
+  tilt = false,
+  rise = true,
+  class: className,
+  ...rest
+} = Astro.props;
+
+if (src && !alt && !device) throw new Error('MediaTile: `alt` is required with `src`.');
+
+// How wide the tile is on screen, per span (desktop / tablet / phone).
+const SIZES: Record<TileSpan, string> = {
+  full: '(min-width: 90rem) 84rem, 100vw',
+  hero: '(min-width: 64rem) 58vw, 100vw',
+  wide: '(min-width: 64rem) 58vw, 100vw',
+  tall: '(min-width: 64rem) 30vw, (min-width: 40rem) 50vw, 100vw',
+  half: '(min-width: 64rem) 44vw, (min-width: 40rem) 50vw, 100vw',
+  third: '(min-width: 64rem) 30vw, (min-width: 40rem) 50vw, 100vw',
+  quarter: '(min-width: 64rem) 22vw, (min-width: 40rem) 50vw, 100vw',
+  custom: '(min-width: 64rem) 50vw, 100vw',
+};
+const usable = src ? widths.filter((w) => w <= src.width) : [];
+if (src && (usable.length === 0 || usable[usable.length - 1] < Math.min(src.width, 2000))) usable.push(src.width);
+const external = typeof href === 'string' && /^https?:/.test(href);
+const hasWords = Boolean(kicker || title || line);
+const vars = [
+  position ? `--tile-pos:${position}` : '',
+  fit === 'contain' ? '--tile-fit:contain' : '',
+  ratio ? `--tile-ratio-sm:${ratio}` : '',
+]
+  .filter(Boolean)
+  .join(';');
+---
+
+<Tile
+  span={span}
+  cols={cols}
+  rows={rows}
+  colsMd={colsMd}
+  as={as}
+  kind="media"
+  flush={false}
+  tilt={tilt}
+  rise={rise && !priority}
+  class={className}
+  style={vars || undefined}
+  data-words={hasWords ? '' : undefined}
+  data-linked={href ? '' : undefined}
+  {...rest}
+>
+  <div class="tile__media" data-device={device ? '' : undefined} data-tilt-depth={depth && !device ? '-0.35' : undefined}>
+    {
+      Astro.slots.has('media') ? (
+        <slot name="media" />
+      ) : film ? (
+        <Film id={film} lang={lang} caption={false} />
+      ) : device && src ? (
+        <DeviceFrame kind={device} src={src} alt={alt} width={deviceWidth ?? (device === 'phone' ? 'min(15rem, 58cqw, 44cqh)' : 'min(100cqw, 128cqh)')} tilt={false} priority={priority} />
+      ) : src ? (
+        <Picture
+          src={src}
+          alt={alt}
+          formats={['avif']}
+          fallbackFormat="webp"
+          widths={usable}
+          sizes={sizes ?? SIZES[span]}
+          loading={priority ? 'eager' : 'lazy'}
+          decoding={priority ? 'sync' : 'async'}
+          fetchpriority={priority ? 'high' : undefined}
+        />
+      ) : null
+    }
+  </div>
+
+  {
+    hasWords && (
+      <div class="tile__words">
+        {kicker && <p class="tile__kicker">{kicker}</p>}
+        {title && (
+          <Heading class="tile__title">
+            {href ? (
+              <a class="tile__link" href={href} target={external ? '_blank' : undefined} rel={external ? 'noopener' : undefined}>
+                {title}
+                {external && <span class="visually-hidden"> ({t(lang, 'footer.newTab')})</span>}
+              </a>
+            ) : (
+              title
+            )}
+          </Heading>
+        )}
+        {line && <p class="tile__line">{line}</p>}
+      </div>
+    )
+  }
+
+  {href && !title && <a class="tile__link" href={href} aria-label={alt || kicker} target={external ? '_blank' : undefined} rel={external ? 'noopener' : undefined} />}
+
+  {
+    href && (
+      <>
+        <span class="tile__sweep" aria-hidden="true" />
+        <span class="tile__go" aria-hidden="true">
+          <Icon name={external ? 'arrow-out' : 'arrow-right'} size={24} />
+        </span>
+      </>
+    )
+  }
+</Tile>

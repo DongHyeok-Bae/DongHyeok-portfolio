@@ -1,47 +1,56 @@
 ---
-// 태그: a small label for stack names, categories, roles. Not pressable (use Chip for that).
+// 태그: a word for a stack name, a role, a grade. UI v2: plain text, no box (rows of tags: <TagLine>).
+// Not pressable. Owned by the design-system stream (U1).
 //
-//   <Tag>PyTorch</Tag>   <Tag tone="sand" icon="award">대상</Tag>   <Tag tone="teal">MAGNO</Tag>
+//   <Tag>PyTorch</Tag>   <Tag tone="gold" icon="trophy">대상</Tag>   <Tag tone="teal">MAGNO</Tag>   <Tag mono>IFC</Tag>
 import Icon from '../../icons/Icon.astro';
 import type { IconName } from '../../icons/icons';
 
 interface Props {
-  /** line = default, sand = something earned or built, teal = MAGNO chapter only. */
-  tone?: 'line' | 'sand' | 'teal';
+  /** line = default, gold = something earned or built ('sand' is the old name), teal = MAGNO only. */
+  tone?: 'line' | 'gold' | 'sand' | 'teal';
   icon?: IconName;
+  /** Mono face, tracked: file formats, versions, short codes. */
+  mono?: boolean;
   class?: string;
 }
 
-const { tone = 'line', icon, class: className } = Astro.props;
+const { tone = 'line', icon, mono = false, class: className } = Astro.props;
 ---
 
-<span class:list={['tag', className]} data-tone={tone}>
+<span class:list={['tag', className]} data-tone={tone === 'sand' ? 'gold' : tone} data-mono={mono ? '' : undefined}>
   {icon && <Icon name={icon} size={14} />}
   <slot />
 </span>
 
 <style>
+  /* UI v2: no pill tags. A tag is a word: mono for codes, gold for something earned, teal for MAGNO.
+     Several tags in a row read best as <TagLine> ("A · B · C"). */
   .tag {
     display: inline-flex;
-    align-items: center;
-    gap: 0.3rem;
-    height: 1.5rem;
-    padding: 0 0.45rem;
-    border: var(--line-hair) solid var(--star-20);
-    border-radius: var(--r-tag);
-    color: var(--star-80);
-    font-size: 0.8125rem;
-    line-height: 1;
+    align-items: baseline;
+    gap: 0.35rem;
+    color: var(--ink-2);
+    font-size: var(--fs-small);
+    line-height: 1.4;
     white-space: nowrap;
   }
 
-  .tag[data-tone='sand'] {
-    border-color: var(--sand-30);
-    color: var(--sand);
+  .tag :global(.icon) {
+    align-self: center;
+  }
+
+  .tag[data-mono] {
+    font-family: var(--font-mono);
+    font-size: var(--fs-note);
+    letter-spacing: 0.06em;
+  }
+
+  .tag[data-tone='gold'] {
+    color: var(--gold-hi);
   }
 
   .tag[data-tone='teal'] {
-    border-color: rgb(20 147 138 / 0.5);
     color: var(--magno-teal-light);
   }
 </style>

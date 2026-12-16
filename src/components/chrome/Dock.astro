@@ -1,0 +1,487 @@
+---
+// 도크 (UI v2): the floating navigation at the bottom centre, the only pill on the site.
+// Owned by the design-system stream (U1). Placed by Chrome.astro; scripts: src/scripts/ui/dock.ts.
+//
+// Home (with `chapters`): one icon per chapter, then the archive. The current chapter's icon is gold,
+// a ring around it fills as you read through the chapter, and its label unfolds beside it (the other
+// items glide aside: FLIP, transform only). Other labels show as a tooltip on hover and focus.
+// Icons lean toward the pointer (data-magnet). Phones: five icons and a 'more' sheet with every
+// chapter (popover; Esc and a press outside close it).
+//
+// Other pages (no `chapters`): home / previous / next / archive. The ring of 'next' fills with the
+// share of the page read. Pass prev / next from the page (work pages), e.g.
+//   <Chrome slot="chrome" lang={lang} prev={{ href, title }} next={{ href, title }} />
+//
+// Links are plain anchors (they work without scripts). nav landmark; the current item has
+// aria-current ("location" for a chapter, "page" for the archive page).
+import Icon from '../../icons/Icon.astro';
+import type { IconName } from '../../icons/icons';
+import { type Lang, type UiKey, t, localePath, stripLang } from '../../i18n';
+
+export interface DockLink {
+  href: string;
+  /** The page's title, shown in the tooltip after "이전 작업" / "다음 작업". */
+  title: string;
+}
+
+interface Props {
+  lang: Lang;
+  /** Home chapters in order ({ id, no }). With them the dock moves between chapters. */
+  chapters?: readonly { id: string; no: string }[];
+  prev?: DockLink;
+  next?: DockLink;
+  /** Chapters kept in the bar on phones (the rest go to the 'more' sheet). */
+  compact?: readonly string[];
+}
+
+const { lang, chapters, prev, next, compact = ['magno', 'clients', 'products', 'research', 'proof'] } = Astro.props;
+const path = stripLang(Astro.url.pathname).replace(/\/$/, '') || '/';
+const home = Boolean(chapters && chapters.length > 1);
+const archiveHref = localePath(lang, '/archive');
+const onArchive = path === '/archive';
+
+// one family: open outlines on the 24 grid, drawn at 20px with a 1.5px line (fills and grains are
+// hidden in the dock, see the style), so no icon weighs more than its neighbours
+const ICONS: Record<string, IconName> = {
+  top: 'home',
+  magno: 'box3d',
+  clients: 'nature-client',
+  products: 'site',
+  research: 'lab',
+  build: 'building',
+  proof: 'trophy',
+  contact: 'mail',
+};
+const ICON_SIZE = 20;
+
+interface Item {
+  id: string;
+  href: string;
+  label: string;
+  kicker?: string;
+  icon: IconName;
+  current?: 'location' | 'page';
+  compact: boolean;
+  ring?: boolean;
+  no?: string;
+}
+
+const chapterItems: Item[] = home
+  ? chapters!.map((c, i) => ({
+      id: c.id,
+      no: c.no,
+      href: `#${c.id}`,
+      // the first chapter is '처음 / Top': the person's name is already the h1 (and the header's)
+      label: c.id === 'top' ? t(lang, 'dock.top') : t(lang, `chapter.${c.id}` as UiKey),
+      icon: ICONS[c.id] ?? 'star',
+      current: i === 0 ? 'location' : undefined,
+      compact: chapters!.length <= 5 || compact.includes(c.id),
+      ring: true,
+    }))
+  : [];
+
+const pageItems: Item[] = home
+  ? []
+  : [
+      { id: 'home', href: localePath(lang, '/'), label: t(lang, 'dock.home'), icon: 'home', compact: true },
+      ...(prev
+        ? [{ id: 'prev', href: prev.href, label: prev.title, kicker: t(lang, 'action.prev'), icon: 'arrow-left' as IconName, compact: true }]
+        : []),
+      ...(next
+        ? [{ id: 'next', href: next.href, label: next.title, kicker: t(lang, 'action.next'), icon: 'arrow-right' as IconName, compact: true, ring: true }]
+        : []),
+    ];
+
+const archive: Item = {
+  id: 'archive',
+  href: archiveHref,
+  label: t(lang, 'nav.archive'),
+  icon: 'stack',
+  current: onArchive ? 'page' : undefined,
+  compact: true,
+};
+
+const items = home ? chapterItems : pageItems;
+const hidden = items.filter((i) => !i.compact);
+const label = home ? t(lang, 'dock.chapters') : t(lang, 'dock.pages');
+---
+
+<nav class="dock" data-dock data-mode={home ? 'chapters' : 'pages'} aria-label={label}>
+  <div class="dock__bar" data-dock-bar>
+    <span class="dock__bg glass glass--strong" data-dock-bg aria-hidden="true"></span>
+    <ul class="dock__list" role="list">
+      {
+        items.map((item) => (
+          <li class="dock__item" data-dock-item={item.id} data-compact={item.compact ? '' : undefined}>
+            <a class="dock__link" href={item.href} aria-current={item.current} data-dock-link={item.id} data-no-transition={home ? '' : undefined}>
+              <span class="dock__icon" data-magnet="0.32">
+                <Icon name={item.icon} size={ICON_SIZE} />
+                {item.ring && (
+                  <svg class="dock__ring" viewBox="0 0 48 48" aria-hidden="true">
+                    <circle cx="24" cy="24" r="23" pathLength="1" data-dock-ring />
+                  </svg>
+                )}
+              </span>
+              <span class="dock__label">
+                {item.kicker && <span class="dock__kicker">{item.kicker}</span>}
+                <span class="dock__text">{item.label}</span>
+              </span>
+            </a>
+          </li>
+        ))
+      }
+      <li class="dock__sep" aria-hidden="true"></li>
+      <li class="dock__item" data-dock-item="archive" data-compact>
+        <a class="dock__link" href={archive.href} aria-current={archive.current} data-dock-link="archive">
+          <span class="dock__icon" data-magnet="0.32"><Icon name={archive.icon} size={ICON_SIZE} /></span>
+          <span class="dock__label"><span class="dock__text">{archive.label}</span></span>
+        </a>
+      </li>
+      {
+        hidden.length > 0 && (
+          <li class="dock__item dock__item--more" data-dock-item="more" data-compact>
+            <button class="dock__link" type="button" popovertarget="dock-more" data-dock-more aria-haspopup="true">
+              <span class="dock__icon">
+                <Icon name="menu" size={ICON_SIZE} />
+                <svg class="dock__ring" viewBox="0 0 48 48" aria-hidden="true">
+                  <circle cx="24" cy="24" r="23" pathLength="1" data-dock-ring-more />
+                </svg>
+              </span>
+              <span class="dock__label">
+                <span class="dock__text">{t(lang, 'dock.more')}</span>
+              </span>
+            </button>
+          </li>
+        )
+      }
+    </ul>
+  </div>
+
+  {
+    hidden.length > 0 && (
+      <div class="dock__sheet glass glass--strong glass--lg" id="dock-more" popover data-dock-sheet data-lenis-prevent>
+        <p class="dock__sheet-title">{t(lang, 'dock.all')}</p>
+        <ol class="dock__sheet-list">
+          {items.map((item) => (
+            <li>
+              <a href={item.href} data-dock-sheet-link={item.id} aria-current={item.current}>
+                <span class="dock__sheet-no">{item.no}</span>
+                <Icon name={item.icon} size={22} />
+                <span>{item.label}</span>
+              </a>
+            </li>
+          ))}
+          <li>
+            <a href={archive.href} data-dock-sheet-link="archive">
+              <span class="dock__sheet-no" />
+              <Icon name={archive.icon} size={22} />
+              <span>{archive.label}</span>
+            </a>
+          </li>
+        </ol>
+      </div>
+    )
+  }
+</nav>
+
+<style>
+  .dock {
+    position: fixed;
+    left: 50%;
+    bottom: calc(var(--dock-bottom) + env(safe-area-inset-bottom, 0px));
+    z-index: var(--z-chrome);
+    translate: -50% 0;
+    pointer-events: none;
+  }
+
+  .dock__bar {
+    position: relative;
+    pointer-events: auto;
+  }
+
+  /* the pill: its own layer so it can stretch (FLIP, scaleX) without stretching the icons */
+  .dock__bg {
+    position: absolute;
+    inset: 0;
+    border-radius: var(--r-pill);
+    transform-origin: 50% 50%;
+  }
+
+  .dock__list {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 0.125rem;
+    height: var(--dock-h);
+    padding: 0 0.375rem;
+  }
+
+  .dock__item {
+    position: relative;
+    flex: none;
+  }
+
+  .dock__sep {
+    width: 1px;
+    height: 1.5rem;
+    margin-inline: 0.3rem;
+    background: var(--line-20);
+  }
+
+  .dock__link {
+    position: relative;
+    display: flex;
+    align-items: center;
+    height: 2.75rem;
+    padding: 0;
+    border: 0;
+    border-radius: var(--r-pill);
+    background: none;
+    color: var(--ink-2);
+    font: inherit;
+    text-decoration: none;
+    cursor: pointer;
+    transition:
+      color 400ms var(--ease-glide),
+      background-color 400ms var(--ease-glide);
+  }
+
+  .dock__link:focus-visible {
+    outline-offset: 2px;
+  }
+
+  .dock__icon {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    flex: none;
+  }
+
+  .dock__icon :global(.icon) {
+    stroke-width: 1.5px;
+    transition: color 400ms var(--ease-glide);
+  }
+
+  /* outlines only: grains and solid marks inside the icons stay out of the dock */
+  .dock :global(.icon :is(.s, .f)) {
+    display: none;
+  }
+
+  .dock__link:hover {
+    color: var(--ink);
+  }
+
+  .dock__link[aria-current] {
+    color: var(--gold-hi);
+    background: rgb(255 194 61 / 0.08);
+  }
+
+  /* progress ring: a gold arc (stroke-dashoffset, set by dock.ts). The 48px ring is centred on the
+     44px icon box, so ring and icon share one centre */
+  .dock__ring {
+    position: absolute;
+    inset: -2px;
+    width: calc(100% + 4px);
+    height: calc(100% + 4px);
+    rotate: -90deg;
+    overflow: visible;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 400ms var(--ease-glide);
+  }
+
+  .dock__ring circle {
+    fill: none;
+    stroke: var(--gold);
+    stroke-width: 1.5;
+    stroke-linecap: round;
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+    filter: drop-shadow(0 0 3px rgb(255 194 61 / 0.7));
+  }
+
+  .dock__link[aria-current] .dock__ring,
+  .dock__link[data-ring-on] .dock__ring {
+    opacity: 1;
+  }
+
+  /* labels: beside the current item, a tooltip for the others */
+  .dock__label {
+    display: grid;
+    white-space: nowrap;
+    pointer-events: none;
+  }
+
+  .dock__kicker {
+    font-family: var(--font-mono);
+    font-size: var(--fs-min);
+    letter-spacing: 0.08em;
+    color: var(--ink-3);
+  }
+
+  .dock__text {
+    font-size: 0.9375rem;
+    font-weight: var(--fw-medium);
+    line-height: 1.2;
+  }
+
+  /* the unfolding itself is a short Web Animation in dock.ts (no fill, so nothing stays composited) */
+  .dock__link[aria-current] .dock__label {
+    position: relative;
+    padding: 0 1rem 0 0.15rem;
+  }
+
+  .dock__link:not([aria-current]) .dock__label {
+    position: absolute;
+    left: 50%;
+    bottom: calc(100% + 1rem);
+    padding: 0.5rem 0.75rem;
+    border-radius: 10px;
+    background: rgb(5 11 36 / 0.92);
+    box-shadow:
+      inset 0 0 0 1px var(--line-10),
+      var(--glass-top);
+    color: var(--ink);
+    opacity: 0;
+    transform: translate(-50%, 6px);
+    transition:
+      opacity 300ms var(--ease-glide),
+      transform 400ms var(--ease-glide);
+  }
+
+  .dock__link:not([aria-current]):is(:hover, :focus-visible) .dock__label {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+
+  /* 'more' (phones only) */
+  .dock__item--more {
+    display: none;
+  }
+
+  .dock__link[data-more-current] {
+    color: var(--gold-hi);
+  }
+
+  .dock__sheet {
+    position: fixed;
+    inset: auto;
+    left: 50%;
+    bottom: calc(var(--dock-bottom) + var(--dock-h) + 0.75rem + env(safe-area-inset-bottom, 0px));
+    width: min(24rem, calc(100vw - 2rem));
+    max-height: min(70vh, 34rem);
+    margin: 0;
+    padding: 1.25rem 1rem 0.75rem;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    border: 0;
+    color: var(--ink);
+    translate: -50% 0;
+  }
+
+  .dock__sheet:popover-open {
+    animation: dock-sheet-in 500ms var(--ease-glide) backwards;
+  }
+
+  .dock__sheet::backdrop {
+    background: rgb(5 11 36 / 0.35);
+  }
+
+  @keyframes dock-sheet-in {
+    from {
+      opacity: 0;
+      transform: translateY(12px);
+    }
+  }
+
+  .dock__sheet-title {
+    padding: 0 0.5rem 0.75rem;
+    font-family: var(--font-mono);
+    font-size: var(--fs-note);
+    letter-spacing: 0.06em;
+    color: var(--ink-2);
+  }
+
+  :global(:lang(ko)) .dock__sheet-title {
+    font-family: var(--font-sans);
+    font-weight: 500;
+    letter-spacing: 0.01em;
+  }
+
+  .dock__sheet-list a {
+    display: grid;
+    grid-template-columns: 1.75rem 1.5rem 1fr;
+    align-items: center;
+    gap: 0.75rem;
+    min-height: 3.25rem;
+    padding: 0 0.5rem;
+    border-radius: var(--r-control);
+    color: var(--ink);
+    font-family: var(--font-display);
+    font-size: 1.25rem;
+    font-weight: var(--fw-bold);
+    text-decoration: none;
+  }
+
+  .dock__sheet-list a:hover {
+    background: var(--line-05);
+  }
+
+  .dock__sheet-list a[aria-current] {
+    color: var(--gold-hi);
+  }
+
+  .dock__sheet-no {
+    font-family: var(--font-mono);
+    font-size: var(--fs-note);
+    font-weight: 450;
+    color: var(--gold-hi);
+  }
+
+  .dock__sheet-list :global(.icon) {
+    color: var(--ink-3);
+  }
+
+  @media (max-width: 47.99rem) {
+    .dock__item:not([data-compact]) {
+      display: none;
+    }
+
+    .dock__item--more {
+      display: block;
+    }
+
+    /* no room for the unfolded label: the gold icon and the ring say where you are */
+    .dock__link[aria-current] .dock__label {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+
+    .dock__link:not([aria-current]) .dock__label {
+      display: none;
+    }
+  }
+
+  /* browsers without the popover API: the script toggles data-open */
+  @supports not selector(:popover-open) {
+    .dock__sheet {
+      display: none;
+    }
+
+    .dock__sheet[data-open] {
+      display: block;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .dock__sheet:popover-open {
+      animation: none;
+    }
+  }
+</style>

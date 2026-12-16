@@ -24,3 +24,10 @@ Thumbs.db
 # local tooling
 .claude/
 .playwright-mcp/
+
+# HyperFrames skill lock (skills live in .claude/, which is ignored)
+skills-lock.json
+# HyperFrames scratch: renders and caches never live in the repo
+motion-films/**/renders/
+motion-films/**/.hyperframes/
+motion-films/**/node_modules/

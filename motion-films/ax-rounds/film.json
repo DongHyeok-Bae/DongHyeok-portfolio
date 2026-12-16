@@ -1,0 +1,8 @@
+{
+  "id": "ax-rounds",
+  "label": { "ko": "AX 자율안전점검 1차·2차 점검 비교", "en": "AX inspection: round 1 vs round 2" },
+  "alt": {
+    "ko": "같은 업장의 1차 종합 76점과 2차 79점(+3) 비교. 점수가 오른 항목(소화기 37→39, 주방 내 콘센트 33→34, 배기후드 24→26) 표시와 2차 리포트의 종합 점수 추이 그래프.",
+    "en": "The same shop inspected twice: the overall score rises from 76 in round 1 to 79 in round 2 (+3). The improved items (extinguisher 37→39, kitchen socket 33→34, range hood 24→26) are highlighted, then the round-2 report's score trend chart."
+  }
+}

@@ -1,0 +1,5 @@
+# Written by _kit/sync.mjs from _kit/ and node_modules (fonts ~4 MB per film). Run sync before preview/check/render.
+*/assets/kit/
+*/assets/fonts/
+# Large source snippets cut with `cut-clip.mjs --local`
+*.local.*

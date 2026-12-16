@@ -1,0 +1,77 @@
+---
+// A client of MAGNO as one linked glass tile: the client's logo on a small light plate (or, when no
+// logo may be shown, the client icon in gold), the client's name as the title and the work done for
+// it as the line. The whole tile is the link to that work's page (same-site: a bare → that moves
+// right on hover, as LinkTile and MediaTile do). Built on the shared Tile.
+//
+//   <ClientTile logo={kfpa} name="한국화재보험협회" kicker="고객사" line="AX 자율안전점검 · 운영 중" href="/work/ax-safety" />
+//
+// Only clients whose name (and logo) the owner approved (CLAUDE.md, 고객 공개).
+import { Image } from 'astro:assets';
+import type { ImageMetadata } from 'astro';
+import Tile from '../../ui/Tile.astro';
+import Icon from '../../../icons/Icon.astro';
+
+interface Props {
+  name: string;
+  href: string;
+  logo?: ImageMetadata;
+  kicker?: string;
+  line?: string;
+  class?: string;
+}
+
+const { name, href, logo, kicker, line, class: className } = Astro.props;
+---
+
+<Tile span="third" as="article" kind="logo" class:list={['co-client', className]} data-linked="">
+  <div class="co-client__mark" data-plate={logo ? '' : undefined}>
+    {
+      logo ? (
+        <Image src={logo} alt="" width={160} height={Math.round((160 * logo.height) / logo.width)} loading="lazy" />
+      ) : (
+        <Icon name="nature-client" size={36} draw />
+      )
+    }
+  </div>
+  <div class="tile__words">
+    {kicker && <p class="tile__kicker">{kicker}</p>}
+    <h3 class="tile__title">
+      <a class="tile__link" href={href}>{name}</a>
+    </h3>
+    {line && <p class="tile__line">{line}</p>}
+  </div>
+  <span class="tile__sweep" aria-hidden="true"></span>
+  <span class="tile__go" aria-hidden="true"><Icon name="arrow-right" size={24} /></span>
+</Tile>
+
+<style>
+  .co-client__mark {
+    display: grid;
+    place-items: center;
+    width: clamp(3.5rem, 2.9rem + 1.6vw, 4.5rem);
+    aspect-ratio: 1;
+    margin-bottom: 1.25rem;
+    color: var(--gold-hi);
+  }
+
+  .co-client__mark[data-plate] {
+    padding: 0.6rem;
+    border-radius: 14px;
+    background: rgb(238 243 255 / 0.94);
+    box-shadow:
+      0 0 0 1px rgb(255 227 154 / 0.25),
+      0 0 40px -10px rgb(255 194 61 / 0.35);
+  }
+
+  .co-client__mark :global(img) {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+  }
+
+  /* no plate: the drawn icon stands where the logo would, left-aligned with the words */
+  .co-client__mark:not([data-plate]) {
+    place-items: center start;
+  }
+</style>

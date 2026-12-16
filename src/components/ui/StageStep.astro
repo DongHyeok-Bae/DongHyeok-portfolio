@@ -1,0 +1,50 @@
+---
+// One step of a <SplitStage>: words on the right, and optional media that takes the stage on the left
+// when the step reaches the middle of the screen. Owned by the design-system stream (U1).
+//
+//   <StageStep>
+//     <Fragment slot="media"><Picture src={g.src} alt={alt} widths={[800, 1200, 1600]} sizes="55vw" /></Fragment>
+//     <p class="t-lead">한 줄 캡션.</p>
+//   </StageStep>
+//
+// The media is written once, in the flow (shown there without scripts, with reduced motion); the
+// script clones it onto the stage and hides the original. Lazy images in hidden originals never load.
+interface Props {
+  as?: 'section' | 'div' | 'article' | 'figure' | 'li';
+  label?: string;
+  class?: string;
+  [key: `data-${string}`]: unknown;
+}
+
+const { as: Tag = 'div', label, class: className, ...rest } = Astro.props;
+---
+
+<Tag class:list={['sstep', className]} data-stage-step aria-label={label} {...rest}>
+  {
+    Astro.slots.has('media') && (
+      <div class="sstep__media" data-stage-media>
+        <slot name="media" />
+      </div>
+    )
+  }
+  <slot />
+</Tag>
+
+<style>
+  .sstep {
+    display: grid;
+    gap: 1rem;
+    min-height: 40vh;
+    align-content: center;
+  }
+
+  .sstep__media {
+    overflow: hidden;
+    border-radius: var(--r-tile);
+  }
+
+  .sstep__media :global(img) {
+    width: 100%;
+    height: auto;
+  }
+</style>

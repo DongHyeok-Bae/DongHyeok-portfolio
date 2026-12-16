@@ -1,0 +1,135 @@
+---
+// 유리 버튼 (UI v2): for the primary actions only (write an email, open magno.kr). Night glass,
+// corner 12px, a gold hairline, pulled toward the pointer (data-magnet). Everything else is a
+// TextLink. Owned by the design-system stream (U1).
+//
+//   <GlassButton href={`mailto:${email}`} icon="mail">{email}</GlassButton>
+//   <GlassButton href="https://magno.kr" iconEnd="arrow-out" lang={lang}>magno.kr</GlassButton>
+//   <GlassButton data-copy={email} data-copy-done="…" icon="copy">이메일 복사</GlassButton>   ← a button
+import Icon from '../../icons/Icon.astro';
+import type { IconName } from '../../icons/icons';
+import { type Lang, t } from '../../i18n';
+
+interface Props {
+  href?: string;
+  icon?: IconName;
+  iconEnd?: IconName;
+  /** Accessible name when there is no visible text. */
+  label?: string;
+  size?: 'md' | 'lg';
+  /** Pull toward the pointer. Default true. */
+  magnet?: boolean;
+  lang?: Lang;
+  class?: string;
+  [key: string]: unknown;
+}
+
+const { href, icon, iconEnd, label, size = 'md', magnet = true, lang = 'ko', class: className, ...rest } = Astro.props;
+const Tag = href ? 'a' : 'button';
+const external = typeof href === 'string' && /^https?:/.test(href);
+const iconOnly = !Astro.slots.has('default');
+---
+
+<Tag
+  class:list={['gbtn', className]}
+  href={href}
+  type={href ? undefined : 'button'}
+  target={external ? '_blank' : undefined}
+  rel={external ? 'noopener' : undefined}
+  aria-label={label}
+  data-size={size}
+  data-icon-only={iconOnly ? '' : undefined}
+  data-magnet={magnet ? '0.22' : undefined}
+  {...rest}
+>
+  <span class="gbtn__in">
+    {icon && <Icon name={icon} size={size === 'lg' ? 22 : 20} />}
+    {!iconOnly && <span class="gbtn__text"><slot /></span>}
+    {external && <span class="visually-hidden"> ({t(lang, 'footer.newTab')})</span>}
+    {iconEnd && <Icon name={iconEnd} size={size === 'lg' ? 22 : 20} class="gbtn__end" />}
+  </span>
+</Tag>
+
+<style>
+  .gbtn {
+    --h: 3.5rem;
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: var(--h);
+    padding: 0 1.5rem;
+    border: 1px solid rgb(255 194 61 / 0.5);
+    border-radius: var(--r-control);
+    background: var(--glass-solid);
+    box-shadow:
+      var(--glass-top),
+      0 0 0 0 rgb(255 194 61 / 0);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    font-size: var(--fs-body);
+    font-weight: var(--fw-medium);
+    line-height: 1;
+    white-space: nowrap;
+    text-decoration: none;
+    cursor: pointer;
+    transition:
+      border-color 500ms var(--ease-glide),
+      box-shadow 500ms var(--ease-glide),
+      color 500ms var(--ease-glide),
+      background-color 500ms var(--ease-glide);
+  }
+
+  :global(html:not([data-world-tier='low']):not([data-world-tier='off'])) .gbtn {
+    background: var(--glass-strong);
+    -webkit-backdrop-filter: blur(14px) saturate(140%);
+    backdrop-filter: blur(14px) saturate(140%);
+  }
+
+  .gbtn__in {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.65rem;
+    pointer-events: none;
+  }
+
+  .gbtn :global(.icon) {
+    color: var(--gold-hi);
+    transition: transform 500ms var(--ease-glide);
+  }
+
+  .gbtn:hover,
+  .gbtn:focus-visible {
+    border-color: var(--gold);
+    color: var(--gold-core);
+    box-shadow:
+      var(--glass-top),
+      0 0 28px -6px rgb(255 194 61 / 0.55),
+      inset 0 0 24px -10px rgb(255 194 61 / 0.5);
+  }
+
+  .gbtn:hover :global(.gbtn__end),
+  .gbtn:focus-visible :global(.gbtn__end) {
+    transform: translate(4px, 0);
+  }
+
+  .gbtn:active {
+    background-color: rgb(255 194 61 / 0.16);
+  }
+
+  .gbtn[data-size='lg'] {
+    --h: 4rem;
+    padding: 0 1.9rem;
+    font-size: var(--fs-lead);
+  }
+
+  .gbtn[data-icon-only] {
+    width: var(--h);
+    padding: 0;
+  }
+
+  .gbtn[data-copied] {
+    border-color: var(--gold);
+    color: var(--gold-hi);
+  }
+</style>

@@ -1,0 +1,66 @@
+---
+// Home page (/ and /en/). Owned by the assembly lead; the chapters are owned by the section agents.
+// Scrolling down climbs the dreamsand stairs in the 3D world behind the page (no `scene` prop: the
+// world follows the [data-chapter] sections). Chapter order and numbers: src/data/profile.ts homeChapters.
+// The dreamsand flow (river) is crossed between products and research; the summit comes before contact.
+import Base from '../layouts/Base.astro';
+import World from '../components/world/World.astro';
+import Chrome from '../components/chrome/Chrome.astro';
+import Header from '../components/shell/Header.astro';
+import Footer from '../components/shell/Footer.astro';
+import Lightbox from '../components/shell/Lightbox.astro';
+import WorldMarker from '../components/sections/home/WorldMarker.astro';
+import Hero from '../components/sections/home/Hero.astro';
+import Magno from '../components/sections/home/Magno.astro';
+import Clients from '../components/sections/home/Clients.astro';
+import Products from '../components/sections/home/Products.astro';
+import Research from '../components/sections/home/Research.astro';
+import Build from '../components/sections/home/Build.astro';
+import Proof from '../components/sections/home/Proof.astro';
+import Contact from '../components/sections/home/Contact.astro';
+import { homeChapters, type HomeChapterId } from '../data/profile';
+import type { Lang } from '../i18n';
+import './layout.css';
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+
+const sections = {
+  top: Hero,
+  magno: Magno,
+  clients: Clients,
+  products: Products,
+  research: Research,
+  build: Build,
+  proof: Proof,
+  contact: Contact,
+} satisfies Record<HomeChapterId, unknown>;
+
+/** World-only stretches placed right before a chapter. */
+const markerBefore: Partial<Record<HomeChapterId, 'river' | 'summit'>> = { research: 'river', contact: 'summit' };
+---
+
+<Base lang={lang}>
+  <World slot="world" />
+  <Header slot="header" lang={lang} home chapters={homeChapters} />
+  <Chrome slot="chrome" lang={lang} chapters={homeChapters} />
+
+  {
+    homeChapters.map(({ id }) => {
+      const Section = sections[id];
+      const marker = markerBefore[id];
+      return (
+        <>
+          {marker && <WorldMarker id={marker} />}
+          <Section lang={lang} />
+        </>
+      );
+    })
+  }
+
+  <Footer slot="footer" lang={lang} />
+  <Lightbox lang={lang} />
+</Base>

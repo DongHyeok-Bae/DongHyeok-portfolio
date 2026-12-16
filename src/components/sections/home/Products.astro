@@ -1,0 +1,536 @@
+---
+// Home chapter 03 · 만든 서비스 / Products (#products). UI v2 rollout.
+//
+// Scene opener: the world and a sand-formed title ('만든 서비스' / 'Products') in the dark sky, the
+// kicker the years the chapter covers. Then, top to bottom (phones the same order):
+//
+//   1  TalkSensei, a spread of three: the film in a wide glass tile on the left (cropped toward the
+//      device so the film's own step numerals fall off the left edge); on the right, set straight on
+//      the world, the user count as one thin gold number (counts up) with a plain label, the state
+//      of the service in one line, and the link tile to /work/talksensei.
+//   2  2Dto3D, the step before MAGNO BIM: the plan image that goes in and the web 3D model that comes
+//      out, two browser windows joined by a gold arrow (products/PlanTo3D.astro); under it the link
+//      tile to /work/2dto3d and a text link to MAGNO BIM, where the work continued.
+//   3  a compact row of two small media tiles: Dongari-eum and Digora (one screen, no politics).
+//   4  the stopped attempts as one quiet line (products/StoppedLine.astro).
+//
+// Words: names, lines, periods, roles, photos and the user count from the content (activities and
+// works); the chapter's own words in src/i18n/ui/pages/products.ts. No brackets on labels, no
+// numbering, one world burst (the scene title's).
+import SceneTitle from '../../ui/SceneTitle.astro';
+import MediaTile from '../../ui/MediaTile.astro';
+import LinkTile from '../../ui/LinkTile.astro';
+import TextLink from '../../ui/TextLink.astro';
+import PlanTo3D from './products/PlanTo3D.astro';
+import StoppedLine from './products/StoppedLine.astro';
+import { lead } from './products/lead';
+import { splitLabel } from '../work/label';
+import { formatDate, formatPeriod, pick, t, type Lang, type UiKey } from '../../../i18n';
+import {
+  activitiesFor,
+  chapterNo,
+  chapterTitleId,
+  countOf,
+  filmIdsOf,
+  firstPhoto,
+  periodOf,
+  work,
+  workHref,
+  type Activity,
+  type ContentPhoto,
+} from '../../../lib/content';
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const id = 'products';
+
+const all = await activitiesFor(id);
+const stopped = all.filter((e) => e.data.weight === 'line');
+const byId = (key: string) => all.find((e) => e.id === key);
+const workOf = async (e?: Activity) => (e?.data.work ? await work(e.data.work) : undefined);
+
+// a kicker breaks only between its parts ('Jan 2025 – Feb 2026 ·' / 'Built solo'), never inside one
+const kicker = (...parts: (string | undefined)[]) =>
+  parts
+    .filter((p): p is string => Boolean(p))
+    .map((p) => p.replace(/ /g, '\u00A0'))
+    .join(' · ');
+
+// ── the scene kicker: the years the chapter covers ('2024 – 2026') ──
+const years = all.flatMap((e) => [e.data.start, e.data.end ?? e.data.start]).filter((d) => /^\d{4}/.test(d)).map((d) => Number(d.slice(0, 4)));
+const sceneKicker = years.length ? formatPeriod(String(Math.min(...years)), String(Math.max(...years)), lang) : t(lang, 'nature.product');
+
+// ── 1 · TalkSensei ──
+const ts = byId('product-talksensei');
+const tsWork = await workOf(ts);
+const tsFilm = ts ? filmIdsOf(ts)[0] : undefined;
+// the user count: the first plain number among the facts ('1,822'), its label without the bracket,
+// and the month it was counted from the Korean label ('누적 사용자(2025.12 관리자 통계)' → 2025.12)
+const usersFact = ts?.data.facts.find((f) => countOf(f.value) !== null);
+const users = usersFact
+  ? (() => {
+      const asOf = usersFact.label.ko.match(/\d{4}\.\d{2}/)?.[0];
+      const head = splitLabel(pick(usersFact.label, lang)).text;
+      return {
+        value: usersFact.value,
+        unit: t(lang, 'products.users.unit'),
+        label: asOf ? `${head} · ${t(lang, 'stat.asof', { date: formatDate(asOf, lang) })}` : head,
+      };
+    })()
+  : undefined;
+// '2026.02 개발 종료 · 서비스 유지': the date set in mono inside the sentence
+const [statusPre, statusPost] = t(lang, 'products.talksensei.status').split('{date}');
+const tsEnd = ts?.data.end;
+
+// ── 2 · 2Dto3D ──
+const d2 = byId('product-2dto3d');
+const d2Work = await workOf(d2);
+const named = (e: Activity | undefined, name: string): ContentPhoto | undefined => e?.data.photos.find((p) => p.src.src.includes(name));
+// the input plan and the 3D render of the same plan (content captions say so)
+const before = named(d2, 'demo-plan-input') ?? d2?.data.photos.find((p) => p.kind === 'document');
+const after = named(d2, 'demo-walls-3d');
+const magnoBim = await work('magno-bim');
+
+// ── 3 · the small ones ──
+const minors = all.filter((e) => e.data.weight === 'minor');
+const minorKicker = (e: Activity) =>
+  kicker(periodOf(e, lang), e.data.status === 'stopped' ? t(lang, `status.${e.data.status}` as UiKey) : undefined);
+---
+
+<section id={id} data-chapter={id} class="chapter pd" aria-labelledby={chapterTitleId(id)}>
+  <SceneTitle
+    no={chapterNo(id)}
+    title={t(lang, 'chapter.products')}
+    kicker={sceneKicker}
+    en={t(lang, 'products.scene.en')}
+    id={chapterTitleId(id)}
+    lang={lang}
+  />
+
+  <div class="shell chapter__body pd-body">
+    <!-- 1 · TalkSensei: the film, the user count on the world, the link -->
+    {
+      ts && tsWork && (
+        <article class="pd-ts" aria-labelledby="pd-ts-title">
+          <h3 class="visually-hidden" id="pd-ts-title">
+            {pick(ts.data.title, lang)}
+          </h3>
+
+          {tsFilm && <MediaTile class="pd-film" as="div" span="wide" film={tsFilm} ratio="4 / 3" lang={lang} />}
+
+          <LinkTile
+            class="pd-link pd-ts__link glass--strong"
+            span="third"
+            href={workHref(lang, tsWork.id)}
+            kicker={kicker(periodOf(ts, lang), t(lang, 'products.talksensei.who'))}
+            title={pick(tsWork.data.title, lang)}
+            line={lead(pick(tsWork.data.oneLiner, lang))}
+            lang={lang}
+          />
+
+          <div class="pd-ts__facts">
+            {
+              users && (
+                <dl class="pd-num" data-rise>
+                  <div class="pd-num__row">
+                    <dt class="pd-num__label">{users.label}</dt>
+                    <dd class="pd-num__value">
+                      <span data-count>{users.value}</span>
+                      {users.unit && <small class="pd-num__unit">{users.unit}</small>}
+                    </dd>
+                  </div>
+                </dl>
+              )
+            }
+            {
+              tsEnd && (
+                <p class="pd-status" data-rise>
+                  {statusPre}
+                  <time class="pd-status__date" datetime={tsEnd.replace('.', '-')}>
+                    {formatDate(tsEnd, lang)}
+                  </time>
+                  {statusPost}
+                </p>
+              )
+            }
+          </div>
+        </article>
+      )
+    }
+
+    <!-- 2 · 2Dto3D: plan image in, web 3D out; the link and the way on to MAGNO BIM -->
+    {
+      d2 && d2Work && (
+        <article class="pd-2d" aria-labelledby="pd-2d-title">
+          <h3 class="visually-hidden" id="pd-2d-title">
+            {pick(d2.data.title, lang)}
+          </h3>
+
+          {before && after && <PlanTo3D class="pd-2d__pair" before={before} after={after} lang={lang} />}
+
+          <div class="pd-2d__foot">
+            <LinkTile
+              class="pd-link pd-2d__link glass--strong"
+              span="third"
+              href={workHref(lang, d2Work.id)}
+              kicker={kicker(periodOf(d2, lang), d2.data.role ? pick(d2.data.role, lang) : undefined)}
+              title={pick(d2Work.data.title, lang)}
+              line={lead(pick(d2Work.data.oneLiner, lang))}
+              lang={lang}
+            />
+            {
+              magnoBim && (
+                <p class="pd-2d__next" data-rise>
+                  <TextLink href={workHref(lang, magnoBim.id)} size="lg" lang={lang}>
+                    {t(lang, 'products.2dto3d.next')}
+                  </TextLink>
+                </p>
+              )
+            }
+          </div>
+        </article>
+      )
+    }
+
+    <!-- 3 · two small tiles -->
+    {
+      minors.length > 0 && (
+        <ul class="pd-minor" role="list">
+          {minors.map((e, i) => {
+            const p = firstPhoto(e);
+            return p ? (
+              <MediaTile
+                class:list={['pd-mini', 'glass--strong', i === 0 ? 'pd-mini--a' : 'pd-mini--b']}
+                as="li"
+                span="half"
+                src={p.src}
+                alt={pick(p.alt, lang)}
+                kicker={minorKicker(e)}
+                title={pick(e.data.title, lang)}
+                line={e.data.line ? lead(pick(e.data.line, lang)) : undefined}
+                position="50% 0%"
+                ratio="16 / 10"
+                sizes={i === 0 ? '(min-width: 64rem) 54vw, (min-width: 40rem) 46vw, 100vw' : '(min-width: 64rem) 38vw, (min-width: 40rem) 46vw, 100vw'}
+                widths={[480, 720, 960, 1280]}
+                lang={lang}
+              />
+            ) : null;
+          })}
+        </ul>
+      )
+    }
+
+    <!-- 4 · stopped attempts: one quiet line -->
+    <StoppedLine class="pd-stopped" items={stopped} lang={lang} />
+  </div>
+</section>
+
+<style>
+  /* each product gets its own screen */
+  .pd-body {
+    gap: clamp(5rem, 16vh, 10rem);
+  }
+
+  /* ── 1 · TalkSensei ──────────────────────────────────────────────────── */
+  .pd-ts {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--bento-gap);
+  }
+
+  .pd-ts :global(.pd-film) {
+    min-height: 0;
+  }
+
+  /* cropped toward the device: the film's step numerals sit in its left fifth, so the right edge
+     holds and the left fifth falls off (a 4% push hides the last sliver of the numeral) */
+  .pd-ts :global(.pd-film .film__video) {
+    object-position: 100% 50%;
+    scale: 1.04;
+    transform-origin: 100% 50%;
+  }
+
+  .pd-ts :global(.pd-film .tile__media::after) {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    background: linear-gradient(to right, rgb(6 12 38 / 0.7), transparent 9%);
+    pointer-events: none;
+  }
+
+  .pd-ts__facts {
+    display: grid;
+    align-content: start;
+    gap: clamp(1rem, 2.4vh, 1.5rem);
+    min-width: 0;
+    padding-block: clamp(1.5rem, 4vh, 2.5rem) 0.5rem;
+    /* the number is sized against this column (cqi) */
+    container-type: inline-size;
+  }
+
+  /* the user count, straight on the world: thin gold Hahmlet, the unit small on the number */
+  .pd-num {
+    margin: 0;
+  }
+
+  .pd-num__row {
+    display: flex;
+    flex-direction: column-reverse;
+    gap: 0.9rem;
+  }
+
+  .pd-num__value {
+    display: flex;
+    align-items: baseline;
+    gap: 0.06em;
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: min(var(--fs-stat), 34cqi);
+    font-weight: var(--fw-thin);
+    line-height: 0.82;
+    letter-spacing: -0.055em;
+    font-variant-numeric: lining-nums tabular-nums;
+    white-space: nowrap;
+    color: var(--gold-hi);
+    /* gold on lit sand: a wide, soft night halo under the gold light */
+    text-shadow:
+      0 1px 2px rgb(5 11 36 / 0.7),
+      0 0 0.12em rgb(5 11 36 / 0.55),
+      0 0 0.45em rgb(5 11 36 / 0.45),
+      0 0 0.35em rgb(255 194 61 / calc(0.1 + 0.18 * var(--world-glow, 0.6)));
+  }
+
+  .pd-num__unit {
+    font-size: 0.3em;
+    font-weight: var(--fw-light);
+    letter-spacing: 0;
+    color: var(--ink-2);
+  }
+
+  /* words on the world: a close, dark halo keeps them readable over lit sand */
+  .pd-num__label,
+  .pd-status {
+    max-width: 30ch;
+    margin: 0;
+    font-size: 1.125rem;
+    font-weight: 500;
+    line-height: 1.45;
+    text-wrap: balance;
+    text-shadow:
+      0 1px 2px rgb(5 11 36 / 0.9),
+      0 0 12px rgb(5 11 36 / 0.8),
+      0 0 24px rgb(5 11 36 / 0.55);
+  }
+
+  .pd-num__label {
+    color: var(--ink);
+  }
+
+  .pd-status {
+    max-width: none;
+    color: var(--ink-2);
+    text-wrap: pretty;
+  }
+
+  .pd-status__date {
+    white-space: nowrap;
+    color: var(--ink);
+  }
+
+  /* '2026.02' is a date in mono; 'Feb 2026' reads as words */
+  :global(:lang(ko)) .pd-status__date {
+    font-family: var(--font-mono);
+    font-size: 0.86em;
+    letter-spacing: 0.04em;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* the link tiles: room for a kicker, a title and one line */
+  .pd-body :global(.pd-link) {
+    min-height: clamp(13rem, 10rem + 6vw, 16.5rem);
+  }
+
+  /* tablets: the film across, the count and the link side by side under it */
+  @media (min-width: 40rem) {
+    .pd-ts {
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+    }
+
+    .pd-ts :global(.pd-film) {
+      grid-column: 1 / -1;
+      aspect-ratio: 16 / 10;
+    }
+
+    .pd-ts__facts {
+      grid-column: 1 / span 3;
+      grid-row: 2;
+    }
+
+    .pd-ts :global(.pd-ts__link) {
+      grid-column: 4 / span 3;
+      grid-row: 2;
+    }
+  }
+
+  /* desktop: the film on the left (8 of 12), the count on the world top-right, the link under it */
+  @media (min-width: 64rem) {
+    .pd-ts {
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      grid-template-rows: auto minmax(0, 1fr);
+    }
+
+    .pd-ts :global(.pd-film) {
+      grid-column: 1 / span 8;
+      grid-row: 1 / span 2;
+      align-self: start;
+      aspect-ratio: 1.45;
+      max-height: 78svh;
+    }
+
+    .pd-ts__facts {
+      grid-column: 9 / span 4;
+      grid-row: 1;
+      padding-left: clamp(0.5rem, 1.5vw, 1.5rem);
+    }
+
+    .pd-ts :global(.pd-ts__link) {
+      grid-column: 9 / span 4;
+      grid-row: 2;
+      align-self: end;
+    }
+  }
+
+  /* ── 2 · 2Dto3D ──────────────────────────────────────────────────────── */
+  .pd-2d {
+    display: grid;
+    gap: clamp(1.75rem, 4vh, 2.75rem);
+  }
+
+  .pd-2d__foot {
+    display: grid;
+    gap: 1rem;
+  }
+
+  .pd-2d__next {
+    margin: 0;
+  }
+
+  /* the gold arrow would vanish into gold sand: a night shadow under it */
+  .pd-2d__next :global(.tlink__arrow) {
+    filter: drop-shadow(0 1px 2px rgb(5 11 36 / 0.9)) drop-shadow(0 0 8px rgb(5 11 36 / 0.7));
+  }
+
+  .pd-2d__next :global(.tlink) {
+    text-shadow:
+      0 1px 2px rgb(5 11 36 / 0.9),
+      0 0 12px rgb(5 11 36 / 0.8),
+      0 0 24px rgb(5 11 36 / 0.55);
+  }
+
+  .pd-2d__next :global(.tlink__label) {
+    white-space: nowrap;
+  }
+
+  /* tablets: the link tile at the input's width, the way on under it */
+  @media (min-width: 40rem) {
+    .pd-2d__foot :global(.pd-2d__link) {
+      max-width: calc(50% - var(--bento-gap) / 2);
+    }
+  }
+
+  /* desktop: the link tile under the input, the way on to MAGNO BIM under the result */
+  @media (min-width: 64rem) {
+    .pd-2d__foot {
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      column-gap: var(--bento-gap);
+      align-items: end;
+    }
+
+    .pd-2d__foot :global(.pd-2d__link) {
+      grid-column: 1 / span 5;
+      max-width: none;
+    }
+
+    .pd-2d__next {
+      grid-column: 7 / span 6;
+      justify-self: end;
+    }
+  }
+
+  /* ── 3 · the small ones ──────────────────────────────────────────────── */
+  /* The screens are bright: the picture sits on top, edge to edge, and the words go under it on the
+     tile's own glass, never over the screen. */
+  .pd-minor {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--bento-gap);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .pd-minor :global(.pd-mini) {
+    aspect-ratio: auto;
+    min-height: 0;
+  }
+
+  .pd-minor :global(.pd-mini .tile__media) {
+    position: relative;
+    inset: auto;
+    flex: none;
+    aspect-ratio: 16 / 10;
+    margin: calc(-1 * var(--tile-pad)) calc(-1 * var(--tile-pad)) 0;
+    border-radius: inherit;
+    border-bottom-left-radius: 0;
+    border-bottom-right-radius: 0;
+  }
+
+  .pd-minor :global(.pd-mini[data-words]::after) {
+    content: none;
+  }
+
+  .pd-minor :global(.pd-mini .tile__words) {
+    margin-top: 0;
+    padding-top: clamp(1.25rem, 2.5vh, 1.75rem);
+  }
+
+  .pd-minor :global(.pd-mini .tile__kicker) {
+    margin-bottom: 0.6rem;
+  }
+
+  .pd-minor :global(.pd-mini .tile__title) {
+    font-size: clamp(1.625rem, 1.3rem + 0.8vw, 2rem);
+    text-shadow: none;
+  }
+
+  .pd-minor :global(.pd-mini .tile__line) {
+    max-width: 40ch;
+  }
+
+  /* side by side from tablets up, one picture height for both */
+  @media (min-width: 40rem) {
+    .pd-minor {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .pd-minor :global(.pd-mini .tile__media) {
+      aspect-ratio: auto;
+      height: clamp(10rem, 5rem + 10vw, 15rem);
+    }
+  }
+
+  @media (min-width: 64rem) {
+    .pd-minor {
+      grid-template-columns: 7fr 5fr;
+    }
+  }
+
+  /* ── 4 · the stopped line ───────────────────────────────────────────── */
+  .pd-body :global(.pd-stopped) {
+    margin-top: calc(-1 * clamp(2rem, 8vh, 5rem));
+  }
+</style>

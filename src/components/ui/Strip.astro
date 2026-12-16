@@ -1,10 +1,10 @@
 ---
 // 사진 띠: a row of photos that flows sideways without end (data-marquee, src/scripts/ui/marquee.ts).
 // It flows faster while the page scrolls, holds under the pointer and on keyboard focus,
-// and is a plain sideways-scrolling row with reduced motion or no script.
+// and is a plain sideways-scrolling row with reduced motion or no script. Owned by B1.
 //
-//   <Strip label="대표 작업 사진">
-//     {covers.map((c) => <Photo src={c.src} alt={c.alt} ratio="4 / 3" sizes="20rem" />)}
+//   <Strip label="현장 사진">
+//     {photos.map((p) => <Photo src={p.src} alt={p.alt} ratio="4 / 3" sizes="20rem" widths={[320, 640]} />)}
 //   </Strip>
 interface Props {
   /** Accessible name of the strip. */
@@ -14,10 +14,19 @@ interface Props {
   direction?: 'left' | 'right';
   /** Width of one item. */
   item?: string;
+  /** Gap between items. */
+  gap?: string;
   class?: string;
 }
 
-const { label, speed = 36, direction = 'left', item = 'clamp(12rem, 22vw, 20rem)', class: className } = Astro.props;
+const {
+  label,
+  speed = 36,
+  direction = 'left',
+  item = 'clamp(12rem, 22vw, 20rem)',
+  gap = 'var(--space-4)',
+  class: className,
+} = Astro.props;
 ---
 
 <div
@@ -27,7 +36,7 @@ const { label, speed = 36, direction = 'left', item = 'clamp(12rem, 22vw, 20rem)
   data-marquee
   data-speed={speed}
   data-direction={direction}
-  style={`--item:${item}`}
+  style={`--item:${item};--gap:${gap}`}
 >
   <div class="strip__track">
     <slot />
@@ -39,7 +48,8 @@ const { label, speed = 36, direction = 'left', item = 'clamp(12rem, 22vw, 20rem)
     overflow-x: auto;
     scrollbar-width: none;
     /* soft ends instead of a hard cut */
-    mask-image: linear-gradient(to right, transparent, #000 6%, #000 94%, transparent);
+    -webkit-mask-image: linear-gradient(to right, transparent, #000 7%, #000 93%, transparent);
+    mask-image: linear-gradient(to right, transparent, #000 7%, #000 93%, transparent);
   }
 
   .strip::-webkit-scrollbar {
@@ -52,9 +62,9 @@ const { label, speed = 36, direction = 'left', item = 'clamp(12rem, 22vw, 20rem)
 
   .strip__track {
     display: flex;
-    gap: var(--space-4);
+    gap: var(--gap);
     width: max-content;
-    padding-block: var(--space-4);
+    padding-block: var(--space-5);
     will-change: transform;
   }
 

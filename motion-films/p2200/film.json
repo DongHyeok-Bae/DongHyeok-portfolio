@@ -1,0 +1,8 @@
+{
+  "id": "p2200",
+  "label": { "ko": "2200 책 홍보 채널 탐색 흐름", "en": "2200: finding channels to promote a book" },
+  "alt": {
+    "ko": "노트북 속 2200 화면에서 책 정보 입력, AI가 만든 검색어 확인과 확정, 에이전트의 인스타그램 채널 탐색(146곳 검토), 추천 10곳·예비 10곳 결과와 게시물 근거까지의 실제 흐름. 계정 이름은 가림 처리.",
+    "en": "The 2200 web app on a laptop: book details go in, AI proposes search terms that a person confirms, an agent reviews 146 Instagram channels, and the result lists 10 recommended and 10 reserve channels with post evidence. Account names are blurred."
+  }
+}

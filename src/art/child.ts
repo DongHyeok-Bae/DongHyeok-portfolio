@@ -73,3 +73,278 @@ export type ChildPoseName = keyof typeof childPoses;
 
 /** The pose used across the site until the owner picks one. */
 export const childDefault: ChildPoseName = 'seat';
+
+// ── the figure as grains of dreamsand ──────────────────────────────────────
+// The silhouette is filled with grains: the SVG mark (ChildMark.astro, at build time) and the 3D
+// child on the first step (src/world/engine/atmos.ts) both sample it here, so they are the same
+// figure. Plain TypeScript (no canvas, no DOM): the pose's shapes are read from their SVG markup and
+// flattened into polygons.
+
+/** A closed polygon: x0, y0, x1, y1, … */
+export type ChildPolygon = number[];
+type Mat = [number, number, number, number, number, number]; // x' = a·x + c·y + e, y' = b·x + d·y + f
+
+const I: Mat = [1, 0, 0, 1, 0, 0];
+const mul = (m: Mat, n: Mat): Mat => [
+  m[0] * n[0] + m[2] * n[1],
+  m[1] * n[0] + m[3] * n[1],
+  m[0] * n[2] + m[2] * n[3],
+  m[1] * n[2] + m[3] * n[3],
+  m[0] * n[4] + m[2] * n[5] + m[4],
+  m[1] * n[4] + m[3] * n[5] + m[5],
+];
+const apply = (m: Mat, x: number, y: number): [number, number] => [m[0] * x + m[2] * y + m[4], m[1] * x + m[3] * y + m[5]];
+
+function parseTransform(t: string | undefined): Mat {
+  let m = I;
+  if (!t) return m;
+  const re = /(translate|rotate|scale|matrix)\(([^)]*)\)/g;
+  let k: RegExpExecArray | null;
+  while ((k = re.exec(t))) {
+    const a = k[2].trim().split(/[\s,]+/).map(Number);
+    if (k[1] === 'translate') m = mul(m, [1, 0, 0, 1, a[0], a[1] ?? 0]);
+    else if (k[1] === 'scale') m = mul(m, [a[0], 0, 0, a[1] ?? a[0], 0, 0]);
+    else if (k[1] === 'matrix') m = mul(m, a.slice(0, 6) as Mat);
+    else {
+      const r = (a[0] * Math.PI) / 180;
+      const c = Math.cos(r);
+      const s = Math.sin(r);
+      const cx = a[1] ?? 0;
+      const cy = a[2] ?? 0;
+      m = mul(m, [1, 0, 0, 1, cx, cy]);
+      m = mul(m, [c, s, -s, c, 0, 0]);
+      m = mul(m, [1, 0, 0, 1, -cx, -cy]);
+    }
+  }
+  return m;
+}
+
+/** SVG path data → polygons (curves flattened), transformed by m. Commands M L H V C S Q T Z. */
+function pathPolygons(d: string, m: Mat): ChildPolygon[] {
+  const tok = d.match(/[MmLlHhVvCcSsQqTtZz]|-?(?:\d+\.?\d*|\.\d+)(?:e[-+]?\d+)?/g) ?? [];
+  const out: ChildPolygon[] = [];
+  let poly: number[] = [];
+  let i = 0;
+  let cmd = '';
+  let x = 0;
+  let y = 0;
+  let sx = 0;
+  let sy = 0;
+  let cx2 = 0; // last control point (for S / T)
+  let cy2 = 0;
+  let prev = '';
+  const num = () => Number(tok[i++]);
+  const push = (px: number, py: number) => {
+    const [tx, ty] = apply(m, px, py);
+    poly.push(tx, ty);
+  };
+  const close = () => {
+    if (poly.length >= 6) out.push(poly);
+    poly = [];
+  };
+  const cubic = (x1: number, y1: number, x2: number, y2: number, ex: number, ey: number) => {
+    for (let k = 1; k <= 10; k++) {
+      const t = k / 10;
+      const u = 1 - t;
+      push(
+        u * u * u * x + 3 * u * u * t * x1 + 3 * u * t * t * x2 + t * t * t * ex,
+        u * u * u * y + 3 * u * u * t * y1 + 3 * u * t * t * y2 + t * t * t * ey,
+      );
+    }
+    cx2 = x2;
+    cy2 = y2;
+    x = ex;
+    y = ey;
+  };
+  const quad = (x1: number, y1: number, ex: number, ey: number) => {
+    for (let k = 1; k <= 8; k++) {
+      const t = k / 8;
+      const u = 1 - t;
+      push(u * u * x + 2 * u * t * x1 + t * t * ex, u * u * y + 2 * u * t * y1 + t * t * ey);
+    }
+    cx2 = x1;
+    cy2 = y1;
+    x = ex;
+    y = ey;
+  };
+  while (i < tok.length) {
+    if (/[A-Za-z]/.test(tok[i])) cmd = tok[i++];
+    const rel = cmd === cmd.toLowerCase();
+    const ox = rel ? x : 0;
+    const oy = rel ? y : 0;
+    switch (cmd.toUpperCase()) {
+      case 'M':
+        close();
+        x = ox + num();
+        y = oy + num();
+        sx = x;
+        sy = y;
+        push(x, y);
+        cmd = rel ? 'l' : 'L'; // further pairs are lines
+        break;
+      case 'L':
+        x = ox + num();
+        y = oy + num();
+        push(x, y);
+        break;
+      case 'H':
+        x = ox + num();
+        push(x, y);
+        break;
+      case 'V':
+        y = oy + num();
+        push(x, y);
+        break;
+      case 'C': {
+        const a = [num(), num(), num(), num(), num(), num()];
+        cubic(ox + a[0], oy + a[1], ox + a[2], oy + a[3], ox + a[4], oy + a[5]);
+        break;
+      }
+      case 'S': {
+        const a = [num(), num(), num(), num()];
+        const r = /[CcSs]/.test(prev);
+        cubic(r ? 2 * x - cx2 : x, r ? 2 * y - cy2 : y, ox + a[0], oy + a[1], ox + a[2], oy + a[3]);
+        break;
+      }
+      case 'Q': {
+        const a = [num(), num(), num(), num()];
+        quad(ox + a[0], oy + a[1], ox + a[2], oy + a[3]);
+        break;
+      }
+      case 'T': {
+        const a = [num(), num()];
+        const r = /[QqTt]/.test(prev);
+        quad(r ? 2 * x - cx2 : x, r ? 2 * y - cy2 : y, ox + a[0], oy + a[1]);
+        break;
+      }
+      case 'Z':
+        x = sx;
+        y = sy;
+        close();
+        break;
+      default:
+        i++; // unknown: skip a token rather than loop forever
+    }
+    prev = cmd;
+  }
+  close();
+  return out;
+}
+
+/** The filled shapes of a pose as polygons, in the pose's own drawing units. */
+export function childPolygons(pose: ChildPoseName): ChildPolygon[] {
+  const body = childPoses[pose].body;
+  const out: ChildPolygon[] = [];
+  const stack: Mat[] = [I];
+  const attrs = (s: string) => {
+    const a: Record<string, string> = {};
+    for (const k of s.matchAll(/([\w-]+)="([^"]*)"/g)) a[k[1]] = k[2];
+    return a;
+  };
+  for (const t of body.matchAll(/<(\/?)(g|path|ellipse)\b([^>]*?)\/?>/g)) {
+    const top = stack[stack.length - 1];
+    if (t[2] === 'g') {
+      if (t[1]) stack.pop();
+      else stack.push(mul(top, parseTransform(attrs(t[3]).transform)));
+      continue;
+    }
+    const a = attrs(t[3]);
+    if (!/cm-fill/.test(a.class ?? '')) continue;
+    const m = mul(top, parseTransform(a.transform));
+    if (t[2] === 'path' && a.d) out.push(...pathPolygons(a.d, m));
+    else if (t[2] === 'ellipse') {
+      const cx = Number(a.cx);
+      const cy = Number(a.cy);
+      const rx = Number(a.rx);
+      const ry = Number(a.ry);
+      const p: number[] = [];
+      for (let k = 0; k < 36; k++) {
+        const th = (k / 36) * Math.PI * 2;
+        p.push(...apply(m, cx + Math.cos(th) * rx, cy + Math.sin(th) * ry));
+      }
+      out.push(p);
+    }
+  }
+  return out;
+}
+
+function inPolygon(p: ChildPolygon, x: number, y: number) {
+  let inside = false;
+  for (let i = 0, j = p.length - 2; i < p.length; j = i, i += 2) {
+    const xi = p[i];
+    const yi = p[i + 1];
+    const xj = p[j];
+    const yj = p[j + 1];
+    if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) inside = !inside;
+  }
+  return inside;
+}
+
+function edgeDistance(polys: ChildPolygon[], x: number, y: number) {
+  let best = Infinity;
+  for (const p of polys)
+    for (let i = 0, j = p.length - 2; i < p.length; j = i, i += 2) {
+      const ax = p[j];
+      const ay = p[j + 1];
+      const bx = p[i] - ax;
+      const by = p[i + 1] - ay;
+      const l = bx * bx + by * by || 1;
+      const t = Math.max(0, Math.min(1, ((x - ax) * bx + (y - ay) * by) / l));
+      best = Math.min(best, Math.hypot(x - ax - bx * t, y - ay - by * t));
+    }
+  return best;
+}
+
+export interface ChildGrain {
+  x: number;
+  y: number;
+  /** distance to the outline (drawing units): grains on the rim catch more light */
+  edge: number;
+  /** a random number 0..1 of its own (size, tone, twinkle) */
+  r: number;
+}
+
+/**
+ * Grains filling the figure, about `spacing` drawing units apart (jittered grid, seeded: the same
+ * grains on every build). Also the figure's area, in square units.
+ */
+export function childGrains(
+  pose: ChildPoseName,
+  spacing: number,
+  seed = 11,
+  /** measure each grain's distance to the outline (false: edge is 0, for a quick area estimate) */
+  withEdge = true,
+): { grains: ChildGrain[]; area: number } {
+  const polys = childPolygons(pose);
+  let x0 = Infinity;
+  let y0 = Infinity;
+  let x1 = -Infinity;
+  let y1 = -Infinity;
+  for (const p of polys)
+    for (let i = 0; i < p.length; i += 2) {
+      x0 = Math.min(x0, p[i]);
+      x1 = Math.max(x1, p[i]);
+      y0 = Math.min(y0, p[i + 1]);
+      y1 = Math.max(y1, p[i + 1]);
+    }
+  let s = seed >>> 0;
+  const rand = () => {
+    s = (s + 0x6d2b79f5) >>> 0;
+    let t = s;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+  const grains: ChildGrain[] = [];
+  let cells = 0;
+  for (let gy = y0; gy <= y1; gy += spacing)
+    for (let gx = x0; gx <= x1; gx += spacing) {
+      const x = gx + (rand() - 0.5) * spacing * 0.9;
+      const y = gy + (rand() - 0.5) * spacing * 0.9;
+      const r = rand();
+      if (!polys.some((p) => inPolygon(p, x, y))) continue;
+      cells++;
+      grains.push({ x, y, edge: withEdge ? edgeDistance(polys, x, y) : 0, r });
+    }
+  return { grains, area: cells * spacing * spacing };
+}

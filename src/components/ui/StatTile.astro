@@ -1,0 +1,69 @@
+---
+// 숫자 타일 (UI v2): one giant thin number (Hahmlet 200, 96-160px) that counts up when it enters, and
+// one label. Only numbers with a `source` in the content. Owned by the design-system stream (U1).
+//
+//   <StatTile value={1822} suffix="명" label="톡센세 누적 사용자" asOf="2025.12" lang={lang} />
+//   <StatTile value={3} label={t(lang,'…')} span="quarter" lang={lang} />
+//   <StatTile value={2026} grouping={false} label="…" lang={lang} />        ← years: no comma
+//
+// The full number is in the HTML; data-count (src/scripts/ui/count.ts) only animates it.
+import Tile, { type TileSpan } from './Tile.astro';
+import { type Lang, formatDate, t } from '../../i18n';
+
+interface Props {
+  value: number;
+  /** Unit after the number, set smaller: '명', '+', '%', '×'. */
+  suffix?: string;
+  prefix?: string;
+  /** The one label (18-20px). */
+  label: string;
+  lang: Lang;
+  /** Optional mono kicker above the number. */
+  kicker?: string;
+  /** 'YYYY.MM' the figure was counted ("2025.12 기준" / "as of Dec 2025"). */
+  asOf?: string;
+  /** Thousands separator. Off for years. */
+  grouping?: boolean;
+  count?: boolean;
+  span?: TileSpan;
+  cols?: number;
+  rows?: number;
+  as?: 'div' | 'article' | 'li';
+  rise?: boolean;
+  class?: string;
+  [key: `data-${string}`]: unknown;
+}
+
+const {
+  value,
+  suffix,
+  prefix,
+  label,
+  lang,
+  kicker,
+  asOf,
+  grouping = true,
+  count = true,
+  span = 'third',
+  cols,
+  rows,
+  as = 'div',
+  rise = true,
+  class: className,
+  ...rest
+} = Astro.props;
+const shown = grouping ? value.toLocaleString('en-US') : String(value);
+---
+
+<Tile span={span} cols={cols} rows={rows} as={as} kind="stat" rise={rise} class={className} {...rest}>
+  {kicker && <p class="tile__kicker">{kicker}</p>}
+  <p class="tile__stat">
+    {prefix && <span class="tile__stat-unit tile__stat-unit--pre">{prefix}</span>}
+    <span class="tile__stat-value" data-count={count ? '' : undefined}>{shown}</span>
+    {suffix && <span class="tile__stat-unit">{suffix}</span>}
+  </p>
+  <div class="tile__words">
+    <p class="tile__line">{label}</p>
+    {asOf && <p class="tile__asof">{t(lang, 'stat.asof', { date: formatDate(asOf, lang) })}</p>}
+  </div>
+</Tile>

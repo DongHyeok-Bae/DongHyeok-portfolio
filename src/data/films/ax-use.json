@@ -1,0 +1,32 @@
+{
+  "id": "ax-use",
+  "label": {
+    "ko": "AX 자율안전점검 실제 사용 흐름",
+    "en": "AX safety inspection in real use"
+  },
+  "alt": {
+    "ko": "노트북 관리자 포털에서 점검 항목 4개 배정과 알림 발송. 휴대폰에서 항목 선택, 안내선 촬영, AI 판정과 재촬영 요청, 소화기 37/40점, 종합 76점, 리포트 확인까지 이어지는 실제 화면.",
+    "en": "On a laptop, the client's admin portal assigns four inspection items and sends the notice. On a phone, the shop owner picks an item, shoots along the guide outline, gets an AI re-shoot request, scores 37/40 on the extinguisher, sees the overall 76 and opens the report."
+  },
+  "seconds": 28,
+  "size": [
+    1920,
+    1080
+  ],
+  "poster": "/films/ax-use/poster.webp",
+  "sources": [
+    {
+      "src": "/films/ax-use/ax-use-1080.webm",
+      "type": "video/webm"
+    },
+    {
+      "src": "/films/ax-use/ax-use-720.mp4",
+      "type": "video/mp4",
+      "media": "(max-width: 760px)"
+    },
+    {
+      "src": "/films/ax-use/ax-use-1080.mp4",
+      "type": "video/mp4"
+    }
+  ]
+}

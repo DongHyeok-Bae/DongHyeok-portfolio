@@ -1,5 +1,7 @@
-// data-count: the first number in the element counts up from zero when it scrolls in.
-// Works on "153", "0.92", "2,400", "6단계", "ver 1.5": text around the number stays put.
+// data-count: the first number in the element counts up from zero when it scrolls in (10 and up;
+// single digits stand still).
+// Works on "153", "0.92", "1,822", "6단계", "ver 1.5": text around the number stays put.
+// data-count-delay="0.2" (seconds). The final text is the original text, untouched.
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 
@@ -13,6 +15,8 @@ function run(el: HTMLElement) {
   el.dataset.countText = text;
   const raw = match[0];
   const target = Number(raw.replace(/,/g, ''));
+  // counting 0 → 2 only shows how small a number is: single digits stand still (U5)
+  if (target < 10) return;
   const decimals = raw.includes('.') ? raw.split('.')[1].length : 0;
   const grouped = raw.includes(',');
   const before = text.slice(0, match.index);
@@ -27,8 +31,9 @@ function run(el: HTMLElement) {
   gsap.killTweensOf(state);
   gsap.to(state, {
     v: target,
-    duration: gsap.utils.clamp(0.9, 1.8, 0.9 + Math.log10(target + 1) * 0.3),
-    ease: 'power2.out',
+    duration: gsap.utils.clamp(1.1, 2.2, 1 + Math.log10(target + 1) * 0.32),
+    ease: 'expo.out',
+    delay: Number(el.dataset.countDelay ?? 0),
     onUpdate: () => (el.textContent = before + format(state.v) + after),
     onComplete: () => {
       el.textContent = text;

@@ -1,6 +1,12 @@
 ---
-// <Icon name="level" />  ·  <Icon name="arrow-out" size={16} />  ·  <Icon name="mail" label="이메일" />
-// Inline SVG, inherits text colour. The line stays 1.25px at any size.
+// <Icon name="level" />  ·  <Icon name="arrow-out" size={16} />  ·  <Icon name="mail" label="Email" />
+// <Icon name="nature-client" size={40} draw />            ← the lines draw themselves in on enter
+// <Icon name="extinguisher" size={32} draw={0.15} />      ← … after 0.15 s (stagger a row by hand)
+//
+// Inline SVG, inherits the text colour. The line stays 1.25px at any size. Grains (class "s") are
+// dreamsand gold. `draw` uses pathLength="1" on every stroked shape and a dash reveal: the hidden
+// state applies only under html.js with motion allowed (never with .ui-static or reduced motion),
+// and ./draw.ts flips data-drawn when the icon is half in view. Owned by the design-system stream.
 import { icons, type IconName } from './icons';
 
 interface Props {
@@ -9,12 +15,22 @@ interface Props {
   size?: number;
   /** Accessible name. Omit when the icon sits next to a text label. */
   label?: string;
+  /** Draw the strokes in when the icon scrolls into view. A number is a delay in seconds. */
+  draw?: boolean | number;
   class?: string;
+  [key: `data-${string}`]: unknown;
 }
 
-const { name, size = 24, label, class: className } = Astro.props;
-const body = icons[name];
+const { name, size = 24, label, draw = false, class: className, ...rest } = Astro.props;
+let body: string = icons[name];
 if (!body) throw new Error(`Unknown icon "${name}". See src/icons/icons.ts`);
+
+// Stroked shapes get pathLength="1" so one dash can cover any path. Fills (s, f) and dashed lines (d)
+// keep their own look: fills fade in after the strokes, dashed lines just fade.
+if (draw !== false) {
+  body = body.replace(/<(path|circle|rect|line|polyline|polygon|ellipse)\b(?![^>]*class="[sfd]")/g, '<$1 pathLength="1"');
+}
+const delay = typeof draw === 'number' && draw > 0 ? `--draw-delay:${Math.round(draw * 1000)}ms` : undefined;
 ---
 
 <svg
@@ -29,22 +45,33 @@ if (!body) throw new Error(`Unknown icon "${name}". See src/icons/icons.ts`);
   role={label ? 'img' : undefined}
   aria-label={label}
   aria-hidden={label ? undefined : 'true'}
+  focusable="false"
   data-icon={name}
+  data-draw={draw !== false ? '' : undefined}
+  style={delay}
+  {...rest}
   set:html={body}
 />
+
+<script>
+  import { initDraw } from './draw';
+  initDraw();
+</script>
 
 <style is:global>
   .icon {
     flex: none;
     stroke-width: var(--line);
+    overflow: visible;
   }
 
   .icon * {
     vector-effect: non-scaling-stroke;
   }
 
+  /* dreamsand grain: the warm accent inside an icon */
   .icon .s {
-    fill: var(--sand);
+    fill: var(--gold-hi);
     stroke: none;
   }
 
@@ -55,5 +82,28 @@ if (!body) throw new Error(`Unknown icon "${name}". See src/icons/icons.ts`);
 
   .icon .d {
     stroke-dasharray: 3 3;
+  }
+
+  /* ── draw on enter ─────────────────────────────────────────────────────
+     The drawn state is the default. Hidden only when scripts run and motion is allowed. */
+  @media (prefers-reduced-motion: no-preference) {
+    .js:not(.ui-static) .icon[data-draw] [pathLength] {
+      stroke-dasharray: 1 2;
+      stroke-dashoffset: 1.02;
+      transition: stroke-dashoffset 1.1s var(--ease-out) var(--draw-delay, 0ms);
+    }
+
+    .js:not(.ui-static) .icon[data-draw] :is(.s, .f, .d) {
+      opacity: 0;
+      transition: opacity 0.5s var(--ease) calc(var(--draw-delay, 0ms) + 0.55s);
+    }
+
+    .js:not(.ui-static) .icon[data-draw][data-drawn] [pathLength] {
+      stroke-dashoffset: 0;
+    }
+
+    .js:not(.ui-static) .icon[data-draw][data-drawn] :is(.s, .f, .d) {
+      opacity: 1;
+    }
   }
 </style>

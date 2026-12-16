@@ -1,0 +1,169 @@
+---
+// A research figure on night glass (home chapter 04). Owned by the research section agent.
+//
+//   <Plate src={p.src} alt={alt} caption={caption} kicker="IoU 0.916–0.957" lang={lang} />
+//   <Plate … crop={[0.522, 0.03, 0.42, 0.94]} />          show only that part of the figure
+//
+// The figures are paper figures (dark lines on white). On the night they would be bright white
+// cards, so by default they are shown as night prints: the picture is inverted and its hue turned
+// back (hues stay, lightness flips: red masks stay red, teal stays teal, white paper becomes the
+// tile's deep navy through a screen blend). `invert={false}` shows a figure as it is.
+//
+// The figure keeps its whole frame (or the `crop` part) at its own aspect ratio. When the column
+// it sits in is taller, the plate grows and the figure stays centred in the extra navy, so plates in
+// two columns end on one line (Research.astro). The caption sits under the figure on the glass,
+// never over the figure. Phones: figure on top, words under it, full width.
+import { Picture } from 'astro:assets';
+import type { ImageMetadata } from 'astro';
+import Tile from '../../../ui/Tile.astro';
+
+interface Props {
+  src: ImageMetadata;
+  alt: string;
+  /** One line under the figure. */
+  caption: string;
+  /** A short mono line above the caption (a value, a date). */
+  kicker?: string;
+  /** Part of the figure to show, as fractions of its width and height: [left, top, width, height]. */
+  crop?: [number, number, number, number];
+  /** Night print (default) or the figure as it is. */
+  invert?: boolean;
+  /** Displayed width for the image candidates, e.g. '(min-width: 64rem) 40vw, 100vw'. */
+  sizes?: string;
+  class?: string;
+  [key: `data-${string}`]: unknown;
+}
+
+const { src, alt, caption, kicker, crop, invert = true, sizes = '(min-width: 64rem) 52vw, 100vw', class: className, ...rest } = Astro.props;
+
+const [cx, cy, cw, ch] = crop ?? [0, 0, 1, 1];
+const ratio = (cw * src.width) / (ch * src.height);
+// image candidates: wide enough for the cropped part at the displayed size
+const widths = [640, 960, 1280, 1600, 2000].map((w) => Math.round(w / cw)).filter((w) => w <= src.width);
+if (!widths.length || widths[widths.length - 1] < Math.min(src.width, 2400)) widths.push(src.width);
+const frameVars = [`--ar:${ratio.toFixed(4)}`, crop ? `--cx:${cx};--cy:${cy};--cw:${cw};--ch:${ch}` : ''].filter(Boolean).join(';');
+---
+
+<Tile as="article" kind="text" flush class:list={['plate', className]} data-invert={invert ? '' : undefined} {...rest}>
+  <figure class="plate__fig">
+    <div class="plate__media">
+      <div class="plate__frame" data-crop={crop ? '' : undefined} style={frameVars}>
+        <Picture
+          src={src}
+          alt={alt}
+          formats={['avif']}
+          fallbackFormat="webp"
+          widths={[...new Set(widths)].sort((a, b) => a - b)}
+          sizes={sizes}
+          loading="lazy"
+          decoding="async"
+        />
+      </div>
+    </div>
+    <figcaption class="plate__words">
+      {kicker && <span class="plate__kicker">{kicker}</span>}
+      <span class="plate__caption">{caption}</span>
+    </figcaption>
+  </figure>
+</Tile>
+
+<style>
+  :global(.plate) {
+    /* the tile is a flex column: the figure takes what is left after the caption */
+    display: flex;
+    flex-direction: column;
+  }
+
+  .plate__fig {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-height: 0;
+    margin: 0;
+  }
+
+  /* the print bed: deep navy, flush to the tile's top corners */
+  .plate__media {
+    position: relative;
+    display: grid;
+    flex: 1 1 auto;
+    place-items: center;
+    padding: clamp(0.75rem, 0.5rem + 0.8vw, 1.5rem);
+    border-radius: inherit;
+    border-bottom-left-radius: 0;
+    border-bottom-right-radius: 0;
+    background:
+      radial-gradient(90% 70% at 50% 0%, rgb(22 39 110 / 0.35), transparent 70%),
+      rgb(6 12 38);
+    overflow: hidden;
+    /* blend the print only with this bed, not with the glass and the world behind it */
+    isolation: isolate;
+  }
+
+  .plate__frame {
+    position: relative;
+    width: 100%;
+    aspect-ratio: var(--ar);
+    overflow: hidden;
+  }
+
+  .plate__frame :global(picture),
+  .plate__frame :global(img) {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  .plate__frame :global(img) {
+    object-fit: cover;
+    transition: transform 600ms var(--ease-glide);
+  }
+
+  /* a crop: the picture is scaled so the part [cx, cy, cw, ch] fills the frame */
+  .plate__frame[data-crop] :global(img) {
+    position: absolute;
+    left: calc(-100% * var(--cx) / var(--cw));
+    top: calc(-100% * var(--cy) / var(--ch));
+    width: calc(100% / var(--cw));
+    height: calc(100% / var(--ch));
+    max-width: none;
+  }
+
+  /* night print: lightness flipped, hue turned back, paper white melts into the bed */
+  :global(.plate[data-invert]) .plate__frame :global(img) {
+    filter: invert(1) hue-rotate(180deg) saturate(1.15);
+    mix-blend-mode: screen;
+  }
+
+  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    :global(.plate:is(:hover, :focus-within)) .plate__frame :global(img) {
+      transform: scale(1.02);
+    }
+  }
+
+  .plate__words {
+    display: grid;
+    gap: 0.5rem;
+    padding: 1.1rem var(--tile-pad) var(--tile-pad);
+  }
+
+  .plate__kicker {
+    font-family: var(--font-mono);
+    font-size: var(--fs-note);
+    font-weight: 450;
+    letter-spacing: 0.04em;
+    line-height: 1.35;
+    font-variant-numeric: tabular-nums;
+    color: var(--gold-hi);
+  }
+
+  .plate__caption {
+    max-width: 40ch;
+    font-size: clamp(1.125rem, 1.02rem + 0.32vw, 1.375rem);
+    font-weight: 500;
+    line-height: 1.4;
+    letter-spacing: -0.01em;
+    color: var(--ink);
+    text-wrap: balance;
+  }
+</style>

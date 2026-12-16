@@ -1,0 +1,412 @@
+---
+// The 2026 award climb of the proof chapter: campus → consortium → national finals, three steps set
+// straight on the world (no glass), rising to the right. Owned by the proof section agent.
+//
+//   <Climb lang={lang} />
+//
+// Each step: the date (mono), the level set large in thin Hahmlet (Instrument Serif in English),
+// the award, and one fact. The light rises with the steps: sand, then glow, then the lit gold top.
+// The level, not the award grade, is what climbs: in Korean 대상 usually ranks above 최우수상, so a
+// row of grades would read downhill. Photos stand on the treads of the two upper steps and grow with
+// them (the campus round has no event photo); they open the Lightbox.
+//
+// Wide screens (≥ 64rem): a grid of 3 : 4 : 5 columns. The title sits in the open sky above the first
+// (lowest) step; the steps list is a subgrid over the same columns and rows, so the title can never
+// run into the first step. Each step stands one --rise above the one before; its riser runs from the
+// tread down to the base, so the stairs join whatever the height of the words.
+// Narrower: one column, the top step first (column-reverse, as the work page's VersionStairs), each
+// lower step set in a little. The DOM keeps date order for screen readers.
+//
+// Team and role ('3인 팀', 'MAGNO 대표·개발 총괄') come from the activities; numbers from their facts.
+import ZoomTile from './ZoomTile.astro';
+import { formatDate, pick, t, type Lang, type UiKey } from '../../../../i18n';
+import { allActivities, factsOf, type Activity, type ContentPhoto } from '../../../../lib/content';
+import { emWidth } from '../../work/fit';
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+
+const STEPS = [
+  { id: 'award-capstone-khu', key: 'khu', photo: null, position: undefined },
+  { id: 'award-capstone-skku', key: 'skku', photo: 'skku-booth', position: '62% 42%' },
+  { id: 'award-engineering-festival', key: 'festa', photo: 'festa-ceremony-handover', position: '72% 30%' },
+] as const;
+/** Column shares of the steps on wide screens (of 12). */
+const SHARE = [3, 4, 5];
+
+const all = await allActivities();
+/** A photo of an activity by its file name (dev and build URLs both keep the name before the dot). */
+const photoNamed = (e: Activity, name: string): ContentPhoto | undefined => e.data.photos.find((p) => p.src.src.includes(`${name}.`));
+
+const steps = STEPS.flatMap((s, i) => {
+  const entry = all.find((e) => e.id === s.id);
+  if (!entry) return [];
+  const n = factsOf(entry, lang)[0]?.value;
+  return [
+    {
+      i,
+      key: s.key,
+      entry,
+      date: formatDate(entry.data.start, lang),
+      datetime: entry.data.start.replaceAll('.', '-'),
+      level: t(lang, `proof.step.${s.key}.level` as UiKey),
+      award: t(lang, `proof.step.${s.key}.award` as UiKey),
+      fact: n ? t(lang, `proof.step.${s.key}.fact` as UiKey, { n }) : undefined,
+      photo: s.photo ? photoNamed(entry, s.photo) : undefined,
+      position: s.position,
+      top: i === STEPS.length - 1,
+    },
+  ];
+});
+
+// the shared line: entry, team and role (the same for the three steps; read from the top step)
+const topEntry = steps[steps.length - 1]?.entry;
+const shared = [
+  t(lang, 'proof.climb.entry'),
+  topEntry?.data.team ? pick(topEntry.data.team, lang) : '',
+  topEntry?.data.role ? pick(topEntry.data.role, lang) : '',
+]
+  .filter(Boolean);
+
+// One size for the three levels: the largest at which every level fits its own column.
+// Column i is SHARE[i]/12 of the climb (cqi of .pf-climb); its body pads about 3.5rem.
+// Advances are Hahmlet's (work/fit.ts). English is set in Instrument Serif, measured in Chrome at
+// about 0.6 of those advances ('Consortium' 3.9em against 6.6), so its estimate is scaled down.
+const SERIF_EN = 0.64;
+const lvlMax = `min(${steps
+  .map((s) => {
+    const em = Math.max(1, emWidth(s.level) * (lang === 'en' ? SERIF_EN : 1));
+    return `calc(${((SHARE[s.i] / 12) * 100 * 0.94 / em).toFixed(2)}cqi - ${(3.5 / em).toFixed(2)}rem)`;
+  })
+  .join(', ')})`;
+---
+
+<div class="pf-climb" style={`--n:${steps.length};--lvl-max:${lvlMax}`}>
+  <header class="pf-climb__head" data-rise>
+    <h3 class="pf-climb__title">{t(lang, 'proof.climb.title')}</h3>
+    {
+      shared.length > 0 && (
+        <p class="pf-climb__shared">
+          {shared.map((part, i) => (
+            <>
+              {i > 0 && ' · '}
+              <span class="pf-climb__part">{part}</span>
+            </>
+          ))}
+        </p>
+      )
+    }
+  </header>
+
+  <ol class="pf-climb__steps" aria-label={t(lang, 'proof.climb.label')} data-zoom-group>
+    {
+      steps.map((s) => (
+        <li class="pf-step" style={`--i:${s.i}`} data-step={s.key} data-top={s.top ? '' : undefined} data-rise>
+          <div class="pf-step__body">
+            <div class="pf-step__words">
+              <time class="pf-step__date" datetime={s.datetime}>
+                {s.date}
+              </time>
+              <p class="pf-step__level">{s.level}</p>
+              <h4 class="pf-step__award">{s.award}</h4>
+              {s.fact && <p class="pf-step__fact">{s.fact}</p>}
+            </div>
+          </div>
+          {s.photo && (
+            <ZoomTile
+              class="pf-step__photo"
+              photo={s.photo}
+              lang={lang}
+              position={s.position}
+              ratio={s.top ? '16 / 9' : '3 / 2'}
+              sizes={s.top ? '(min-width: 64rem) 36vw, 88vw' : '(min-width: 64rem) 28vw, 84vw'}
+            />
+          )}
+        </li>
+      ))
+    }
+  </ol>
+</div>
+
+<style>
+  .pf-climb {
+    --rise: clamp(3rem, 1.5rem + 3.2vw, 5rem);
+    --run: 7%;
+    --pad-l: clamp(1rem, 0.7rem + 0.8vw, 1.5rem);
+    position: relative;
+    display: grid;
+    gap: clamp(2.25rem, 5vh, 3rem);
+    /* the levels are sized against the climb (cqi) */
+    container-type: inline-size;
+  }
+
+  /* ── the title and the shared line, readable over anything with a close dark halo ── */
+  .pf-climb__head {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    align-content: start;
+    gap: 0.85rem;
+    max-width: 34rem;
+  }
+
+  .pf-climb__title {
+    margin: 0;
+    font-family: var(--font-sans);
+    font-size: var(--fs-tile);
+    font-weight: 650;
+    line-height: 1.18;
+    letter-spacing: -0.025em;
+    color: var(--ink);
+    text-wrap: balance;
+    text-shadow:
+      0 1px 2px rgb(5 11 36 / 0.7),
+      0 0 18px rgb(5 11 36 / 0.6);
+  }
+
+  .pf-climb__part {
+    white-space: nowrap;
+  }
+
+  .pf-climb__shared {
+    margin: 0;
+    font-size: var(--fs-body);
+    font-weight: 500;
+    line-height: 1.5;
+    color: var(--ink-2);
+    text-wrap: pretty;
+    text-shadow:
+      0 1px 2px rgb(5 11 36 / 0.9),
+      0 0 12px rgb(5 11 36 / 0.8),
+      0 0 24px rgb(5 11 36 / 0.55);
+  }
+
+  /* ── the steps ───────────────────────────────────────────────────── */
+  .pf-climb__steps {
+    display: flex;
+    flex-direction: column-reverse;
+    gap: clamp(2.5rem, 6vh, 3.5rem);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .pf-step {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    /* one column: the top step (shown first) stands furthest right */
+    margin-left: calc(var(--i) * var(--run));
+  }
+
+  .pf-step__body {
+    position: relative;
+    min-width: 0;
+    padding: 1.15rem 0 0.25rem var(--pad-l);
+  }
+
+  /* the words, with a soft night pool behind them: the steps cross lit sand while the page scrolls
+     (a local pool, feathered to nothing; not a plate) */
+  .pf-step__words {
+    position: relative;
+    isolation: isolate;
+    display: grid;
+    justify-items: start;
+    align-content: start;
+    gap: 0.55rem;
+    min-width: 0;
+  }
+
+  .pf-step__words::before {
+    content: '';
+    position: absolute;
+    inset: -2.5rem -3rem -2.5rem -3.5rem;
+    z-index: -1;
+    background: radial-gradient(closest-side, var(--veil-70), rgb(7 18 53 / 0.5) 45%, rgb(7 18 53 / 0.22) 72%, transparent);
+    pointer-events: none;
+  }
+
+  /* the tread (top) and the riser (left) */
+  .pf-step__body::before,
+  .pf-step__body::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    pointer-events: none;
+  }
+
+  .pf-step__body::after {
+    top: 0;
+    right: 0;
+    height: 1px;
+    background: linear-gradient(to right, rgb(233 194 122 / 0.8), rgb(184 134 46 / 0.32) 60%, rgb(184 134 46 / 0));
+  }
+
+  .pf-step__body::before {
+    top: 0;
+    bottom: 0;
+    width: 1px;
+    background: linear-gradient(to bottom, rgb(233 194 122 / 0.65), rgb(184 134 46 / 0.14) 70%, transparent);
+  }
+
+  .pf-step__date {
+    font-family: var(--font-mono);
+    font-size: var(--fs-note);
+    font-weight: 450;
+    letter-spacing: 0.06em;
+    font-variant-numeric: tabular-nums;
+    color: var(--sand-lit);
+    text-shadow:
+      0 1px 2px rgb(5 11 36 / 0.9),
+      0 0 10px rgb(5 11 36 / 0.75);
+  }
+
+  /* the level: thin and large; the light rises with the steps (sand → glow → lit gold) */
+  .pf-step__level {
+    margin: 0.15rem 0 0 -0.04em;
+    font-family: var(--font-display);
+    font-size: clamp(3rem, 1.6rem + 6vw, 5rem);
+    font-weight: var(--fw-thin);
+    line-height: 0.95;
+    letter-spacing: -0.04em;
+    white-space: nowrap;
+    color: var(--sand-lit);
+    text-shadow:
+      0 1px 2px rgb(5 11 36 / 0.65),
+      0 0 0.4em rgb(5 11 36 / 0.5);
+  }
+
+  .pf-step[data-step='skku'] .pf-step__level {
+    color: var(--gold-glow);
+  }
+
+  .pf-step[data-top] .pf-step__level {
+    color: var(--gold-hi);
+    text-shadow:
+      0 1px 2px rgb(5 11 36 / 0.6),
+      0 0 0.35em rgb(255 194 61 / calc(0.14 + 0.22 * var(--world-glow, 0.6)));
+  }
+
+  :global(:lang(en)) .pf-step__level {
+    font-family: var(--font-serif-en);
+    font-weight: 400;
+    letter-spacing: -0.015em;
+  }
+
+  .pf-step__award {
+    margin: 0.4rem 0 0;
+    max-width: 24ch;
+    font-family: var(--font-sans);
+    font-size: clamp(1.25rem, 1.05rem + 0.6vw, 1.625rem);
+    font-weight: 650;
+    line-height: 1.3;
+    letter-spacing: -0.02em;
+    color: var(--ink);
+    text-wrap: balance;
+    text-shadow:
+      0 1px 2px rgb(5 11 36 / 0.9),
+      0 0 14px rgb(5 11 36 / 0.75),
+      0 0 28px rgb(5 11 36 / 0.5);
+  }
+
+  .pf-step__fact {
+    margin: 0;
+    max-width: 30ch;
+    font-size: clamp(1rem, 0.96rem + 0.2vw, 1.125rem);
+    line-height: 1.5;
+    color: var(--ink-2);
+    text-wrap: pretty;
+    text-shadow:
+      0 1px 2px rgb(5 11 36 / 0.9),
+      0 0 12px rgb(5 11 36 / 0.8),
+      0 0 24px rgb(5 11 36 / 0.55);
+  }
+
+  .pf-step[data-top] .pf-step__date {
+    color: var(--gold-hi);
+  }
+
+  /* the lit top tread and riser */
+  .pf-step[data-top] .pf-step__body::after {
+    height: 2px;
+    background: linear-gradient(to right, var(--gold-glow), var(--gold) 45%, rgb(255 166 43 / 0));
+    box-shadow: 0 0 14px rgb(255 194 61 / 0.55);
+  }
+
+  .pf-step[data-top] .pf-step__body::before {
+    background: linear-gradient(to bottom, var(--gold), rgb(255 194 61 / 0.16) 70%, transparent);
+  }
+
+  /* a photo stands on its step's tread */
+  .pf-climb :global(.pf-step__photo) {
+    order: -1;
+    width: auto;
+    min-height: 0;
+    margin: 0 0 1.25rem var(--pad-l);
+    aspect-ratio: 3 / 2;
+  }
+
+  .pf-climb :global(.pf-step[data-top] .pf-step__photo) {
+    aspect-ratio: 16 / 9;
+  }
+
+  /* ── wide screens: three columns rising to the right ───────────────── */
+  @media (min-width: 64rem) {
+    .pf-climb {
+      grid-template-columns: 3fr 4fr 5fr;
+      grid-template-rows: auto auto;
+      gap: 0;
+    }
+
+    /* the title in the open sky above the first (lowest) step */
+    .pf-climb__head {
+      grid-column: 1;
+      grid-row: 1;
+      max-width: none;
+      padding-right: 1.5rem;
+      padding-bottom: 2.5rem;
+    }
+
+    .pf-climb__steps {
+      grid-column: 1 / -1;
+      grid-row: 1 / -1;
+      display: grid;
+      grid-template-columns: subgrid;
+      grid-template-rows: subgrid;
+      align-items: end;
+      gap: 0;
+    }
+
+    .pf-step {
+      grid-row: 1 / -1;
+      justify-content: flex-end;
+      margin-left: 0;
+      padding-bottom: calc(var(--i) * var(--rise));
+    }
+
+    .pf-step[data-step='khu'] {
+      grid-row: 2;
+    }
+
+    .pf-step__body {
+      padding-right: clamp(1rem, 2vw, 2rem);
+    }
+
+    /* the riser runs from the tread down to the base of the stairs */
+    .pf-step__body::before {
+      bottom: calc(-1 * var(--i) * var(--rise));
+    }
+
+    .pf-step__level {
+      font-size: min(clamp(3.5rem, 1rem + 5.4vw, 7rem), var(--lvl-max));
+    }
+
+    .pf-climb :global(.pf-step__photo) {
+      margin-right: clamp(1rem, 2vw, 2rem);
+    }
+  }
+</style>

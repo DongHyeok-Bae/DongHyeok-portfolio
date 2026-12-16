@@ -1,0 +1,243 @@
+---
+// The AX project as one horizontal process line (home chapter clients). A timeline tile in the
+// bento, but the meaning leads: each point is a short noun ('중간보고', 'Field test') with its date
+// small under it, not a giant month numeral. The year is written once; later dates in the same year
+// drop it ('2026.02' → '03.03', 'Feb 2026' → 'Mar 3').
+//
+// Points come from the work's versions (works/ax-safety: name + date), so the dates have their
+// sources there. '최종검수' shares the final report's date (client-ax-kfpa-final). 'axsafe.kr 운영'
+// has no single date: it reads the status ('운영 중' / 'Live'). The last point is the current one
+// (the follow-on contract, in progress): gold dot, the line drawn in gold up to it.
+//
+// Desktop (64rem and up): horizontal. Below: a vertical list, the date at the right of each line.
+// The line draws in once when the tile rises (transform only); with reduced motion or no script it
+// is drawn already.
+import Tile from '../../../ui/Tile.astro';
+import { formatDate, t, type Lang, type UiKey } from '../../../../i18n';
+
+export interface ProcessStep {
+  /** i18n key of the label (clients.ax.step.*). */
+  key: UiKey;
+  /** 'YYYY.MM' or 'YYYY.MM.DD'; none = the status word (live). */
+  date?: string;
+}
+
+interface Props {
+  steps: ProcessStep[];
+  title: string;
+  lang: Lang;
+  class?: string;
+}
+
+const { steps, title, lang, class: className } = Astro.props;
+const n = steps.length;
+
+// the year once: later dates of the same year drop it
+let lastYear = '';
+const rows = steps.map((s, i) => {
+  const state = i === n - 1 ? 'active' : 'done';
+  if (!s.date) return { ...s, state, when: t(lang, 'status.live'), iso: undefined as string | undefined };
+  const [y, m, d] = s.date.split('.');
+  const iso = [y, m, d].filter(Boolean).join('-');
+  let when = formatDate(s.date, lang);
+  if (y === lastYear) {
+    when = lang === 'ko' ? [m, d].filter(Boolean).join('.') : when.replace(/,?\s*\d{4}$/, '');
+  }
+  lastYear = y;
+  return { ...s, state, when, iso };
+});
+---
+
+<Tile span="full" as="article" kind="timeline" align="top" class:list={['axp', className]} style={`--axp-n:${n}`}>
+  <div class="tile__words axp__head">
+    <h4 class="tile__title axp__title">{title}</h4>
+  </div>
+  <div class="axp__line">
+    <span class="axp__track" aria-hidden="true"><span class="axp__fill"></span></span>
+    <ol class="axp__steps">
+    {
+      rows.map((r) => (
+        <li class="axp__step" data-state={r.state} aria-current={r.state === 'active' ? 'step' : undefined}>
+          <span class="axp__dot" aria-hidden="true" />
+          <span class="axp__label">{t(lang, r.key)}</span>
+          {r.iso ? (
+            <time class="axp__date" datetime={r.iso}>
+              {r.when}
+            </time>
+          ) : (
+            <span class="axp__date axp__date--status">{r.when}</span>
+          )}
+        </li>
+      ))
+    }
+    </ol>
+  </div>
+</Tile>
+
+<style>
+  .axp__head {
+    margin-bottom: clamp(1.75rem, 4vh, 2.75rem);
+  }
+
+  .axp__line {
+    --axp-dot: 0.75rem;
+    position: relative;
+  }
+
+  .axp__steps {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  /* the track and its gold fill: one hairline, drawn in from the start */
+  .axp__track {
+    position: absolute;
+    z-index: 0;
+    background: var(--line-20);
+    pointer-events: none;
+  }
+
+  .axp__fill {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(to bottom, rgb(233 194 122 / 0.35), var(--gold));
+    box-shadow: 0 0 12px rgb(255 194 61 / 0.45);
+    transform-origin: 50% 0;
+    transition: transform 1.4s var(--ease-glide) 0.25s;
+  }
+
+  .axp__step {
+    position: relative;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: baseline;
+    column-gap: 1rem;
+    min-width: 0;
+    padding-block: 0.7rem;
+  }
+
+  .axp__dot {
+    position: relative;
+    z-index: 1;
+    align-self: center;
+    width: var(--axp-dot);
+    height: var(--axp-dot);
+    border-radius: 50%;
+    background: var(--sand-shade);
+    box-shadow: 0 0 0 3px rgb(5 11 36 / 0.9);
+  }
+
+  .axp__step[data-state='active'] .axp__dot {
+    background: var(--gold);
+    box-shadow:
+      0 0 0 3px rgb(5 11 36 / 0.9),
+      0 0 0 6px rgb(255 194 61 / 0.22),
+      0 0 18px 3px rgb(255 194 61 / 0.6);
+  }
+
+  .axp__label {
+    min-width: 0;
+    font-size: clamp(1.0625rem, 1rem + 0.25vw, 1.25rem);
+    font-weight: 550;
+    line-height: 1.3;
+    letter-spacing: -0.01em;
+    color: var(--ink);
+    text-wrap: balance;
+    word-break: keep-all;
+  }
+
+  .axp__date {
+    font-family: var(--font-mono);
+    font-size: var(--fs-note);
+    font-weight: 450;
+    letter-spacing: 0.04em;
+    line-height: 1.3;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    color: var(--ink-3);
+  }
+
+  :global(:lang(ko)) .axp__date--status {
+    font-family: var(--font-sans);
+    font-weight: 500;
+    letter-spacing: 0.01em;
+  }
+
+  .axp__step[data-state='active'] .axp__date {
+    color: var(--gold-hi);
+  }
+
+  /* phones and tablets: a vertical list, dot | label | date */
+  @media (max-width: 63.99rem) {
+    .axp__track {
+      top: 1.3rem;
+      bottom: 1.3rem;
+      left: calc(var(--axp-dot) / 2 - 0.5px);
+      width: 1px;
+    }
+  }
+
+  /* desktop: one horizontal line, every point a column; the label leads, the date under it */
+  @media (min-width: 64rem) {
+    /* three shared rows (dot, label, date): a label that wraps to two lines keeps every date on
+       one baseline (subgrid; without it each column simply stacks) */
+    .axp__steps {
+      grid-template-columns: repeat(var(--axp-n, 9), minmax(0, 1fr));
+      grid-template-rows: auto auto auto;
+      column-gap: clamp(0.5rem, 1vw, 1rem);
+    }
+
+    .axp__track {
+      top: calc(var(--axp-dot) / 2 - 0.5px);
+      left: calc(var(--axp-dot) / 2);
+      /* to the last dot: the last column starts at (n-1)/n of the width (plus its share of gaps) */
+      right: calc((100% + clamp(0.5rem, 1vw, 1rem)) / var(--axp-n, 9) - var(--axp-dot) / 2 - clamp(0.5rem, 1vw, 1rem));
+      height: 1px;
+    }
+
+    .axp__fill {
+      background: linear-gradient(to right, rgb(233 194 122 / 0.3), var(--gold));
+      transform-origin: 0 50%;
+    }
+
+    .axp__step {
+      grid-row: span 3;
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: auto auto auto;
+      align-content: start;
+      align-items: start;
+      row-gap: 0.55rem;
+      padding: 0;
+    }
+
+    @supports (grid-template-rows: subgrid) {
+      .axp__step {
+        grid-template-rows: subgrid;
+      }
+    }
+
+    .axp__dot {
+      align-self: start;
+      margin-bottom: 1rem;
+    }
+  }
+
+  /* the line draws in once the tile has risen (tiles.ts sets data-risen); still otherwise */
+  @media (prefers-reduced-motion: no-preference) {
+    :global(.js:not(.ui-static)) .axp:not([data-risen]) .axp__fill {
+      transform: scaleY(0);
+    }
+
+    @media (min-width: 64rem) {
+      :global(.js:not(.ui-static)) .axp:not([data-risen]) .axp__fill {
+        transform: scaleX(0);
+      }
+    }
+  }
+</style>

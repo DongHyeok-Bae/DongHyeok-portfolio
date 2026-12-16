@@ -1,0 +1,68 @@
+---
+// 매그노(MAGNO) 회사 (/magno, /en/magno). UI v2. Shell owned by the assembly lead; the page body by
+// the company agent (src/components/sections/company/**).
+//
+// About half the length of the old /magno, read top to bottom on one held world scene (magno):
+//
+//   1  opener        kicker · the MAGNO lockup (h1) · tagline · magno.kr                   (one screen)
+//   2  facts         the company's numbers straight on the world, the live services' addresses
+//   3  하는 일        the definition, then two spreads: MAGNO BIM (the service, 2Dto3D, the AiAEL research collaboration)
+//                    and AX (the pillar, then its clients 한국화재보험협회 and 비욘드콘택트)
+//   4  2026 일정      the year chart from laneActivities(): engine · AX · 2200 · awards and talks
+//   5  연락           email and magno.kr
+//
+// No plans and no internal strategy. Never render `source` or `needsConfirm`.
+// The page has no [data-chapter] sections on purpose: the world holds the magno scene and only
+// climbs a few steps while the page is read (src/world/index.ts).
+import Base from '../layouts/Base.astro';
+import World from '../components/world/World.astro';
+import Chrome from '../components/chrome/Chrome.astro';
+import Header from '../components/shell/Header.astro';
+import Footer from '../components/shell/Footer.astro';
+import Head from '../components/sections/company/Head.astro';
+import Facts from '../components/sections/company/Facts.astro';
+import Pillars from '../components/sections/company/Pillars.astro';
+import Year from '../components/sections/company/Year.astro';
+import Contact from '../components/sections/company/Contact.astro';
+import { pick, type Lang } from '../i18n';
+import { company } from '../lib/content';
+import './layout.css';
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const { profile } = await company();
+---
+
+<Base lang={lang} title={profile.name} description={pick(profile.definition, lang)}>
+  <World slot="world" scene="magno" />
+  <Header slot="header" lang={lang} />
+  <Chrome slot="chrome" lang={lang} />
+
+  <div class="page co">
+    <Head lang={lang} profile={profile} />
+    <Facts lang={lang} />
+    <div class="co__body">
+      <Pillars lang={lang} profile={profile} />
+      <Year lang={lang} />
+      <Contact lang={lang} site={profile.site} />
+    </div>
+  </div>
+
+  <Footer slot="footer" lang={lang} />
+</Base>
+
+<style>
+  /* the opener brings its own room under the header */
+  .co.page {
+    padding-top: 0;
+  }
+
+  .co__body {
+    display: grid;
+    gap: clamp(7rem, 20vh, 12rem);
+    padding-top: clamp(1rem, 4vh, 3rem);
+  }
+</style>

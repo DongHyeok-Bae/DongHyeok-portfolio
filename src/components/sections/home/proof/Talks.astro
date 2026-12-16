@@ -1,0 +1,114 @@
+---
+// Talks of the proof chapter: two photos of him presenting and the list of MAGNO talks.
+// Owned by the proof section agent.
+//
+//   <Talks lang={lang} />
+//
+// Desktop: the SKKU judging presentation (4 columns) and the Miseokjeon talk (3 columns), both two
+// rows tall, then the list (5 columns): one row a talk, a mic, the title and the month. Phones: the
+// two photos side by side, the list under them. The photos open the Lightbox; the caption on each
+// says which event it is (the SKKU photo is a judging presentation, not one of the listed talks).
+// Titles, dates and captions come from the activities (nature 'talk' in the proof chapter).
+import Bento from '../../../ui/Bento.astro';
+import ListTile from '../../../ui/ListTile.astro';
+import ZoomTile from './ZoomTile.astro';
+import { formatDate, pick, pickOpt, t, type Lang } from '../../../../i18n';
+import { activitiesFor, oldestFirst, type Activity, type ContentPhoto } from '../../../../lib/content';
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+
+const items = await activitiesFor('proof');
+const talks = items.filter((e) => e.data.nature === 'talk').sort(oldestFirst);
+
+const photoNamed = (e: Activity | undefined, name: string): ContentPhoto | undefined =>
+  e?.data.photos.find((p) => p.src.src.includes(`${name}.`));
+const skku = items.find((e) => e.id === 'award-capstone-skku');
+const miseok = talks.find((e) => e.id === 'talk-miseokjeon');
+
+/** The caption without its leading date ('2026.11.02 …' / 'Nov 2, 2026 · …'): the date is the kicker. */
+const withoutDate = (s: string | undefined) =>
+  s?.replace(/^\d{4}\.\d{2}(\.\d{2})?\s*/, '').replace(/^[A-Z][a-z]{2} \d{1,2}, \d{4}\s*·\s*/, '');
+
+const photos = [
+  { photo: photoNamed(skku, 'skku-stage-talk'), entry: skku, cols: 4, position: '52% 38%' },
+  { photo: photoNamed(miseok, 'miseok-talk'), entry: miseok, cols: 3, position: '48% 30%' },
+].flatMap((p) => (p.photo && p.entry ? [{ ...p, photo: p.photo, entry: p.entry }] : []));
+
+const rows = talks.map((e) => ({
+  icon: 'mic' as const,
+  title: pick(e.data.title, lang),
+  year: formatDate(e.data.start.slice(0, 7), lang),
+}));
+---
+
+<Bento class="pf-talks" label={t(lang, 'proof.talks.label')}>
+  {
+    photos.map((p) => (
+      <ZoomTile
+        class="pf-talks__photo"
+        photo={p.photo}
+        lang={lang}
+        span="custom"
+        cols={p.cols}
+        rows={2}
+        colsMd={3}
+        ratio="4 / 5"
+        position={p.position}
+        kicker={formatDate(p.entry.data.start, lang)}
+        line={withoutDate(pickOpt(p.photo.caption, lang))}
+        sizes={`(min-width: 64rem) ${p.cols * 7}vw, 50vw`}
+      />
+    ))
+  }
+  {rows.length > 0 && <ListTile class="pf-talks__list" span="custom" cols={12 - photos.reduce((s, p) => s + p.cols, 0) || 12} rows={2} title={t(lang, 'proof.talks.title')} items={rows} lang={lang} />}
+</Bento>
+
+<style>
+  /* the talk list: the rows sit at the bottom of the tile, larger than the default */
+  .pf-talks :global(.pf-talks__list .tile__row-title) {
+    font-size: clamp(1.0625rem, 0.98rem + 0.35vw, 1.3125rem);
+    text-wrap: pretty;
+  }
+
+  .pf-talks :global(.pf-talks__list .tile__row-year) {
+    white-space: nowrap;
+  }
+
+  .pf-talks :global(.pf-talks__photo .tile__line) {
+    max-width: 26ch;
+  }
+
+  /* tablets: the list under the two photos, one row tall is enough */
+  @media (min-width: 40rem) and (max-width: 63.99rem) {
+    .pf-talks :global(.pf-talks__list) {
+      grid-row: span 1;
+    }
+  }
+
+  /* phones: the two photos side by side, the list under them */
+  @media (max-width: 39.99rem) {
+    .pf-talks {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .pf-talks :global(.pf-talks__list) {
+      grid-column: 1 / -1;
+    }
+
+    .pf-talks :global(.pf-talks__photo .tile__words) {
+      padding-top: 3rem;
+    }
+
+    .pf-talks :global(.pf-talks__photo .tile__kicker) {
+      margin-bottom: 0;
+    }
+
+    .pf-talks :global(.pf-talks__photo .tile__line) {
+      display: none;
+    }
+  }
+</style>

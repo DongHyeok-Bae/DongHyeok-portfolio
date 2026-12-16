@@ -1,0 +1,152 @@
+---
+// A work's versions as a rising staircase: the first version is the bottom step on the left, each
+// later one a step up and to the right, the newest at the top in gold. Owned by the work-page agent (U3).
+//
+//   <VersionStairs versions={entry.data.versions} lang={lang} />
+//
+// The list is in date order in the markup (screen readers read it oldest first); it is drawn
+// bottom-up with flex column-reverse. Each step rises in (data-rise, src/scripts/ui/tiles.ts).
+// A long history (more than 7) keeps the newest 5 steps whole and folds the older ones into low
+// steps of name and date only, so the staircase stays about one screen tall.
+import { formatDate, pick, type Lang } from '../../../i18n';
+import type { Work } from '../../../lib/content';
+
+interface Props {
+  versions: Work['data']['versions'];
+  lang: Lang;
+}
+
+const { versions, lang } = Astro.props;
+const n = versions.length;
+const FULL = 5;
+const folded = (i: number) => n > 7 && i < n - FULL;
+---
+
+<ol class="stairs" style={`--n:${n}`} lang={lang === 'en' ? 'en' : undefined}>
+  {
+    versions.map((v, i) => (
+      <li
+        class="stairs__step"
+        style={`--i:${i}`}
+        data-top={i === n - 1 ? '' : undefined}
+        data-folded={folded(i) ? '' : undefined}
+        data-rise
+      >
+        <time class="stairs__date" datetime={v.date.replaceAll('.', '-')}>
+          {formatDate(v.date, lang)}
+        </time>
+        <span class="stairs__name">{v.name}</span>
+        {v.note && !folded(i) && <span class="stairs__note">{pick(v.note, lang)}</span>}
+      </li>
+    ))
+  }
+</ol>
+
+<style>
+  .stairs {
+    --run: 34%; /* how far right the top step sits */
+    display: flex;
+    flex-direction: column-reverse;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .stairs__step {
+    position: relative;
+    display: grid;
+    gap: 0.3rem;
+    margin-left: calc(var(--i) / max(1, var(--n) - 1) * var(--run));
+    padding: 1.15rem 0 1.2rem 1.25rem;
+  }
+
+  /* the riser (left) and the tread (top) of each step */
+  .stairs__step::before,
+  .stairs__step::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    pointer-events: none;
+  }
+
+  .stairs__step::before {
+    top: 0;
+    bottom: 0;
+    width: 1px;
+    background: linear-gradient(to top, rgb(184 134 46 / 0.55), rgb(255 194 61 / 0.35));
+  }
+
+  .stairs__step::after {
+    top: 0;
+    right: 0;
+    height: 1px;
+    background: linear-gradient(to right, rgb(233 194 122 / 0.7), rgb(184 134 46 / 0.25) 55%, transparent);
+  }
+
+  .stairs__date {
+    font-family: var(--font-mono);
+    font-size: var(--fs-note);
+    font-weight: 450;
+    letter-spacing: 0.08em;
+    font-variant-numeric: tabular-nums;
+    color: var(--sand-lit);
+  }
+
+  .stairs__name {
+    font-family: var(--font-display);
+    font-size: clamp(1.5rem, 1.2rem + 0.9vw, 2.125rem);
+    font-weight: var(--fw-bold);
+    line-height: 1.1;
+    letter-spacing: -0.015em;
+    color: var(--ink);
+  }
+
+  .stairs__note {
+    max-width: 30ch;
+    font-size: clamp(1rem, 0.96rem + 0.2vw, 1.125rem);
+    line-height: 1.5;
+    color: var(--ink-2);
+    text-wrap: pretty;
+  }
+
+  /* the newest version: the lit step */
+  .stairs__step[data-top]::after {
+    height: 2px;
+    background: linear-gradient(to right, var(--gold-glow), var(--gold) 40%, rgb(255 166 43 / 0));
+    box-shadow: 0 0 14px rgb(255 194 61 / 0.55);
+  }
+
+  .stairs__step[data-top]::before {
+    background: linear-gradient(to top, rgb(255 194 61 / 0.35), var(--gold));
+  }
+
+  .stairs__step[data-top] .stairs__date,
+  .stairs__step[data-top] .stairs__name {
+    color: var(--gold-hi);
+  }
+
+  /* the older steps of a long history: one low line, name first, the date after it */
+  .stairs__step[data-folded] {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.2rem 0.85rem;
+    padding-block: 0.7rem 0.75rem;
+  }
+
+  .stairs__step[data-folded] .stairs__name {
+    order: -1;
+    font-size: clamp(1.125rem, 1rem + 0.4vw, 1.375rem);
+    color: var(--ink-2);
+  }
+
+  .stairs__step[data-folded] .stairs__date {
+    color: var(--ink-3);
+  }
+
+  @media (max-width: 39.99rem) {
+    .stairs {
+      --run: 16%;
+    }
+  }
+</style>

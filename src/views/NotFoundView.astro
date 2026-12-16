@@ -1,0 +1,223 @@
+---
+// 없는 주소 (404), UI v2. One page for both languages: Netlify answers every missing path with
+// /404.html, so the build has a single 404 page. The page carries a Korean and an English variant of
+// the header, the chrome, the words and the footer; a tiny inline script picks one before the first
+// paint:
+//   path starts with /en  → English;  otherwise a remembered choice (localStorage 'lang') → that;
+//   otherwise Korean. It also sets <html lang>, data-lang and the title, then (in the body) removes
+//   the other variants so the header and chrome scripts wire the one that stays.
+// Without scripts the Korean variant shows (CSS hides [data-nf-variant='en'] by default).
+//
+// The words sit in the dark sky, no plate: a large thin gold 404 with the small figure of gold sand
+// seated on its baseline, looking up toward the star; the title; one line; two text links (home,
+// archive). The dock shows home and archive as on every page that is not home.
+import Base from '../layouts/Base.astro';
+import World from '../components/world/World.astro';
+import Chrome from '../components/chrome/Chrome.astro';
+import Header from '../components/shell/Header.astro';
+import Footer from '../components/shell/Footer.astro';
+import TextLink from '../components/ui/TextLink.astro';
+import ChildMark from '../art/ChildMark.astro';
+import { LANGS, localePath, pick, t } from '../i18n';
+import { profile } from '../data/profile';
+import './layout.css';
+
+const titles = Object.fromEntries(LANGS.map((l) => [l, `${t(l, 'notfound.title')} — ${pick(profile.name, l)}`]));
+---
+
+<Base lang="ko" title={t('ko', 'notfound.title')} description={t('ko', 'notfound.lead')} noindex bilingual={false}>
+  <script is:inline slot="head" define:vars={{ titles }}>
+    (function () {
+      var lang = 'ko';
+      try {
+        if (/^\/en(\/|$)/.test(location.pathname)) lang = 'en';
+        else if (localStorage.getItem('lang') === 'en') lang = 'en';
+      } catch (e) {}
+      var html = document.documentElement;
+      html.setAttribute('data-nf', lang);
+      if (lang !== 'ko') {
+        html.lang = lang;
+        html.setAttribute('data-lang', lang);
+        document.title = titles[lang];
+      }
+      // called right after each group of variants is parsed (header + chrome, words, footer)
+      window.__nfPrune = function () {
+        document.querySelectorAll('[data-nf-variant]').forEach(function (el) {
+          if (el.getAttribute('data-nf-variant') !== lang) el.remove();
+        });
+      };
+    })();
+  </script>
+
+  <World slot="world" scene="top" />
+  {
+    LANGS.map((l) => (
+      <div slot="header" class="nf-variant" data-nf-variant={l}>
+        <Header lang={l} />
+      </div>
+    ))
+  }
+  {
+    LANGS.map((l) => (
+      <div slot="chrome" class="nf-variant" data-nf-variant={l}>
+        <Chrome lang={l} />
+      </div>
+    ))
+  }
+  <!-- keep only the chosen language's header and chrome, before their module scripts run -->
+  <script is:inline slot="chrome">
+    window.__nfPrune && window.__nfPrune();
+  </script>
+
+  <div class="page nf-page">
+    {
+      LANGS.map((l) => (
+        <section class="shell nf nf-variant" data-nf-variant={l} lang={l} aria-labelledby={`nf-title-${l}`}>
+          <div class="nf__code">
+            <p class="nf__num">404</p>
+            <ChildMark size={132} ground star label={t(l, 'notfound.child')} class="nf__child" />
+          </div>
+          <h1 class="nf__title" id={`nf-title-${l}`}>
+            {t(l, 'notfound.title')}
+          </h1>
+          <p class="nf__lead">{t(l, 'notfound.lead')}</p>
+          <ul class="nf__go" role="list">
+            <li>
+              <TextLink href={localePath(l, '/')} size="lg" lang={l}>
+                {t(l, 'notfound.home')}
+              </TextLink>
+            </li>
+            <li>
+              <TextLink href={localePath(l, '/archive')} size="lg" lang={l}>
+                {t(l, 'notfound.archive')}
+              </TextLink>
+            </li>
+          </ul>
+        </section>
+      ))
+    }
+  </div>
+  <script is:inline>
+    window.__nfPrune && window.__nfPrune();
+  </script>
+
+  {
+    LANGS.map((l) => (
+      <div slot="footer" class="nf-variant" data-nf-variant={l}>
+        <Footer lang={l} />
+      </div>
+    ))
+  }
+  <script is:inline slot="footer">
+    window.__nfPrune && window.__nfPrune();
+  </script>
+</Base>
+
+<style>
+  /* the wrappers must not change layout (the header and chrome are fixed layers) */
+  .nf-variant:not(section) {
+    display: contents;
+  }
+
+  /* before the script runs, and without scripts: Korean */
+  :global(html:not([data-nf='en'])) .nf-variant[data-nf-variant='en'],
+  :global(html[data-nf='en']) .nf-variant[data-nf-variant='ko'] {
+    display: none;
+  }
+
+  /* one screen; the words high, in the dark sky */
+  .nf-page.page {
+    padding-top: 0;
+  }
+
+  .nf {
+    display: grid;
+    justify-items: start;
+    align-content: start;
+    gap: clamp(1rem, 2.4vh, 1.5rem);
+    min-height: 100vh;
+    min-height: 100svh;
+    padding-top: calc(var(--chrome-header, 5rem) + clamp(1.25rem, 6vh, 4.5rem));
+    padding-bottom: var(--dock-clear);
+  }
+
+  /* 404 in thin gold, the small figure seated on its baseline, looking up at the star */
+  .nf__code {
+    display: flex;
+    align-items: flex-end;
+    gap: clamp(0.5rem, 1.5vw, 1.25rem);
+    margin-bottom: clamp(0.25rem, 1vh, 0.75rem);
+  }
+
+  .nf__num {
+    margin: 0 0 0 -0.05em;
+    font-family: var(--font-display);
+    font-size: clamp(6rem, 3rem + 8vw, 10.5rem);
+    font-weight: var(--fw-thin);
+    line-height: 0.78;
+    letter-spacing: -0.06em;
+    font-variant-numeric: lining-nums tabular-nums;
+    color: var(--gold-hi);
+    text-shadow:
+      0 1px 2px rgb(5 11 36 / 0.55),
+      0 0 0.3em rgb(255 194 61 / calc(0.12 + 0.2 * var(--world-glow, 0.6)));
+  }
+
+  .nf__code :global(.nf__child) {
+    width: auto;
+    height: clamp(6.5rem, 4rem + 6vw, 9.5rem);
+    margin-bottom: -0.15rem;
+  }
+
+  .nf__title {
+    margin: 0 0 0 -0.03em;
+    max-width: 100%;
+    font-family: var(--font-display);
+    font-size: clamp(2.5rem, 1.3rem + 3.8vw, 5rem);
+    font-weight: var(--fw-black);
+    line-height: 1.02;
+    letter-spacing: -0.035em;
+    color: var(--ink);
+    word-break: keep-all;
+    text-wrap: balance;
+    text-shadow:
+      0 0 min(0.06em, 14px) rgb(5 11 36 / 0.45),
+      0 min(0.03em, 6px) min(0.28em, 40px) rgb(5 11 36 / 0.55);
+  }
+
+  .nf[lang='en'] .nf__title {
+    font-family: var(--font-serif-en);
+    font-weight: 400;
+    font-size: clamp(3rem, 1.6rem + 4.6vw, 6.25rem);
+    line-height: 0.92;
+    letter-spacing: -0.02em;
+  }
+
+  .nf__lead {
+    max-width: 34ch;
+    margin: 0;
+    font-size: clamp(1.25rem, 1.05rem + 0.6vw, 1.625rem);
+    font-weight: 450;
+    line-height: 1.45;
+    color: var(--ink);
+    text-wrap: pretty;
+    text-shadow:
+      0 1px 2px rgb(5 11 36 / 0.55),
+      0 0 22px rgb(5 11 36 / 0.7);
+  }
+
+  .nf__go {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem 2.25rem;
+    margin: clamp(0.5rem, 2vh, 1.25rem) 0 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .nf__go :global(.tlink) {
+    text-shadow:
+      0 1px 2px rgb(5 11 36 / 0.8),
+      0 0 14px rgb(5 11 36 / 0.7);
+  }
+</style>

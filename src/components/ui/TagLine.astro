@@ -1,0 +1,49 @@
+---
+// 태그 글줄 (UI v2): tags as one line of mono text joined by gold dots — "PyTorch · IFC 4 · Three.js".
+// Replaces rows of chips and pill tags. Owned by the design-system stream (U1).
+//
+//   <TagLine items={['PyTorch', 'IFC 4', 'Three.js']} />
+//   <TagLine items={roles} label="역할" sans />     ← words in the sans face (Korean phrases)
+interface Props {
+  items: string[];
+  /** Accessible name of the list. */
+  label?: string;
+  /** Pretendard instead of mono (longer Korean words). */
+  sans?: boolean;
+  class?: string;
+}
+
+const { items, label, sans = false, class: className } = Astro.props;
+---
+
+<ul class:list={['tagline', 't-tags', className]} role="list" aria-label={label} data-sans={sans ? '' : undefined}>
+  {items.map((item) => <li>{item}</li>)}
+</ul>
+
+<style>
+  .tagline {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    row-gap: 0.25rem;
+  }
+
+  .tagline li {
+    display: inline-flex;
+    align-items: baseline;
+    white-space: nowrap;
+  }
+
+  .tagline li + li::before {
+    content: '·';
+    margin-inline: 0.6em;
+    color: var(--gold);
+  }
+
+  .tagline[data-sans] {
+    font-family: var(--font-sans);
+    font-size: var(--fs-small);
+    letter-spacing: 0;
+    color: var(--ink-2);
+  }
+</style>

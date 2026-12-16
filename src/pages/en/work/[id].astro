@@ -1,0 +1,14 @@
+---
+// /en/work/<id> — English detail pages, one per entry in src/content/works. Thin shell: src/views/WorkView.astro.
+import WorkView from '../../../views/WorkView.astro';
+import { workPaths, type WorkPageProps } from '../../../lib/content';
+
+export async function getStaticPaths() {
+  return workPaths();
+}
+
+type Props = WorkPageProps;
+const { entry, next } = Astro.props;
+---
+
+<WorkView lang="en" entry={entry} next={next} />

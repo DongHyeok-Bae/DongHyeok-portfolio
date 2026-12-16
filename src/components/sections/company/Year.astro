@@ -1,0 +1,610 @@
+---
+// /magno · 2026 일정: the company's year as one calm horizontal chart on night glass.
+//
+// Meaning first: every lane starts with its name and what it is now (the work, the client or kind,
+// the state in gold), then the year runs left to right. Spans are bars (gold while they run up to
+// today, sand when they ended), single days are dots with a short label above or below the line.
+// A thin gold line marks today; nothing is drawn after it.
+//
+// Lanes come from lib/content.ts laneActivities() (engine / ax / p2200 / stage), laid out in ./year.ts.
+// Phones and tablets: each lane is its name, a small year bar and its days as a list.
+//
+// Motion (src/scripts/magno/year.ts): when the chart comes into view the bars grow from the left,
+// the dots arrive in date order and today's line draws down; the world throws sand once. The script
+// also measures the labels and re-stacks them. Without script, under reduced motion and on phones
+// everything is simply there.
+import { t, type Lang } from '../../../i18n';
+import { laneActivities } from '../../../lib/content';
+import { buildYear } from './year';
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const year = await buildYear(await laneActivities(), lang);
+const pct = (n: number) => `${n.toFixed(2)}%`;
+---
+
+{
+  year.lanes.length > 0 && (
+    <section class="co-year" aria-labelledby="co-year-title">
+      <div class="shell">
+        <h2 class="co-year__title" id="co-year-title">
+          {t(lang, 'company.year', { year: year.year })}
+        </h2>
+      </div>
+
+      <div class="shell">
+        <div class="co-year__panel glass glass--lg glass--strong" data-rise>
+          <div
+            class="co-year__chart"
+            data-year-chart
+            style={year.now !== null ? `--now:${pct(year.now)}` : undefined}
+            data-now={year.now !== null ? '' : undefined}
+          >
+            <ol class="co-year__months" aria-hidden="true">
+              {year.months.map((m) => (
+                <li style={`--x:${pct(m.x)}`}>{m.label}</li>
+              ))}
+            </ol>
+
+            {year.now !== null && (
+              <span class="co-year__today" aria-hidden="true">
+                <span class="co-year__today-line" />
+                <span class="co-year__today-label">{t(lang, 'company.year.now')}</span>
+              </span>
+            )}
+
+            <ol class="co-year__lanes" aria-label={t(lang, 'company.year.label', { year: year.year, n: year.count })}>
+              {year.lanes.map((lane, li) => (
+                <li class="co-lane" data-lane={lane.id} data-tall={lane.tall ? '' : undefined} style={`--lane:${li}`}>
+                  <div class="co-lane__head">
+                    <h3 class="co-lane__title">{lane.href ? <a href={lane.href}>{lane.title}</a> : lane.title}</h3>
+                    <p class="co-lane__meta">
+                      {[...lane.meta.map((text) => ({ text, gold: false })), ...(lane.gold ? [{ text: lane.gold, gold: true }] : [])].map((seg, si) => (
+                        <span class:list={['co-lane__seg', { 'co-lane__gold': seg.gold }]}>
+                          {si > 0 && <span class="co-lane__sep" aria-hidden="true">·</span>}
+                          {seg.text}
+                        </span>
+                      ))}
+                    </p>
+                  </div>
+
+                  <div class="co-lane__track">
+                    <span class="co-lane__rail" aria-hidden="true" />
+                    {lane.bars.map((b) => (
+                      <span class="co-bar" data-live={b.live ? '' : undefined} style={`--a:${pct(b.a)};--b:${pct(b.b)}`} aria-hidden="true" />
+                    ))}
+                    {lane.marks.length > 0 && (
+                      <ol class="co-lane__marks">
+                        {lane.marks.map((m) => (
+                          <li
+                            class="co-mark"
+                            style={`--x:${pct(m.x)};--lx:${m.left}px;--d:${Math.round(m.x * 9)}ms`}
+                            data-level={m.level}
+                            data-edge={m.x < 4 ? 'start' : m.x > 96 ? 'end' : undefined}
+                            data-clash={m.clash ? '' : undefined}
+                            data-state={m.state}
+                            data-last={m.last ? '' : undefined}
+                          >
+                            <span class="co-mark__dot" aria-hidden="true" />
+                            <time class="co-mark__date" datetime={m.iso}>
+                              {m.date}
+                            </time>
+                            <span class="co-mark__label">{m.label}</span>
+                          </li>
+                        ))}
+                      </ol>
+                    )}
+                  </div>
+                </li>
+              ))}
+            </ol>
+          </div>
+        </div>
+      </div>
+    </section>
+  )
+}
+
+<script>
+  import '../../../scripts/magno/year.ts';
+</script>
+
+<style>
+  .co-year {
+    display: grid;
+    gap: clamp(1.75rem, 4vh, 2.75rem);
+  }
+
+  /* the section's name, on the world (the same as 하는 일) */
+  .co-year__title {
+    margin: 0;
+    font-family: var(--font-sans);
+    font-size: var(--fs-tile);
+    font-weight: 650;
+    line-height: 1.15;
+    letter-spacing: -0.025em;
+    color: var(--ink);
+    font-variant-numeric: lining-nums;
+    text-shadow:
+      0 1px 2px rgb(5 11 36 / 0.85),
+      0 0 16px rgb(5 11 36 / 0.75),
+      0 0 34px rgb(5 11 36 / 0.5);
+  }
+
+  .co-year__panel {
+    padding: clamp(1.25rem, 0.8rem + 1.4vw, 2.5rem);
+  }
+
+  .co-year__chart {
+    --head: clamp(13rem, 9rem + 6vw, 17rem);
+    --lane-h: 4.25rem;
+    position: relative;
+  }
+
+  .co-year__months,
+  .co-year__lanes,
+  .co-lane__marks {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  /* ── lanes: the name first, then the year ─────────────────────────── */
+  .co-lane {
+    display: grid;
+    gap: 0.9rem;
+    padding-block: 1.25rem;
+    border-top: 1px solid var(--line-10);
+  }
+
+  .co-lane:first-child {
+    border-top: 0;
+    padding-top: 0;
+  }
+
+  .co-lane:last-child {
+    padding-bottom: 0;
+  }
+
+  .co-lane__head {
+    display: grid;
+    align-content: center;
+    gap: 0.3rem;
+    min-width: 0;
+  }
+
+  :global(:lang(en)) .co-year__chart {
+    --head: clamp(14.5rem, 10rem + 6vw, 18.5rem);
+  }
+
+  .co-lane__title {
+    text-wrap: balance;
+    margin: 0;
+    font-family: var(--font-sans);
+    font-size: clamp(1.125rem, 1.02rem + 0.35vw, 1.375rem);
+    font-weight: 650;
+    line-height: 1.25;
+    letter-spacing: -0.015em;
+    color: var(--ink);
+  }
+
+  .co-lane__title a {
+    color: inherit;
+    text-decoration: none;
+    background: linear-gradient(currentColor, currentColor) 0 100% / 0% 1px no-repeat;
+    transition: background-size 600ms var(--ease-glide);
+  }
+
+  .co-lane__title a:is(:hover, :focus-visible) {
+    background-size: 100% 1px;
+  }
+
+  .co-lane__title a:focus-visible {
+    outline: 2px solid var(--moon);
+    outline-offset: 3px;
+    border-radius: 2px;
+  }
+
+  .co-lane__meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 0.4rem;
+    margin: 0;
+    font-size: var(--fs-small);
+    line-height: 1.45;
+    color: var(--ink-2);
+  }
+
+  /* a separator travels with the segment after it, so a wrap never strands a dot */
+  .co-lane__seg {
+    white-space: nowrap;
+  }
+
+  .co-lane__sep {
+    margin-right: 0.4rem;
+    color: var(--ink-3);
+  }
+
+  .co-lane__gold {
+    color: var(--gold-hi);
+  }
+
+  /* the year line of a lane: a hairline, the spans on it */
+  .co-lane__track {
+    position: relative;
+    height: 1.5rem;
+  }
+
+  .co-lane__rail {
+    position: absolute;
+    inset: 50% 0 auto;
+    height: 1px;
+    background: var(--line-10);
+  }
+
+  .co-bar {
+    position: absolute;
+    top: 50%;
+    left: var(--a);
+    width: calc(var(--b) - var(--a));
+    height: 4px;
+    margin-top: -2px;
+    border-radius: 2px;
+    background: linear-gradient(to right, rgb(233 194 122 / 0.45), rgb(233 194 122 / 0.75));
+    transform-origin: left center;
+  }
+
+  .co-bar[data-live] {
+    background: linear-gradient(to right, rgb(255 194 61 / 0.55), var(--gold-hi));
+    box-shadow: 0 0 12px rgb(255 194 61 / 0.35);
+  }
+
+  /* days: a list under the line on narrow screens */
+  .co-lane__marks {
+    display: none;
+  }
+
+  .co-mark__dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: var(--sand-lit);
+    box-shadow: 0 0 0 3px rgb(5 11 36 / 0.85);
+  }
+
+  .co-mark[data-last] .co-mark__dot {
+    background: var(--gold-hi);
+    box-shadow:
+      0 0 0 3px rgb(5 11 36 / 0.85),
+      0 0 12px 2px rgb(255 194 61 / 0.55);
+  }
+
+  .co-mark__date {
+    font-family: var(--font-mono);
+    font-size: var(--fs-note);
+    font-weight: 450;
+    letter-spacing: 0.04em;
+    font-variant-numeric: tabular-nums;
+    color: var(--gold-hi);
+    white-space: nowrap;
+  }
+
+  :global(:lang(ko)) .co-mark__date {
+    font-family: var(--font-sans);
+    font-weight: 500;
+    letter-spacing: 0.01em;
+  }
+
+  .co-mark__label {
+    font-size: 1rem;
+    line-height: 1.35;
+    color: var(--ink-2);
+  }
+
+  .co-mark[data-last] .co-mark__label {
+    color: var(--ink);
+  }
+
+  .co-year__months,
+  .co-year__today {
+    display: none;
+  }
+
+  /* ── narrow screens: the name, a small year bar, the days as rows ── */
+  @media (max-width: 63.99rem) {
+    /* the small bar keeps only the spans; the days are the rows below it */
+    .co-lane__track {
+      height: auto;
+      padding-top: 0.75rem;
+    }
+
+    .co-lane__rail {
+      inset: 0.375rem 0 auto;
+    }
+
+    .co-bar {
+      top: 0.375rem;
+    }
+
+    .co-lane__marks {
+      display: grid;
+      margin-top: 1rem;
+      gap: 0.1rem;
+    }
+
+    .co-mark {
+      display: grid;
+      grid-template-columns: 0.75rem minmax(4.75rem, auto) minmax(0, 1fr);
+      align-items: baseline;
+      gap: 0.75rem;
+      padding-block: 0.3rem;
+    }
+
+    .co-mark__dot {
+      align-self: center;
+    }
+  }
+
+  /* ── wide screens: the chart ──────────────────────────────────────── */
+  @media (min-width: 64rem) {
+    .co-year__chart {
+      display: grid;
+      grid-template-columns: var(--head) minmax(0, 1fr);
+      column-gap: clamp(1.5rem, 2.5vw, 2.5rem);
+    }
+
+    /* month ticks over the tracks */
+    .co-year__months {
+      position: relative;
+      display: block;
+      grid-column: 2;
+      height: 2.25rem;
+      border-bottom: 1px solid var(--line-10);
+    }
+
+    .co-year__months li {
+      position: absolute;
+      left: var(--x);
+      bottom: 0.6rem;
+      padding-left: 0.4rem;
+      font-family: var(--font-mono);
+      font-size: var(--fs-note);
+      letter-spacing: 0.04em;
+      line-height: 1;
+      color: var(--ink-3);
+      white-space: nowrap;
+    }
+
+    :global(:lang(ko)) .co-year__months li {
+      font-family: var(--font-sans);
+      font-weight: 500;
+      letter-spacing: 0;
+    }
+
+    /* the month lines run down through the lanes, very faint */
+    .co-year__months li::before {
+      content: '';
+      position: absolute;
+      left: 0;
+      top: calc(100% - 0.2rem);
+      height: 0.8rem;
+      width: 1px;
+      background: rgb(238 243 255 / 0.18);
+    }
+
+    .co-year__lanes {
+      grid-column: 1 / -1;
+    }
+
+    .co-lane {
+      grid-template-columns: var(--head) minmax(0, 1fr);
+      column-gap: clamp(1.5rem, 2.5vw, 2.5rem);
+      align-items: center;
+      min-height: var(--lane-h);
+      padding-block: 0.5rem;
+    }
+
+    .co-lane:first-child {
+      padding-top: 0.5rem;
+    }
+
+    .co-lane__track {
+      height: var(--lane-h);
+    }
+
+    /* a lane with a second row of labels above the line is taller, its line a little lower */
+    .co-lane[data-tall] {
+      --lane-h: 5.75rem;
+      --mid: calc(50% + 0.6rem);
+    }
+
+    .co-lane__rail {
+      inset: var(--mid, 50%) 0 auto;
+    }
+
+    .co-bar {
+      top: var(--mid, 50%);
+    }
+
+    .co-lane__marks {
+      display: block;
+      position: absolute;
+      inset: 0;
+    }
+
+    /* a day on the line: the dot on the line, the label above (row 0), below (row 1) or on a second
+       row above (row 2), slid sideways by --lx (the label's left edge from the dot) */
+    .co-mark {
+      position: absolute;
+      top: var(--mid, 50%);
+      left: var(--x);
+      width: 0;
+      height: 0;
+    }
+
+    .co-mark__dot {
+      position: absolute;
+      left: -4.5px;
+      top: -4.5px;
+    }
+
+    .co-mark__label,
+    .co-mark__date {
+      position: absolute;
+      left: 0;
+      white-space: nowrap;
+    }
+
+    .co-mark__label {
+      bottom: 0.8rem;
+      font-size: 0.9375rem;
+      translate: var(--lx, -50%) 0;
+    }
+
+    .co-mark[data-level='1'] .co-mark__label {
+      bottom: auto;
+      top: 0.8rem;
+    }
+
+    .co-mark[data-level='2'] .co-mark__label {
+      bottom: calc(0.8rem + 1.45rem);
+    }
+
+    .co-mark__date {
+      translate: -50% 0;
+    }
+
+    .co-mark[data-edge='start'] .co-mark__date {
+      translate: -6px 0;
+    }
+
+    .co-mark[data-edge='end'] .co-mark__date {
+      translate: calc(-100% + 6px) 0;
+    }
+
+    /* the exact day: on hover, on the other side of the line from the label */
+    .co-mark__date {
+      top: 0.8rem;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 300ms var(--ease-glide);
+    }
+
+    .co-mark[data-level='1'] .co-mark__date {
+      top: auto;
+      bottom: 0.8rem;
+    }
+
+    .co-mark:hover .co-mark__date {
+      text-shadow:
+        0 0 6px rgb(5 11 36),
+        0 0 12px rgb(5 11 36);
+    }
+
+    /* a label that fits on neither row waits for the pointer */
+    .co-mark[data-clash] .co-mark__label {
+      opacity: 0;
+      transition: opacity 300ms var(--ease-glide);
+    }
+
+    .co-mark:hover {
+      z-index: 2;
+    }
+
+    .co-mark:hover .co-mark__date,
+    .co-mark[data-clash]:hover .co-mark__label {
+      opacity: 1;
+    }
+
+    /* a generous hover target around the dot */
+    .co-mark::before {
+      content: '';
+      position: absolute;
+      left: -14px;
+      top: -14px;
+      width: 28px;
+      height: 28px;
+    }
+
+    /* today: a thin gold line through the lanes, its label over the months */
+    .co-year__today {
+      display: block;
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: calc(var(--head) + clamp(1.5rem, 2.5vw, 2.5rem));
+      right: 0;
+      pointer-events: none;
+    }
+
+    .co-year__today-line {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: var(--now);
+      width: 1px;
+      background: linear-gradient(to bottom, var(--gold-hi), rgb(255 194 61 / 0.25));
+      box-shadow: 0 0 8px rgb(255 194 61 / 0.45);
+      transform-origin: center top;
+    }
+
+    .co-year__today-label {
+      position: absolute;
+      top: -1.45rem;
+      left: var(--now);
+      translate: -50% 0;
+      font-size: var(--fs-note);
+      font-weight: 600;
+      line-height: 1;
+      color: var(--gold-hi);
+      white-space: nowrap;
+    }
+  }
+
+  /* ── entrance (only when the script armed the chart, motion allowed) ── */
+  @media (min-width: 64rem) and (prefers-reduced-motion: no-preference) {
+    :global(html.js:not(.ui-static)) [data-year-chart][data-armed] .co-bar {
+      transform: scaleX(0);
+      transition: transform 1100ms var(--ease-glide) calc(var(--lane, 0) * 120ms + 150ms);
+    }
+
+    :global(html.js:not(.ui-static)) [data-year-chart][data-armed] .co-mark {
+      opacity: 0;
+      translate: 0 6px;
+      transition:
+        opacity 700ms var(--ease-glide),
+        translate 700ms var(--ease-glide);
+      transition-delay: calc(var(--lane, 0) * 120ms + 250ms + var(--d, 0ms));
+    }
+
+    :global(html.js:not(.ui-static)) [data-year-chart][data-armed] .co-year__today-line {
+      transform: scaleY(0);
+      transition: transform 900ms var(--ease-glide) 1000ms;
+    }
+
+    :global(html.js:not(.ui-static)) [data-year-chart][data-armed] .co-year__today-label {
+      opacity: 0;
+      transition: opacity 600ms var(--ease-glide) 1300ms;
+    }
+
+    :global(html.js:not(.ui-static)) [data-year-chart][data-armed][data-in] .co-bar {
+      transform: none;
+    }
+
+    :global(html.js:not(.ui-static)) [data-year-chart][data-armed][data-in] .co-mark {
+      opacity: 1;
+      translate: 0 0;
+    }
+
+    :global(html.js:not(.ui-static)) [data-year-chart][data-armed][data-in] .co-year__today-line {
+      transform: none;
+    }
+
+    :global(html.js:not(.ui-static)) [data-year-chart][data-armed][data-in] .co-year__today-label {
+      opacity: 1;
+    }
+  }
+</style>

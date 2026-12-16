@@ -1,0 +1,389 @@
+---
+// One row of the archive: the nature icon, the title (the whole row is the link when there is a
+// page to go to), the one line (an award's grade in gold first), the period and the kind.
+// Owned by the archive agent. Data: ./rows.ts. Rows, not cards: they sit on the year's sheet,
+// separated by hairlines.
+//
+//   <ArchiveRow row={row} lang={lang} />
+//
+// Hover (fine pointers): the row lights, the title moves 6px, the arrow moves, and ./peek.ts shows
+// the activity's first photo beside the cursor (data-peek / data-peek-srcset, fetched on first
+// hover). Stopped attempts and the unreached-contests count are quiet: name and period only.
+import Icon from '../../../icons/Icon.astro';
+import { t, type Lang } from '../../../i18n';
+import type { ArchiveRow } from './rows';
+
+interface Props {
+  row: ArchiveRow;
+  lang: Lang;
+}
+
+const { row, lang } = Astro.props;
+const Title = row.href ? 'a' : 'span';
+const linkProps = row.href
+  ? {
+      href: row.href,
+      target: row.external ? '_blank' : undefined,
+      rel: row.external ? 'noopener' : undefined,
+      'data-world-pulse': '0.5',
+    }
+  : {};
+---
+
+<li
+  class="arc-row"
+  data-tags={row.tags}
+  data-arc-row
+  data-strong={row.strong ? '' : undefined}
+  data-quiet={row.quiet ? '' : undefined}
+  data-linked={row.href ? '' : undefined}
+  data-peek={row.peek?.src}
+  data-peek-srcset={row.peek?.srcset}
+  data-peek-pos={row.peek?.position}
+>
+  <span class="arc-row__icon" aria-hidden="true"><Icon name={row.icon} size={26} /></span>
+
+  <div class="arc-row__main">
+    <p class="arc-row__title">
+      <Title class="arc-row__link" {...linkProps}>
+        <span class="arc-row__name">{row.title}</span>
+        {row.external && <span class="visually-hidden"> ({t(lang, 'archive.newTab')})</span>}
+      </Title>
+    </p>
+    {
+      (row.grade || row.line) && (
+        <p class="arc-row__line">
+          {row.grade && <span class="arc-row__grade">{row.grade}</span>}
+          {row.line && <span class="arc-row__text">{row.line}</span>}
+        </p>
+      )
+    }
+  </div>
+
+  <p class="arc-row__meta">
+    <span class="arc-row__period">{row.period}</span>
+    <span class="arc-row__kind">
+      {row.natureLabel}
+      {
+        row.status && (
+          <span class="arc-row__status" data-tone={row.status.tone}>
+            <span class="arc-row__dot" aria-hidden="true">·</span>
+            {row.status.word}
+          </span>
+        )
+      }
+    </span>
+  </p>
+
+  {
+    row.href && (
+      <span class="arc-row__arrow" aria-hidden="true">
+        <Icon name={row.external ? 'arrow-out' : 'arrow-right'} size={22} />
+      </span>
+    )
+  }
+</li>
+
+<style>
+  .arc-row {
+    --row-pad-x: clamp(1.25rem, 0.6rem + 2vw, 2.5rem);
+    position: relative;
+    display: grid;
+    grid-template-columns: 2.25rem minmax(0, 1fr) minmax(9.5rem, auto) 1.75rem;
+    grid-template-areas: 'icon main meta arrow';
+    align-items: start;
+    column-gap: clamp(1rem, 2vw, 1.75rem);
+    padding: clamp(1.35rem, 2.6vh, 1.85rem) var(--row-pad-x);
+    isolation: isolate;
+  }
+
+  .arc-row[hidden] {
+    display: none;
+  }
+
+  /* hairline between rows: above every row that has a shown row before it (filters hide rows) */
+  .arc-row:not([hidden]) ~ .arc-row::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: var(--row-pad-x);
+    right: var(--row-pad-x);
+    height: 1px;
+    background: var(--line-10);
+    pointer-events: none;
+  }
+
+  /* the light that sweeps in on hover and focus (transform only) */
+  .arc-row::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: linear-gradient(
+      to right,
+      rgb(255 194 61 / 0.1),
+      rgb(255 194 61 / 0.05) 45%,
+      rgb(255 194 61 / 0) 85%
+    );
+    transform: scaleX(0);
+    transform-origin: left center;
+    transition: transform 600ms var(--ease-glide);
+    pointer-events: none;
+  }
+
+  .arc-row[data-linked]:is(:hover, :focus-within)::after {
+    transform: scaleX(1);
+  }
+
+  /* ── icon ── */
+  .arc-row__icon {
+    grid-area: icon;
+    display: grid;
+    place-items: center;
+    width: 2.25rem;
+    height: 2.25rem;
+    margin-top: 0.05rem;
+    color: var(--ink-2);
+    transition: color 400ms var(--ease-glide);
+  }
+
+  .arc-row[data-linked]:is(:hover, :focus-within) .arc-row__icon {
+    color: var(--gold-hi);
+  }
+
+  /* ── title and line ── */
+  .arc-row__main {
+    grid-area: main;
+    display: grid;
+    gap: 0.5rem;
+    min-width: 0;
+  }
+
+  .arc-row__title {
+    margin: 0;
+    font-size: clamp(1.25rem, 1.05rem + 0.55vw, 1.5rem);
+    font-weight: 600;
+    line-height: 1.3;
+    letter-spacing: -0.018em;
+    color: var(--ink);
+    word-break: keep-all;
+    overflow-wrap: anywhere;
+    text-wrap: pretty;
+    hyphens: manual;
+  }
+
+  .arc-row[data-strong] .arc-row__title {
+    font-size: clamp(1.5rem, 1.2rem + 0.8vw, 1.875rem);
+    font-weight: 650;
+    letter-spacing: -0.024em;
+  }
+
+  .arc-row__link {
+    color: inherit;
+    text-decoration: none;
+  }
+
+  /* the whole row is the link */
+  a.arc-row__link::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+  }
+
+  a.arc-row__link:focus-visible {
+    outline: none;
+  }
+
+  .arc-row:has(a.arc-row__link:focus-visible) {
+    outline: 2px solid var(--gold);
+    outline-offset: -2px;
+    border-radius: 6px;
+  }
+
+  .arc-row__name {
+    display: inline-block;
+    transition: transform 600ms var(--ease-glide);
+  }
+
+  .arc-row[data-linked]:is(:hover, :focus-within) .arc-row__name {
+    transform: translateX(6px);
+  }
+
+  .arc-row__line {
+    max-width: 58ch;
+    margin: 0;
+    font-size: var(--fs-body);
+    line-height: 1.6;
+    color: var(--ink-2);
+    word-break: keep-all;
+    overflow-wrap: anywhere;
+    text-wrap: pretty;
+  }
+
+  :global(:lang(en)) .arc-row__line {
+    max-width: 64ch;
+  }
+
+  .arc-row__grade {
+    margin-right: 0.6em;
+    font-weight: 600;
+    color: var(--gold-hi);
+  }
+
+  /* ── period and kind ── */
+  .arc-row__meta {
+    grid-area: meta;
+    display: grid;
+    justify-items: end;
+    align-content: start;
+    gap: 0.4rem;
+    margin: 0;
+    padding-top: 0.3rem;
+    text-align: right;
+  }
+
+  .arc-row__period {
+    font-family: var(--font-mono);
+    font-size: 0.9375rem;
+    font-weight: 450;
+    line-height: 1.3;
+    letter-spacing: 0.02em;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    color: var(--ink-2);
+  }
+
+  .arc-row__kind {
+    font-size: 0.9375rem;
+    font-weight: 500;
+    line-height: 1.35;
+    color: var(--ink-3);
+    white-space: nowrap;
+  }
+
+  .arc-row__status[data-tone='gold'] {
+    color: var(--gold-hi);
+  }
+
+  .arc-row__dot {
+    margin-inline: 0.35em;
+    color: var(--ink-4);
+  }
+
+  /* ── arrow ── */
+  .arc-row__arrow {
+    grid-area: arrow;
+    display: grid;
+    place-items: center;
+    height: 2.25rem;
+    color: var(--gold-hi);
+    opacity: 0.55;
+    transition:
+      transform 500ms var(--ease-glide),
+      opacity 400ms var(--ease-glide);
+  }
+
+  .arc-row[data-linked]:is(:hover, :focus-within) .arc-row__arrow {
+    opacity: 1;
+    transform: translateX(6px);
+  }
+
+  .arc-row[data-linked]:is(:hover, :focus-within) .arc-row__arrow:has(:global([data-icon='arrow-out'])) {
+    transform: translate(4px, -4px);
+  }
+
+  /* ── quiet rows: stopped attempts, the unreached-contests count ── */
+  .arc-row[data-quiet] {
+    padding-block: clamp(0.9rem, 1.8vh, 1.15rem);
+  }
+
+  .arc-row[data-quiet] .arc-row__title {
+    font-size: var(--fs-body);
+    font-weight: 500;
+    color: var(--ink-3);
+  }
+
+  .arc-row[data-quiet] .arc-row__icon {
+    color: var(--ink-4);
+  }
+
+  .arc-row[data-quiet] .arc-row__meta {
+    padding-top: 0.1rem;
+  }
+
+  .arc-row[data-quiet] .arc-row__period {
+    color: var(--ink-3);
+  }
+
+  .arc-row[data-quiet] .arc-row__kind {
+    display: none;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .arc-row::after,
+    .arc-row__name,
+    .arc-row__arrow {
+      transition: none;
+    }
+  }
+
+  /* phones: icon beside the title, the period and kind under the line */
+  @media (max-width: 47.99rem) {
+    .arc-row {
+      grid-template-columns: 1.75rem minmax(0, 1fr) 1.25rem;
+      grid-template-areas:
+        'icon main arrow'
+        '. meta .';
+      column-gap: 0.85rem;
+      row-gap: 0.6rem;
+      padding-block: 1.25rem;
+    }
+
+    .arc-row__icon {
+      width: 1.75rem;
+      height: 1.75rem;
+      margin-top: 0.1rem;
+    }
+
+    .arc-row__icon :global(svg) {
+      width: 22px;
+      height: 22px;
+    }
+
+    .arc-row__meta {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: flex-start;
+      align-items: baseline;
+      gap: 0.25rem 0.75rem;
+      padding-top: 0;
+      text-align: left;
+    }
+
+    .arc-row__line {
+      font-size: 1.0625rem;
+    }
+
+    .arc-row__arrow {
+      height: 1.75rem;
+    }
+
+    .arc-row__arrow :global(svg) {
+      width: 18px;
+      height: 18px;
+    }
+
+    /* quiet rows stay on one line: the name, then the year at the end */
+    .arc-row[data-quiet] {
+      grid-template-columns: 1.75rem minmax(0, 1fr) auto;
+      grid-template-areas: 'icon main meta';
+      padding-block: 0.9rem;
+    }
+
+    .arc-row[data-quiet] .arc-row__meta {
+      justify-content: flex-end;
+      padding-top: 0.2rem;
+    }
+  }
+</style>

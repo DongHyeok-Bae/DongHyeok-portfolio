@@ -1,0 +1,636 @@
+/*
+ * Bento grid and tile family (UI v2). Global on purpose: the grid places tiles written by several
+ * components, so the span names and the tile parts live in one file. Imported by Bento.astro and
+ * Tile.astro (Astro loads it once). Owned by the design-system stream (U1). Guide: ./README.md
+ *
+ * Grid: 12 columns from 64rem, 6 from 40rem, 1 below. Gap 12-16px. Rows are --bento-row tall.
+ * Spans (data-span on the tile):
+ *
+ *   name      desktop (12)   tablet (6)   radius
+ *   full      12 × 1         6 × 1        28
+ *   hero       8 × 2         6 × 2        28
+ *   wide       8 × 1         6 × 1        28
+ *   tall       4 × 2         3 × 2        28
+ *   half       6 × 1         3 × 1        20
+ *   third      4 × 1         3 × 1        20
+ *   quarter    3 × 1         3 × 1        20
+ *   custom     --c × --r     --c-md (6)   20  (style="--c:5;--r:2")
+ *
+ * Phones get one column; tiles size to their content, media tiles keep --tile-ratio.
+ */
+
+.bento {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-auto-flow: row dense;
+  gap: var(--bento-gap);
+  /* the tiles lean a little with the pointer (rotate, src/scripts/ui/tiles.ts): give it depth */
+  perspective: 1800px;
+}
+
+@media (min-width: 40rem) {
+  .bento {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    grid-auto-rows: minmax(var(--bento-row), auto);
+  }
+
+  .bento > [data-span] {
+    grid-column: span 6;
+  }
+
+  .bento > :is([data-span='half'], [data-span='third'], [data-span='quarter'], [data-span='tall']) {
+    grid-column: span 3;
+  }
+
+  .bento > :is([data-span='hero'], [data-span='tall']) {
+    grid-row: span 2;
+  }
+
+  .bento > [data-span='custom'] {
+    grid-column: span var(--c-md, 6);
+    grid-row: span var(--r, 1);
+  }
+}
+
+@media (min-width: 64rem) {
+  .bento {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+  }
+
+  .bento > [data-span='full'] {
+    grid-column: span 12;
+  }
+
+  .bento > :is([data-span='hero'], [data-span='wide']) {
+    grid-column: span 8;
+  }
+
+  .bento > [data-span='half'] {
+    grid-column: span 6;
+  }
+
+  .bento > :is([data-span='third'], [data-span='tall']) {
+    grid-column: span 4;
+  }
+
+  .bento > [data-span='quarter'] {
+    grid-column: span 3;
+  }
+
+  .bento > [data-span='custom'] {
+    grid-column: span var(--c, 4);
+  }
+}
+
+/* ── the tile ─────────────────────────────────────────────────────────── */
+.tile {
+  --tile-ratio: auto;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 100%;
+  overflow: hidden;
+  padding: var(--tile-pad);
+  color: var(--ink);
+  text-decoration: none;
+  /* sizes inside a tile follow the tile (cqi): a big number never overflows a narrow tile */
+  container-type: inline-size;
+  /* tiles.ts leans the tile with the `rotate` property; tilt.ts owns `transform` on hover */
+  transform-style: flat;
+}
+
+.tile:is([data-span='full'], [data-span='hero'], [data-span='wide'], [data-span='tall'], [data-big]) {
+  border-radius: var(--r-tile-lg);
+}
+
+.tile[data-flush] {
+  padding: 0;
+}
+
+@media (max-width: 39.99rem) {
+  .tile {
+    min-height: 0;
+  }
+
+  .tile[data-kind='media'] {
+    aspect-ratio: var(--tile-ratio-sm, 4 / 3);
+  }
+
+  .tile[data-kind='media'][data-span='tall'] {
+    aspect-ratio: var(--tile-ratio-sm, 4 / 5);
+  }
+}
+
+/* words inside a tile: one kicker, one title, one line. More goes to the detail page. */
+.tile__kicker {
+  display: flex;
+  align-items: baseline;
+  gap: 0.75em;
+  margin-bottom: 0.9rem;
+  font-family: var(--font-mono);
+  font-size: var(--fs-note);
+  font-weight: 450;
+  letter-spacing: 0.06em;
+  line-height: 1.3;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-2);
+}
+
+/* Korean: no mono face for Hangul, so the sans, untracked (base.css carries the same rule) */
+:lang(ko) .tile__kicker {
+  font-family: var(--font-sans);
+  font-weight: 500;
+  letter-spacing: 0.01em;
+}
+
+/* a linked tile has its arrow in the top-right corner: keep the kicker clear of it */
+.tile:is([data-linked], a) .tile__kicker {
+  padding-right: 2.5rem;
+}
+
+.tile__kicker :is(b, strong, time) {
+  font-weight: 450;
+  color: var(--gold-hi);
+}
+
+/* tile titles in the sans (U5): Hahmlet 800 is kept for scene-level Hangul only, so one serif leads */
+.tile__title {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: var(--fs-tile);
+  font-weight: 650;
+  line-height: 1.12;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+  color: var(--ink);
+}
+
+.tile__line {
+  margin-top: 0.75rem;
+  max-width: 34ch;
+  font-size: clamp(1.125rem, 1.06rem + 0.2vw, 1.25rem);
+  line-height: 1.5;
+  color: var(--ink-2);
+  text-wrap: pretty;
+  /* one line is the rule; a long content line stops after three */
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  overflow: hidden;
+}
+
+/* the tile's words sit at the bottom by default; [data-align='top'] keeps them up */
+.tile__words {
+  position: relative;
+  z-index: 2;
+  margin-top: auto;
+}
+
+.tile[data-align='top'] .tile__words {
+  margin-top: 0;
+}
+
+/* ── whole-tile links ─────────────────────────────────────────────────────
+ * A tile with one destination: the title holds the link (.tile__link) and its ::after covers the
+ * tile, so the whole tile is the target while the accessible name stays the title. Other controls
+ * inside (a film's pause button) sit above it (z-index 5). */
+.tile__link {
+  color: inherit;
+  text-decoration: none;
+}
+
+.tile__link::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  border-radius: inherit;
+}
+
+.tile__link:focus-visible {
+  outline: none;
+}
+
+.tile:has(.tile__link:focus-visible),
+a.tile:focus-visible {
+  outline: 2px solid var(--moon);
+  outline-offset: 3px;
+}
+
+.tile :is(button, [data-film-toggle]) {
+  position: relative;
+  z-index: 5;
+}
+
+/* the arrow in the top-right corner of a linked tile: a bare gold arrow, no box (the whole tile is
+   the link already). ↗ moves up-right on hover, → moves right. */
+.tile__go {
+  position: absolute;
+  top: var(--tile-pad);
+  right: var(--tile-pad);
+  z-index: 3;
+  display: block;
+  line-height: 0;
+  color: var(--gold-hi);
+  filter: drop-shadow(0 1px 6px rgb(5 11 36 / 0.6));
+  transition: transform 500ms var(--ease-glide);
+  pointer-events: none;
+}
+
+.tile:is(:hover, :focus-within) .tile__go {
+  transform: translate(4px, -4px);
+}
+
+.tile:is(:hover, :focus-within) .tile__go:has([data-icon='arrow-right']) {
+  transform: translateX(6px);
+}
+
+/* the light sweep across a linked tile on hover (transform only) */
+.tile__sweep {
+  position: absolute;
+  inset: -20% auto -20% 0;
+  z-index: 3;
+  width: 45%;
+  background: linear-gradient(
+    100deg,
+    transparent,
+    rgb(255 244 200 / 0.05) 35%,
+    rgb(255 227 154 / 0.16) 50%,
+    rgb(255 244 200 / 0.05) 65%,
+    transparent
+  );
+  transform: translateX(-120%) skewX(-12deg);
+  pointer-events: none;
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .tile:is(:hover, :focus-within) .tile__sweep {
+    transform: translateX(330%) skewX(-12deg);
+    transition: transform 1100ms var(--ease-glide);
+  }
+}
+
+/* ── media tile ───────────────────────────────────────────────────────── */
+.tile__media {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  border-radius: inherit;
+  background: var(--abyss);
+}
+
+.tile__media :is(picture, img, video) {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.tile__media img {
+  object-fit: var(--tile-fit, cover);
+  object-position: var(--tile-pos, 50% 50%);
+  transition: transform 600ms var(--ease-glide);
+}
+
+/* hover: the hairline brightens (.glass) and the picture comes 2% closer. No 3D tilt. */
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .tile[data-kind='media']:is(:hover, :focus-within) .tile__media :is(img, .film__stage) {
+    transform: scale(1.02);
+  }
+
+  .tile__media .film__stage {
+    transition: transform 600ms var(--ease-glide);
+  }
+}
+
+/* a film filling the tile */
+.tile__media .film,
+.tile__media .film__stage {
+  height: 100%;
+}
+
+.tile__media .film__stage {
+  aspect-ratio: auto !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+
+.tile__media .film__video {
+  object-fit: var(--tile-fit, cover);
+}
+
+.tile__media .film__toggle {
+  z-index: 5;
+}
+
+/* a device frame standing in the tile, on a soft gold floor. The media box is a size container, so
+   the device is sized to fit both the tile's width and its height (cqw / cqh, MediaTile defaults). */
+.tile__media[data-device] {
+  container-type: size;
+  display: grid;
+  place-items: center;
+  padding: var(--tile-pad) var(--tile-pad) calc(var(--tile-pad) + 4.5rem);
+  background:
+    radial-gradient(60% 50% at 50% 78%, rgb(255 194 61 / 0.16), transparent 70%),
+    radial-gradient(90% 70% at 50% 100%, rgb(22 39 110 / 0.75), transparent 75%),
+    rgb(5 11 36 / 0.35);
+}
+
+.tile__media[data-device] .device {
+  max-height: 100%;
+}
+
+/* wide tiles with words: the device stands on the right, the words keep the left */
+.tile[data-words]:is([data-span='half'], [data-span='wide'], [data-span='hero'], [data-span='full']) .tile__media[data-device] {
+  justify-items: end;
+  padding: var(--tile-pad) calc(var(--tile-pad) * 1.5) var(--tile-pad) 42%;
+  background:
+    radial-gradient(45% 60% at 72% 80%, rgb(255 194 61 / 0.16), transparent 70%),
+    radial-gradient(90% 70% at 70% 100%, rgb(22 39 110 / 0.75), transparent 75%),
+    rgb(5 11 36 / 0.35);
+}
+
+.tile[data-words]:is([data-span='half'], [data-span='wide'], [data-span='hero'], [data-span='full'])[data-kind='media']::after {
+  background: radial-gradient(70% 80% at 0% 100%, rgb(5 11 36 / 0.6), transparent 70%);
+}
+
+/* words over a picture: a soft gradient from the bottom-left, no frame */
+.tile[data-kind='media'] .tile__words {
+  padding-top: 4rem;
+}
+
+.tile[data-kind='media'][data-words]::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border-radius: inherit;
+  background:
+    linear-gradient(to top, rgb(5 11 36 / 0.88), rgb(5 11 36 / 0.55) 28%, rgb(5 11 36 / 0.12) 55%, transparent 72%),
+    radial-gradient(80% 60% at 0% 100%, rgb(5 11 36 / 0.5), transparent 70%);
+  pointer-events: none;
+}
+
+.tile[data-kind='media'] .tile__title {
+  text-shadow: 0 1px 18px rgb(5 11 36 / 0.6);
+}
+
+/* ── stat tile ────────────────────────────────────────────────────────── */
+.tile[data-kind='stat'] {
+  justify-content: space-between;
+}
+
+.tile__stat {
+  display: flex;
+  align-items: baseline;
+  gap: 0.08em;
+  margin: 0;
+  font-family: var(--font-display);
+  color: var(--gold-hi);
+  white-space: nowrap;
+}
+
+.tile__stat-value {
+  font-size: min(var(--fs-stat), var(--stat-fit, 30cqi));
+  font-weight: var(--fw-thin);
+  line-height: 0.82;
+  letter-spacing: -0.055em;
+  font-variant-numeric: lining-nums tabular-nums;
+  text-shadow: 0 0 0.35em rgb(255 194 61 / calc(0.1 + 0.18 * var(--world-glow, 0.6)));
+}
+
+.tile__stat-unit {
+  font-size: min(clamp(1.5rem, 1.1rem + 1.2vw, 2.5rem), 9cqi);
+  font-weight: var(--fw-light);
+  letter-spacing: -0.01em;
+  color: var(--gold-glow);
+}
+
+.tile__stat-unit--pre {
+  align-self: flex-start;
+  margin-top: 0.35em;
+}
+
+.tile[data-kind='stat'] .tile__line {
+  margin-top: 1.25rem;
+  color: var(--ink);
+}
+
+.tile__asof {
+  margin-top: 0.5rem;
+  font-family: var(--font-mono);
+  font-size: var(--fs-note);
+  letter-spacing: 0.08em;
+  color: var(--ink-3);
+}
+
+/* ── logo tile ────────────────────────────────────────────────────────── */
+.tile__logo {
+  display: grid;
+  place-items: center;
+  width: clamp(4.5rem, 3.5rem + 2.5vw, 6rem);
+  aspect-ratio: 1;
+  margin-bottom: 1.5rem;
+  padding: 0.75rem;
+  border-radius: 16px;
+  background: rgb(238 243 255 / 0.94);
+  box-shadow: 0 0 0 1px rgb(255 227 154 / 0.25), 0 0 40px -10px rgb(255 194 61 / 0.35);
+}
+
+.tile__logo[data-plate='none'] {
+  padding: 0;
+  background: none;
+  box-shadow: none;
+}
+
+.tile__logo img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+/* ── list tile ────────────────────────────────────────────────────────── */
+.tile__rows {
+  display: grid;
+  margin-top: 1.25rem;
+}
+
+.tile__row {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 1rem;
+  min-height: 3.75rem;
+  padding-block: 0.7rem;
+  border-top: 1px solid var(--line-10);
+  color: inherit;
+  text-decoration: none;
+}
+
+.tile__row:last-child {
+  border-bottom: 1px solid var(--line-10);
+}
+
+.tile__row-icon {
+  color: var(--gold-hi);
+}
+
+.tile__row-title {
+  font-size: clamp(1.0625rem, 1rem + 0.25vw, 1.25rem);
+  font-weight: var(--fw-medium);
+  line-height: 1.35;
+  color: var(--ink);
+}
+
+.tile__row-year {
+  font-family: var(--font-mono);
+  font-size: var(--fs-note);
+  letter-spacing: 0.06em;
+  font-variant-numeric: tabular-nums;
+  color: var(--gold-hi);
+}
+
+a.tile__row .tile__row-title {
+  background: linear-gradient(currentColor, currentColor) 0 100% / 0% 1px no-repeat;
+  transition: background-size 600ms var(--ease-glide);
+}
+
+a.tile__row:is(:hover, :focus-visible) .tile__row-title {
+  background-size: 100% 1px;
+}
+
+/* ── timeline tile ────────────────────────────────────────────────────── */
+.tile__tl {
+  --tl-n: 4;
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(var(--tl-n), minmax(0, 1fr));
+  gap: 1rem;
+  margin-top: auto;
+  padding-top: 2rem;
+}
+
+/* the process line: a hairline, gold up to the active step */
+.tile__tl::before,
+.tile__tl::after {
+  content: '';
+  position: absolute;
+  top: calc(2rem + var(--tl-dot-y, 0.375rem));
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: var(--line-20);
+}
+
+.tile__tl::after {
+  right: auto;
+  /* up to the active dot: column i starts at i × (width + gap) / n */
+  width: calc((100% + 1rem) * var(--tl-i, 0) / var(--tl-n) + 0.375rem);
+  background: linear-gradient(to right, rgb(255 194 61 / 0.25), var(--gold));
+  box-shadow: 0 0 12px rgb(255 194 61 / 0.5);
+}
+
+.tile__step {
+  position: relative;
+  display: grid;
+  align-content: start;
+  gap: 0.35rem;
+  min-width: 0;
+}
+
+.tile__dot {
+  position: relative;
+  z-index: 1;
+  width: 0.75rem;
+  height: 0.75rem;
+  margin-bottom: 1.25rem;
+  border-radius: 50%;
+  background: var(--night);
+  box-shadow: inset 0 0 0 1px var(--line-20);
+}
+
+.tile__step[data-state='done'] .tile__dot {
+  background: var(--sand-shade);
+  box-shadow: none;
+}
+
+.tile__step[data-state='active'] .tile__dot {
+  background: var(--gold);
+  box-shadow:
+    0 0 0 4px rgb(255 194 61 / 0.18),
+    0 0 18px 2px rgb(255 194 61 / 0.6);
+}
+
+.tile__month {
+  display: flex;
+  align-items: baseline;
+  gap: 0.4rem;
+  font-family: var(--font-display);
+  font-weight: var(--fw-thin);
+  line-height: 0.9;
+  letter-spacing: -0.04em;
+  color: var(--ink-2);
+}
+
+.tile__month-n {
+  font-size: clamp(2.75rem, 2rem + 2.2vw, 4.5rem);
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+.tile__month-y {
+  font-family: var(--font-mono);
+  font-size: var(--fs-note);
+  font-weight: 450;
+  letter-spacing: 0.06em;
+  color: var(--ink-3);
+}
+
+.tile__step[data-state='active'] .tile__month {
+  color: var(--gold-hi);
+}
+
+.tile__step-label {
+  font-size: clamp(1rem, 0.96rem + 0.2vw, 1.125rem);
+  line-height: 1.4;
+  color: var(--ink-2);
+}
+
+.tile__step[data-state='active'] .tile__step-label {
+  color: var(--ink);
+}
+
+@media (max-width: 47.99rem) {
+  .tile__tl {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.25rem;
+    padding-top: 1.5rem;
+    padding-left: 1.75rem;
+  }
+
+  .tile__tl::before,
+  .tile__tl::after {
+    top: 1.5rem;
+    bottom: 0;
+    left: 0.375rem;
+    right: auto;
+    width: 1px;
+    height: auto;
+  }
+
+  .tile__tl::after {
+    width: 1px;
+    height: var(--tl-fill-v, 0%);
+    bottom: auto;
+    background: linear-gradient(to bottom, rgb(255 194 61 / 0.25), var(--gold));
+  }
+
+  .tile__dot {
+    position: absolute;
+    left: -1.75rem;
+    top: 0.75rem;
+    margin: 0;
+  }
+}

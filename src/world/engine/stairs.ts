@@ -1,30 +1,33 @@
-// The sand stairs.
-//  - blocks: one instanced block of tamped sand per step, with worn round edges
-//    and the same sand as the dunes. A step that is not built yet is only a thin
-//    mist of grains holding its outline, all the way up toward the star; as the
-//    walker nears, the grains fill in until it is solid. Behind the walker it sags
-//    and comes apart grain by grain. Everything is a function of uWalker, so
-//    scrolling back rebuilds exactly what fell.
-//  - grains: points that swirl in while a step gathers and let go as it crumbles.
-//  - pours: sand running off the lips, and sheets of it under a crumbling step.
-//  - ribbon: loose sand drifting along the route ahead, thinning into the stars.
+// The sand stairs, made of golden dreamsand.
+//  - blocks: one instanced block of tamped sand per step, with worn round edges, lit like the
+//    dunes (Journey diffuse contrast, indigo shadow) plus a light of its own: the round edges and
+//    a gathering step glow, grains glint gold. A step that is not built yet is a thin lace of
+//    dreamsand keeping its outline, all the way up toward the star; as the walker nears, the lace
+//    fills in until it is solid. Behind the walker it sags and comes apart, burning away at a gold
+//    edge. The lace is world-space noise fixed to the step (no screen-space dither), with soft
+//    edges through MSAA coverage where the scene target is multisampled. Everything is a function
+//    of uWalker, so scrolling back rebuilds exactly what fell. Drawn in three parts (whole steps,
+//    steps ahead, steps behind), each over only the steps it can hold.
+//  - grains: gold points that swirl in while a step gathers and let go as it crumbles (additive).
+//  - pours: gold sand running off the lips, and sheets of it under a crumbling step (additive).
+//  - ribbon: loose gold sand drifting along the route ahead, thinning into the stars.
 import {
   AdditiveBlending,
   BoxGeometry,
   BufferAttribute,
   BufferGeometry,
   DoubleSide,
+  FrontSide,
   Group,
   InstancedBufferAttribute,
   InstancedBufferGeometry,
   Mesh,
-  NormalBlending,
   Points,
   ShaderMaterial,
   type IUniform,
 } from 'three';
-import { COMMON_GLSL, OUT_GLSL } from './glsl';
-import { N_STEPS, WIN } from './layout';
+import { COMMON_GLSL, DREAM_LIGHT_GLSL, OUT_GLSL, SAND_GLSL } from './glsl';
+import { CRUMBLE_FAR, LEAD, N_STEPS, WIN } from './layout';
 import type { TierSpec } from '../config';
 
 /** Block shape and life, shared by the block mesh and whatever sits on it. */
@@ -67,30 +70,45 @@ export function createStairs(spec: TierSpec, shared: Record<string, IUniform>, d
 
   // ── blocks ─────────────────────────────────────────────────────────────
   const box = rich ? new BoxGeometry(1, 1, 1, 10, 4, 6) : new BoxGeometry(1, 1, 1, 6, 3, 4);
-  const ig = new InstancedBufferGeometry();
-  ig.index = box.index;
-  ig.setAttribute('position', box.getAttribute('position'));
-  const steps = new Float32Array(N_STEPS);
-  for (let i = 0; i < N_STEPS; i++) steps[i] = i;
-  ig.setAttribute('aStep', new InstancedBufferAttribute(steps, 1));
-  ig.instanceCount = N_STEPS;
 
-  const blocks = new Mesh(
-    ig,
+  // Three draws of the same blocks, each collapsing the steps that belong to another:
+  //   whole  — gathered and not yet going: no holes, so no discard, back faces culled, and the GPU
+  //            can reject hidden pixels early
+  //   ahead  — still gathering: a lace with holes, front faces only (the long column up to the star
+  //            is mostly loose mist, which is shaded cheaply)
+  //   behind — coming apart near the eye: both sides, you see into the melting block
+  // Holes get soft edges through MSAA coverage (alpha to coverage) where the scene target is
+  // multisampled, hard ones otherwise.
+  type Part = 'whole' | 'ahead' | 'behind';
+  const a2c = 'MSAA' in defines;
+  const blockMaterial = (part: Part) =>
     new ShaderMaterial({
-      uniforms: shared,
-      defines,
-      side: DoubleSide,
+      uniforms: { ...shared, uFrom: { value: 1 } },
+      defines: {
+        ...defines,
+        ...(part !== 'whole' ? { PARTIAL: '' } : { WHOLE: '' }),
+        ...(part === 'ahead' ? { AHEAD: '' } : part === 'behind' ? { BEHIND: '' } : {}),
+        ...(part !== 'whole' && a2c ? { SOFT_EDGE: '' } : {}),
+        ...(spec.glitter >= 2 ? { GLITTER2: '' } : {}),
+        ...(spec.twinkle ? { TWINKLE: '' } : {}),
+      },
+      side: part === 'behind' ? DoubleSide : FrontSide, // a whole step is a closed block
+      alphaToCoverage: part !== 'whole' && a2c,
       vertexShader: /* glsl */ `
         ${COMMON_GLSL}
         ${BLOCK_GLSL}
-        attribute float aStep;
+        uniform float uFrom; // first step this draw covers (the whole steps also draw step 0 first)
         varying vec3 vL;
         varying vec3 vW;
         varying vec3 vN;
+        varying vec3 vNL; // normal in the step's own frame (rounded edges blend between faces)
         varying vec4 vS; // built, crumbled, seed, step index
         void main(){
-          float i = aStep;
+          #ifdef WHOLE
+          float i = gl_InstanceID == 0 ? 0.0 : uFrom + float(gl_InstanceID - 1);
+          #else
+          float i = uFrom + float(gl_InstanceID);
+          #endif
           float b = stepBuilt(i, uWalker);
           float k = stepCrumbled(i, uWalker);
           vec3 u = vec3(position.x, position.y - 0.5, position.z);
@@ -100,91 +118,202 @@ export function createStairs(spec: TierSpec, shared: Record<string, IUniform>, d
           vec3 wp = stepToWorld(i, l);
           vW = wp;
           vN = stepDirToWorld(i, n);
+          vNL = n;
           vS = vec4(b, k, hash11(i*7.31 + 1.7), i);
+          // a step is whole once it has gathered (b >= 0.92) and until it starts to go (k > 0.1)
+          bool behind = k > 0.1;
+          bool whole = b >= 0.92 && !behind;
+          #if defined(BEHIND)
+          bool mine = behind;
+          #elif defined(AHEAD)
+          bool mine = !whole && !behind;
+          #else
+          bool mine = whole;
+          #endif
+          if (!mine) wp = vec3(0.0, -1e5, 0.0);
           if (k >= 0.99) wp = vec3(0.0, -1e5, 0.0); // gone
           gl_Position = projectionMatrix * viewMatrix * vec4(wp, 1.0);
         }`,
       fragmentShader: /* glsl */ `
         ${COMMON_GLSL}
         ${OUT_GLSL}
+        ${SAND_GLSL}
+        ${DREAM_LIGHT_GLSL}
         varying vec3 vL;
         varying vec3 vW;
         varying vec3 vN;
+        varying vec3 vNL;
         varying vec4 vS;
         void main(){
           float b = vS.x, k = vS.y, seed = vS.z, idx = vS.w;
           vec3 toCam = uCam - vW;
           float dist = length(toCam);
           vec3 V = toCam/dist;
+          vec3 nl = normalize(vNL);
+          vec3 an = abs(nl);
 
-          // How much of the step is there. Unbuilt: a drifting mist of grains that
-          // keeps its outline. Built: all of it. Crumbling: thinning out again.
-          float mist = 0.13*(0.3 + 1.4*vnoise3(vW*0.45 + vec3(uTime*0.22, uTime*0.05, -uTime*0.1)));
-          mist *= 1.0 - smoothstep(N_STEPS - 5.0, N_STEPS - 0.5, idx);
-          float there = mix(mist, 1.0, smoothstep(0.10, 0.92, b))*(1.0 - smoothstep(0.10, 0.97, k));
-          float fresh = 0.0;
-          if (there < 0.995) {
-            // grains about a pixel and a half across, whatever the distance
-            float cell = 0.011*exp2(floor(log2(max(1.7*dist/uProj/0.011, 1.0))));
-            float g = hash31(floor(vL/cell) + seed*17.0);
-            if (g > there) discard;
-            fresh = smoothstep(there - 0.25, there, g);
+          // ── how much of the step is there ──
+          // Unbuilt: a thin lace of dreamsand that keeps the outline, drifting. Built: all of it.
+          // Crumbling: the lace again, burning away at a gold edge. The pattern is fixed to the
+          // step (world space), so it never crawls over the screen; its finer octave fades out
+          // before it would alias.
+          float there = 1.0, cover = 1.0, seam = 0.0;
+          #ifdef PARTIAL
+          float mist = 0.0;
+          if (b < 0.92) {
+            mist = 0.16*(0.35 + 1.3*vnoise3(vW*0.45 + vec3(uTime*0.22, uTime*0.05, -uTime*0.1)));
+            mist *= 1.0 - smoothstep(N_STEPS - 5.0, N_STEPS - 0.5, idx);
+            // past the steps that are gathering, only a hint of the column is left (seen end-on from
+            // below, the overlapping lace of a hundred steps read as a solid lattice tower)
+            mist *= 1.0 - 0.9*smoothstep(uWalker + LEAD + SPAN - 3.0, uWalker + LEAD + SPAN + 14.0, idx);
           }
+          there = mix(mist, 1.0, smoothstep(0.10, 0.92, b))*(1.0 - smoothstep(0.10, 0.97, k));
+          float foot = length(fwidth(vL));      // metres per pixel here (outside the branch: derivatives)
+          if (there < 0.999) {
+            vec3 q = vL + seed*17.0;
+            float fineF = 1.0 - smoothstep(0.5, 1.0, foot*11.0);
+            float n2 = 0.5;
+            if (fineF > 0.0) n2 = mix(0.5, vnoise3(q*11.0 + 5.0), fineF);
+            float n = 0.6*vnoise3(q*3.3) + 0.4*n2;
+            float thr = mix(0.04, 0.9, 1.0 - there);
+            float w = foot*(2.0 + 4.4*fineF) + 0.004;   // about how much n changes across a pixel
+            cover = smoothstep(thr - w, thr + w, n);
+            // where the lace is almost nothing, so is its coverage: far away the anti-aliasing width
+            // alone would leave every step a faint film, and a hundred of them in a row a solid column
+            cover *= smoothstep(0.01, 0.1, there);
+            seam = (1.0 - smoothstep(w, w + 0.03, n - thr))*cover;
+          }
+          #ifdef SOFT_EDGE
+          if (cover < 0.02) discard;
+          #else
+          if (cover < 0.5) discard;
+          cover = 1.0;
+          #endif
+          // loose mist: nothing of the sand's own light shows yet, only the dreamsand lace
+          if (there < 0.25) {
+            vec3 c = mix(DREAM_GOLD*0.34 + SAND*MOON_COL*1.2, mix(DREAM_AMBER, DREAM_GLOW, seam)*0.75, seam);
+            gl_FragColor = worldOut(applyFog(c*(gl_FrontFacing ? 1.0 : 0.8), vW), cover);
+            return;
+          }
+          #endif
 
           vec3 N = normalize(vN)*(gl_FrontFacing ? 1.0 : -1.0);
           float top = smoothstep(0.35, 0.8, vN.y);
-          float nearF = 1.0 - smoothstep(8.0, 34.0, dist);
-          #ifdef LITE
-          float g1 = vnoise3(vW*57.0);
-          vec3 gn = vec3(g1, fract(g1*7.3), fract(g1*13.7)) - 0.5;
-          vec3 lumps = vec3(0.0);
-          #else
-          vec3 gn = vec3(vnoise3(vW*57.0), vnoise3(vW*57.0 + 9.0), vnoise3(vW*57.0 + 5.0)) - 0.5;
-          vec3 lumps = vec3(vnoise3(vL*4.2 + seed*3.0), vnoise3(vL*4.2 + 21.0), vnoise3(vL*4.2 + 47.0)) - 0.5;
-          #endif
+
+          // packed grains: facets of the glitter texture, filtered with distance (no salt and pepper)
+          vec2 guv = (an.y > max(an.x, an.z) ? vL.xz : an.x > an.z ? vL.zy : vL.xy)*(1.0/3.0) + seed*7.0;
+          vec2 gdx = dFdx(guv)*0.5, gdy = dFdy(guv)*0.5;
+          vec4 gt = textureGrad(tGlitter, guv, gdx, gdy);
+          vec3 gn = (gt.rgb*2.0 - 1.0)*(1.0 - smoothstep(0.5, 1.0, length(fwidth(guv))*256.0));
+          // tamped sand is mottled a few centimetres across
+          float mottle = textureGrad(tGlitter, guv*0.27 + 0.5, gdx*0.54, gdy*0.54).a;
+          // soft lumps (rgb) and a broad tone (a) of the tamped sand, about 25 cm across
+          vec4 ln = textureGrad(tNoise, guv*0.06 + seed*3.1, gdx*0.12, gdy*0.12);
+          vec3 lumps = ln.rgb - 0.5;
           // the tread carries the same wind ripples as the dunes
-          float rip = cos(dot(vW.xz, vec2(0.87, 0.49))*24.0 + vnoise(vW.xz*0.9)*7.0)*0.06*top*nearF*smoothstep(0.3, 0.7, vnoise(vW.xz*0.6 + 3.0));
-          N = normalize(N + gn*0.26*nearF + lumps*0.13 + vec3(0.87, 0.0, 0.49)*rip);
+          vec2 rq = mat2(WIND.x, -WIND.y, WIND.y, WIND.x)*vW.xz*(1.0/2.9);
+          vec2 rp = (texture(tRipple, rq).rg*2.0 - 1.0)*0.12*top*(1.0 - smoothstep(6.0, 22.0, dist));
+          N = normalize(N + gn*0.2 + lumps*0.13 + vec3(rp.x*WIND.x - rp.y*WIND.y, 0.0, rp.x*WIND.y + rp.y*WIND.x));
 
           // the same sand as the dunes, laid down in tamped layers
           float layers = smoothstep(0.5, 0.95, vnoise(vec2((vL.x + vL.z)*0.35 + seed*9.0, vL.y*13.0)));
-          float tone = 0.97 + 0.10*(vnoise3(vL*3.0 + seed*9.0) - 0.5) + 0.05*(vnoise3(vW*41.0) - 0.5) - 0.05*layers*(1.0 - top);
+          float tone = 1.0 + 0.14*(ln.a - 0.5) + 0.16*(gt.a - 0.5) + 0.12*(mottle - 0.5) - 0.06*layers*(1.0 - top);
           // sand running down the faces
-          float along = mix(vL.x, vL.z, step(0.5, abs(vN.x)));
-          float run = vnoise(vec2(along*7.5 + seed*31.0, vL.y*1.7 + uTime*1.15));
-          run = smoothstep(0.58, 0.78, run)*smoothstep(0.38, 0.66, vnoise(vec2(along*1.2 + seed*5.0, uTime*0.11 + seed*3.0)))*(1.0 - top);
-          vec3 albedo = SAND*tone*(1.0 + 0.32*run + 0.45*fresh);
+          float run = 0.0;
+          #ifndef LITE
+          if (top < 0.99) {
+            float along = mix(vL.x, vL.z, step(0.5, abs(vN.x)));
+            run = vnoise(vec2(along*7.5 + seed*31.0, vL.y*1.7 + uTime*1.15));
+            run = smoothstep(0.58, 0.78, run)*smoothstep(0.38, 0.66, vnoise(vec2(along*1.2 + seed*5.0, uTime*0.11 + seed*3.0)))*(1.0 - top);
+          }
+          #endif
+          vec3 albedo = SAND*tone*(1.0 + 0.3*run);
 
           float hz = BLOCK_D*0.5;
           float ao = mix(1.0, mix(0.55, 1.0, smoothstep(-hz, -hz*0.2, vL.z)), top);           // under the next riser
           ao *= mix(mix(0.5, 1.0, smoothstep(1.2, 0.0, -vL.y)), 1.0, top);                     // down the sides
-          float ndl = dot(N, MOON_DIR);
-          float diff = max((ndl + 0.08)/1.08, 0.0);
-          vec3 bounce = vec3(0.060, 0.054, 0.045)*(0.75 - 0.45*N.y)*smoothstep(1.3, 0.0, -vL.y); // the moonlit tread below
-          // moonlight on the stairs is a touch fuller and warmer than on the dunes: this is the thing that was built
-          vec3 key = vec3(0.56, 0.535, 0.52);
-          vec3 col = albedo*(key*diff + SKY_AMB*(0.7 + 0.5*N.y)*1.4 + bounce)*ao;
-          float rim = pow(clamp(1.0 - dot(N, V), 0.0, 1.0), 3.0);
-          col += albedo*key*rim*0.30*max(ndl + 0.45, 0.0);
 
-          // the river lights the stairs from underneath
+          // moonlight: fuller than on the dunes (this is the thing that was built), the same
+          // crisp turn from lit gold into the indigo shadow
+          const float KEY = 2.8;
+          float lit = sandDiffuse(N, MOON_DIR);
+          vec3 shade = SAND_SHADOW*(0.75 + 0.35*N.y) + albedo*SKY_AMB*0.3*(0.6 + 0.4*N.y);
+          vec3 bounce = albedo*MOON_COL*0.4*(0.75 - 0.45*N.y)*smoothstep(1.3, 0.0, -vL.y);     // the moonlit tread below
+          vec3 col = (sandTone(shade, albedo*MOON_COL*KEY*sandForm(N, MOON_DIR), lit) + bounce)*ao;
+          col += sandSheen(N, V, MOON_DIR, dist, 0.2, 0.4)*MOON_COL*KEY*mix(albedo, vec3(1.0), 0.15)*smoothstep(-0.2, 0.3, dot(N, MOON_DIR));
+
+          // the gold flow lights the stairs from underneath
           float glow = riverGlow(vW);
           vec3 Lr = riverLightDir(vW);
-          col += mix(albedo, vec3(0.7), 0.5)*vec3(0.22, 0.74, 0.95)*glow*max(dot(N, Lr)*0.85 + 0.15, 0.0)*0.6;
+          col += albedo*FLOW_COL*glow*max(dot(N, Lr)*0.85 + 0.15, 0.0)*0.6*uFx.y;
+          // the light ribbons' heads pass close by
+          col += albedo*dreamLight(vW, N)*(0.5 + 0.5*ao);
 
-          col += vec3(0.80, 0.88, 1.0)*sparkle(vW.xz + vW.y*3.0, N, V, MOON_DIR, dist, 44.0)*0.9*(0.3 + 0.7*diff);
+          // ── dreamsand: it holds light of its own ──
+          float edge = smoothstep(0.06, 0.28, 1.0 - max(an.x, max(an.y, an.z)));             // the worn round edges
+          float gather = smoothstep(0.02, 0.4, b)*(1.0 - smoothstep(0.75, 1.0, b));            // while it gathers
+          float fres = pow(1.0 - clamp(abs(dot(N, V)), 0.0, 1.0), 3.0);
+          float pulse = 0.8 + 0.2*sin(uTime*1.7 + idx*0.9);
+          col += DREAM_GOLD*(0.02*fres + 0.05*edge*(0.6 + 0.4*lit) + 0.16*gather*pulse)*(0.5 + 0.5*ao);
+
+          // glints: gold on the steps, silver where the moon is strongest
+          float power = mix(600.0, 240.0, smoothstep(3.0, 30.0, dist));
+          float gm = 0.0;
+          if (dist < 30.0) gm = glint(facet(gt, guv, gdx, gdy, V, 0.8), N, V, MOON_DIR, power)*(1.0 - smoothstep(14.0, 30.0, dist));
+          col += mix(DREAM_AMBER*0.9, GLINT_MOON, 0.3*lit)*min(gm*GLINT_HDR*0.6, 24.0)*(0.25 + 0.75*lit)*ao*(0.4 + 0.6*top);
+          if (dist < 30.0) {
+            vec4 dk = dreamKey(vW);
+            if (dk.w > 0.02) col += DREAM_AMBER*min(glint(facet(gt, guv, gdx, gdy, V, 0.8), N, V, dk.xyz, 300.0)*GLINT_HDR*0.5, 12.0)*min(dk.w, 1.0)*(1.0 - smoothstep(14.0, 30.0, dist));
+          }
+
           if (!gl_FrontFacing) col *= 0.8;
-          // not yet a step: loose grains in the air, lit from every side
-          float solid = smoothstep(0.25, 0.9, there);
-          col = mix(SAND*(MOON_COL*1.5 + SKY_AMB*2.0 + vec3(0.22, 0.74, 0.95)*glow*0.4), col, solid);
+          #ifdef PARTIAL
+          // not yet a step: the lace is loose dreamsand in the air, lit from inside
+          // (a step coming apart stays sand until little of it is left; only its edges burn)
+          float solid = k > 0.01 ? smoothstep(0.05, 0.45, there) : smoothstep(0.25, 0.9, there);
+          col = mix(DREAM_GOLD*(0.22 + 0.3*gt.a) + albedo*MOON_COL*1.4, col, solid);
+          // the edge of the lace: faint while it is loose mist, glowing as it gathers, burning as it
+          // comes apart (HDR: the bloom makes it glow)
+          // (blended toward amber, not added on top: on top of lit sand it would run to white)
+          float seamK = k > 0.01 ? 1.3 : mix(0.5, 0.8, smoothstep(0.08, 0.6, b));
+          col = mix(col, mix(DREAM_EMBER, DREAM_AMBER, seam)*seamK, seam);
+          #endif
 
           col = applyFog(col, vW);
-          gl_FragColor = worldOut(col, 1.0);
+          gl_FragColor = worldOut(col, cover);
         }`,
-    }),
-  );
-  blocks.frustumCulled = false;
-  group.add(blocks);
+    });
+  const parts = (['whole', 'ahead', 'behind'] as Part[]).map((part) => {
+    const g = new InstancedBufferGeometry();
+    g.index = box.index;
+    g.setAttribute('position', box.getAttribute('position'));
+    const blocks = new Mesh(g, blockMaterial(part));
+    blocks.frustumCulled = false;
+    group.add(blocks);
+    return { part, g, from: (blocks.material as ShaderMaterial).uniforms.uFrom };
+  });
+  /**
+   * Which steps each draw covers, from where the walker is (a little wider than needed: the
+   * vertex shader still sorts every step exactly, see stepBuilt / stepCrumbled in layout.ts).
+   */
+  function cover(w: number) {
+    const last = N_STEPS - 1;
+    const range = (a: number, b: number) => {
+      const from = Math.max(1, Math.floor(a));
+      return { from, count: Math.max(0, Math.min(last, Math.ceil(b)) - from + 1) };
+    };
+    for (const p of parts) {
+      const r =
+        p.part === 'behind'
+          ? range(w - CRUMBLE_FAR - 1, w)
+          : p.part === 'ahead'
+            ? range(Math.min(w + LEAD - 1, N_STEPS - 16), last) // (the last steps never quite set)
+            : range(w - 3, w + LEAD + 3);
+      p.from.value = r.from;
+      p.g.instanceCount = r.count + (p.part === 'whole' ? 1 : 0); // + step 0, where the child sits
+    }
+  }
+  cover(0);
 
   // ── grains ─────────────────────────────────────────────────────────────
   const per = spec.grains;
@@ -221,7 +350,7 @@ export function createStairs(spec: TierSpec, shared: Record<string, IUniform>, d
       defines,
       transparent: true,
       depthWrite: false,
-      blending: NormalBlending,
+      blending: AdditiveBlending,
       vertexShader: /* glsl */ `
         ${COMMON_GLSL}
         ${BLOCK_GLSL}
@@ -266,8 +395,9 @@ export function createStairs(spec: TierSpec, shared: Record<string, IUniform>, d
           alpha *= clamp(size*0.8, 0.25, 1.0);
           gl_PointSize = clamp(size, 1.0, 5.0);
 
-          vec3 col = SAND*(MOON_COL*(1.0 + 0.9*aRnd.y) + SKY_AMB*2.0) + SAND*vec3(0.25, 0.75, 0.95)*riverGlow(wp)*0.3;
-          col = applyFog(col, wp);
+          // dreamsand: each grain a small gold light, hotter while it is in flight
+          vec3 col = mix(DREAM_AMBER, DREAM_GLOW, aRnd.y)*(0.3 + 0.7*aRnd.x*aRnd.x)*(0.9 + 0.9*go + 0.6*(1.0 - ease)*(1.0 - go));
+          col = fadeFog(col, wp);
           vC = vec4(col, alpha*0.85);
           if (alpha < 0.01) mv.z = 1e5;
           gl_Position = projectionMatrix * mv;
@@ -277,9 +407,10 @@ export function createStairs(spec: TierSpec, shared: Record<string, IUniform>, d
         ${OUT_GLSL}
         varying vec4 vC;
         void main(){
-          float a = smoothstep(0.5, 0.25, length(gl_PointCoord - 0.5))*vC.a;
-          if (a < 0.02) discard;
-          gl_FragColor = worldOut(vC.rgb, a);
+          float r = length(gl_PointCoord - 0.5)*2.0;
+          float a = (smoothstep(1.0, 0.45, r) + 0.6*exp(-r*r*16.0))*vC.a;
+          if (a < 0.01) discard;
+          gl_FragColor = worldGlow(vC.rgb*a);
         }`,
     }),
   );
@@ -335,6 +466,7 @@ export function createStairs(spec: TierSpec, shared: Record<string, IUniform>, d
       defines,
       transparent: true,
       depthWrite: false,
+      blending: AdditiveBlending,
       side: DoubleSide,
       vertexShader: /* glsl */ `
         ${COMMON_GLSL}
@@ -373,8 +505,7 @@ export function createStairs(spec: TierSpec, shared: Record<string, IUniform>, d
                   + vec3(WIND.x, 0.0, WIND.y)*v*v*(0.12 + 0.22*aRnd.y)*len*0.3;
           vUv = vec2(position.x + 0.5, v);
           vP = vec4(strength, len, aRnd.x*40.0, wide);
-          vCol = SAND*(MOON_COL*1.25 + SKY_AMB*1.5) + SAND*vec3(0.25, 0.75, 0.95)*riverGlow(wp)*0.4;
-          vCol = applyFog(vCol, wp);
+          vCol = fadeFog(DREAM_GOLD*0.5 + DREAM_AMBER*0.15, wp);
           if (strength < 0.01) wp = vec3(0.0, -1e5, 0.0);
           gl_Position = projectionMatrix * viewMatrix * vec4(wp, 1.0);
         }`,
@@ -396,7 +527,7 @@ export function createStairs(spec: TierSpec, shared: Record<string, IUniform>, d
           float fade = smoothstep(0.0, 0.03, v)*pow(1.0 - v, mix(2.2, 1.7, wide));
           float a = threads*gaps*across*fade*strength*mix(0.8, 0.62, wide);
           if (a < 0.01) discard;
-          gl_FragColor = worldOut(vCol*(0.8 + 0.5*threads), a);
+          gl_FragColor = worldGlow(vCol*(0.6 + 0.9*threads*threads)*a);
         }`,
     }),
   );
@@ -446,9 +577,9 @@ export function createStairs(spec: TierSpec, shared: Record<string, IUniform>, d
           float tw = 0.6 + 0.4*sin(uTime*(1.0 + 2.0*aRnd.y) + aRnd.x*40.0);
           float alpha = ahead*tail*tw*clamp(size, 0.45, 1.0)*0.6;
           // sand below, starlight toward the far end
-          vec3 sand = SAND*(MOON_COL*2.6 + RIVER_COL*riverGlow(wp)*0.6);
-          vec3 col = mix(sand, vec3(0.62, 0.72, 1.0)*0.75, smoothstep(N_STEPS*0.45, LEN, s));
-          vC = vec4(col*alpha, 1.0);
+          vec3 sand = DREAM_GOLD*(0.35 + 0.4*aRnd.y)*(1.0 + 0.5*riverGlow(wp));
+          vec3 col = mix(sand, DREAM_GLOW*0.9, smoothstep(N_STEPS*0.45, LEN, s));
+          vC = vec4(fadeFog(col*alpha, wp), 1.0);
           gl_PointSize = clamp(size, 1.3, 5.0);
           if (alpha < 0.004) mv.z = 1e5;
           gl_Position = projectionMatrix * mv;
@@ -459,7 +590,7 @@ export function createStairs(spec: TierSpec, shared: Record<string, IUniform>, d
         varying vec4 vC;
         void main(){
           float r = length(gl_PointCoord - 0.5)*2.0;
-          gl_FragColor = worldOut(vC.rgb*smoothstep(1.0, 0.3, r), 1.0);
+          gl_FragColor = worldGlow(vC.rgb*smoothstep(1.0, 0.3, r));
         }`,
     }),
   );
@@ -467,5 +598,5 @@ export function createStairs(spec: TierSpec, shared: Record<string, IUniform>, d
   ribbon.frustumCulled = false;
   if (rn > 0) group.add(ribbon);
 
-  return { group };
+  return { group, update: cover };
 }

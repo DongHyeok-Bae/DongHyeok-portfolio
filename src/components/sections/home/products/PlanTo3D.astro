@@ -1,0 +1,139 @@
+---
+// 2Dto3D in one look: the floor-plan image that goes in and the web 3D model that comes out, two
+// browser windows side by side on the world (no plate), joined by a gold arrow. Part of the
+// products chapter (../Products.astro).
+//
+// Both pictures are the same plan (content: '같은 평면도의 벽을 회색 입체로 세운 3D 결과'), so the
+// pair is honest. Both windows share one screen ratio (7 / 4): the plan loses its title strip at the
+// bottom, the 3D render keeps every wall. Each window wipes in with a gold seam (MediaReveal), the
+// result a beat after the input; the arrow draws itself between them. On phones the pair stacks and
+// the arrow points down.
+import DeviceFrame from '../../../ui/DeviceFrame.astro';
+import MediaReveal from '../../../ui/MediaReveal.astro';
+import Icon from '../../../../icons/Icon.astro';
+import type { ContentPhoto } from '../../../../lib/content';
+import { pick, t, type Lang } from '../../../../i18n';
+
+interface Props {
+  before: ContentPhoto;
+  after: ContentPhoto;
+  lang: Lang;
+  class?: string;
+}
+
+const { before, after, lang, class: className } = Astro.props;
+const SIZES = '(min-width: 64rem) 44vw, (min-width: 40rem) 46vw, 92vw';
+---
+
+<figure class:list={['p2', className]} aria-label={t(lang, 'products.pair.label')}>
+  <MediaReveal class="p2__win p2__win--before" radius="var(--r-panel)">
+    <DeviceFrame
+      kind="browser"
+      src={before.src}
+      alt={pick(before.alt, lang)}
+      label={t(lang, 'products.pair.before')}
+      ratio="7 / 4"
+      position="50% 0%"
+      tilt={false}
+      glow={false}
+      sizes={SIZES}
+      widths={[480, 720, 960, 1280]}
+    />
+  </MediaReveal>
+
+  <span class="p2__arrow" aria-hidden="true">
+    <Icon name="arrow-right" size={56} class="p2__arrow-x" draw={0.45} />
+    <Icon name="arrow-down" size={40} class="p2__arrow-y" draw={0.45} />
+  </span>
+
+  <MediaReveal class="p2__win p2__win--after" radius="var(--r-panel)" delay={0.4}>
+    <DeviceFrame
+      kind="browser"
+      src={after.src}
+      alt={pick(after.alt, lang)}
+      label={t(lang, 'products.pair.after')}
+      ratio="7 / 4"
+      position="50% 50%"
+      tilt={false}
+      glow={false}
+      sizes={SIZES}
+    />
+  </MediaReveal>
+</figure>
+
+<style>
+  .p2 {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+    gap: 0.75rem;
+    margin: 0;
+  }
+
+  .p2 :global(.p2__win) {
+    width: 100%;
+    /* the window floats on the world: the reveal box carries the shadow the frame would lose */
+    box-shadow: 0 40px 80px -30px rgb(2 5 20 / 0.8);
+    transition: box-shadow 900ms var(--ease-glide) var(--mr-delay, 0s);
+  }
+
+  /* no shadow of an empty box before the wipe */
+  @media (prefers-reduced-motion: no-preference) {
+    :global(.js:not(.ui-static)) .p2 :global(.p2__win:not([data-shown])) {
+      box-shadow: none;
+    }
+  }
+
+  /* the bar label is a caption here: the smallest size the site allows */
+  .p2 :global(.device__title) {
+    font-size: var(--fs-note);
+    letter-spacing: 0.02em;
+    color: var(--ink-2);
+  }
+
+  /* Hangul has no mono face: the sans, untracked (as the tile kickers) */
+  :global(:lang(ko)) .p2 :global(.device__title) {
+    font-family: var(--font-sans);
+    font-weight: 500;
+    letter-spacing: 0.01em;
+  }
+
+  .p2 :global(.device__address) {
+    height: 1.5rem;
+  }
+
+  .p2 :global(.device__bar) {
+    height: 2.5rem;
+  }
+
+  /* the plan is a dark CAD sheet; the render a light viewer. Both stay as they are. */
+
+  .p2__arrow {
+    display: grid;
+    place-items: center;
+    color: var(--gold-hi);
+    filter: drop-shadow(0 0 10px rgb(255 194 61 / 0.45)) drop-shadow(0 1px 2px rgb(5 11 36 / 0.8));
+  }
+
+  .p2__arrow :global(.p2__arrow-x) {
+    display: none;
+  }
+
+  /* side by side from tablets up: input, arrow, result */
+  @media (min-width: 40rem) {
+    .p2 {
+      grid-template-columns: minmax(0, 1fr) clamp(3rem, 5vw, 5.5rem) minmax(0, 1fr);
+      align-items: center;
+      gap: 0;
+    }
+
+    .p2__arrow :global(.p2__arrow-x) {
+      display: block;
+    }
+
+    .p2__arrow :global(.p2__arrow-y) {
+      display: none;
+    }
+  }
+</style>

@@ -1,34 +1,50 @@
 ---
-// 도면 주석 글자: mono, small. For numbers, years, EL marks, versions, sheet labels.
-// Sentences belong in normal text.
+// 주석 글자: mono, small, tracked. For numbers, years, dates, versions, sheet labels.
+// Sentences belong in normal text. Owned by the design-system stream (B1).
 //
-//   <Note>2025.11</Note>   <Note leader>ver A2</Note>   <Note tone="sand">EL +03</Note>
+//   <Note>2025.11</Note>   <Note leader>ver A2</Note>   <Note tone="gold">2026.11.27</Note>   <Note caps>IFC 4</Note>
 interface Props {
   /** Short leader line with a dot in front, as on a drawing callout. */
   leader?: boolean;
-  /** dim = default grey, bright = star, sand = built, river = in progress only. */
-  tone?: 'dim' | 'bright' | 'sand' | 'river';
+  /** dim = default, bright = ink, gold = numbers and dates that matter ('sand' and 'river' are old names), moon = rare. */
+  tone?: 'dim' | 'bright' | 'gold' | 'sand' | 'river' | 'moon';
+  /** Upper case (Latin labels). */
+  caps?: boolean;
   as?: 'span' | 'p' | 'time' | 'div';
   class?: string;
+  [key: string]: unknown;
 }
 
-const { leader = false, tone = 'dim', as: Tag = 'span', class: className } = Astro.props;
-// The mono face draws the en dash of a range ("2025.10 – 2025.12", "2026.01 – 진행 중") like a
-// minus sign. Set that one glyph in the sans face, as the MAGNO dates already did.
+const { leader = false, tone = 'dim', caps = false, as: Tag = 'span', class: className, ...rest } = Astro.props;
+const shown = tone === 'sand' || tone === 'river' ? 'gold' : tone;
+// The mono face draws the en dash of a range ("2025.10 – 2025.12") like a minus sign.
+// Set that one glyph in the sans face.
 const html = Astro.slots.has('default') ? await Astro.slots.render('default') : '';
 const content = html.replace(/\s*–\s*/g, '<span class="note__dash">–</span>');
 ---
 
-<Tag class:list={['note', className]} data-tone={tone} data-leader={leader ? '' : undefined} set:html={content} />
+<Tag
+  class:list={['note', className]}
+  data-tone={shown}
+  data-leader={leader ? '' : undefined}
+  data-caps={caps ? '' : undefined}
+  {...rest}
+  set:html={content}
+/>
 
 <style>
   .note {
     font-family: var(--font-mono);
     font-size: var(--fs-note);
+    font-weight: 450;
     line-height: var(--lh-note);
     letter-spacing: var(--ls-note);
     font-variant-numeric: tabular-nums;
-    color: var(--star-60);
+    color: var(--ink-3);
+  }
+
+  .note[data-caps] {
+    text-transform: uppercase;
   }
 
   .note :global(.note__dash) {
@@ -37,15 +53,15 @@ const content = html.replace(/\s*–\s*/g, '<span class="note__dash">–</span>'
   }
 
   .note[data-tone='bright'] {
-    color: var(--star);
+    color: var(--ink);
   }
 
-  .note[data-tone='sand'] {
-    color: var(--sand);
+  .note[data-tone='gold'] {
+    color: var(--gold-hi);
   }
 
-  .note[data-tone='river'] {
-    color: var(--river);
+  .note[data-tone='moon'] {
+    color: var(--moon);
   }
 
   .note[data-leader] {
@@ -60,8 +76,8 @@ const content = html.replace(/\s*–\s*/g, '<span class="note__dash">–</span>'
     width: 1.75rem;
     height: 5px;
     background:
-      radial-gradient(circle at 2.5px 50%, currentColor 0 2px, transparent 2.5px),
+      radial-gradient(circle at 2.5px 50%, var(--gold-hi) 0 2px, transparent 2.5px),
       linear-gradient(currentColor, currentColor) left center / 100% var(--line-hair) no-repeat;
-    opacity: 0.8;
+    opacity: 0.85;
   }
 </style>

@@ -1,0 +1,8 @@
+{
+  "id": "_sample",
+  "label": { "ko": "키트 예제: 항목 선택과 촬영 안내", "en": "Kit sample: pick an item, camera guide" },
+  "alt": {
+    "ko": "밤색 바탕 위 휴대폰 화면. 점검 항목 목록에서 소화기 카드 선택 뒤 촬영 안내 화면으로 넘어가는 장면.",
+    "en": "A phone on a night-blue ground: the extinguisher card is chosen from the item list and the camera guide screen slides in."
+  }
+}

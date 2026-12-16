@@ -1,6 +1,7 @@
 ---
-// 치수선으로 그린 숫자 표기: one fact, measured. The dimension line is as long as the value.
-// Only for numbers with a source (project `facts`, MAGNO `fact`).
+// 치수선 숫자: one fact, measured. The dimension line is as long as the value. Owned by B1.
+// Only for numbers with a source (content `facts`, company `fact`). For one big counted number
+// on its own, use <StatCounter>.
 //
 //   <Dim value="5개 층" label="한 번에 올린 도면" />
 //   <Dim value="ver A2" label="세 번째 판본" size="sm" />
@@ -30,18 +31,22 @@ const { value, label, size = 'md', count = false, class: className } = Astro.pro
     min-width: 6.5rem;
   }
 
+  /* thin display numerals, gold */
   .dim__value {
     padding-inline: 7px;
-    font-size: clamp(2rem, 1.4rem + 2vw, 3rem);
-    font-weight: var(--fw-bold);
-    line-height: 1.1;
-    letter-spacing: -0.03em;
-    font-variant-numeric: tabular-nums;
+    font-family: var(--font-display);
+    font-size: clamp(2.25rem, 1.5rem + 2.4vw, 3.5rem);
+    font-weight: var(--fw-light);
+    line-height: 1.05;
+    letter-spacing: -0.035em;
+    font-variant-numeric: lining-nums tabular-nums;
     white-space: nowrap;
+    color: var(--gold-hi);
   }
 
   .dim[data-size='sm'] .dim__value {
     font-size: var(--fs-h3);
+    font-weight: var(--fw-regular);
   }
 
   /* dimension line: two extension lines, the line, a slash tick at each end */
@@ -51,9 +56,9 @@ const { value, label, size = 'md', count = false, class: className } = Astro.pro
     height: 17px;
     margin-top: 2px;
     background:
-      linear-gradient(var(--star-40), var(--star-40)) left 7px top / var(--line-hair) 100% no-repeat,
-      linear-gradient(var(--star-40), var(--star-40)) right 7px top / var(--line-hair) 100% no-repeat,
-      linear-gradient(var(--star-40), var(--star-40)) center 9px / 100% var(--line-hair) no-repeat;
+      linear-gradient(var(--line-20), var(--line-20)) left 7px top / var(--line-hair) 100% no-repeat,
+      linear-gradient(var(--line-20), var(--line-20)) right 7px top / var(--line-hair) 100% no-repeat,
+      linear-gradient(var(--line-20), var(--line-20)) center 9px / 100% var(--line-hair) no-repeat;
   }
 
   .dim__line::before,
@@ -63,7 +68,7 @@ const { value, label, size = 'md', count = false, class: className } = Astro.pro
     top: 9px;
     width: 13px;
     height: var(--line);
-    background: var(--star);
+    background: var(--gold-hi);
     transform: translateY(-50%) rotate(-45deg);
   }
 
@@ -80,6 +85,6 @@ const { value, label, size = 'md', count = false, class: className } = Astro.pro
     margin-top: 3px;
     font-size: var(--fs-small);
     line-height: 1.4;
-    color: var(--star-60);
+    color: var(--ink-3);
   }
 </style>

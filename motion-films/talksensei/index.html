@@ -1,0 +1,38 @@
+<!doctype html>
+<html
+  lang="ko"
+  data-composition-variables='[
+    {"id":"night","type":"color","label":"Ground","default":"#071235"},
+    {"id":"gold","type":"color","label":"Accent","default":"#FFC23D"}
+  ]'
+>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <!-- kit: run `node motion-films/_kit/sync.mjs talksensei` from the repo root to (re)write assets/kit and assets/fonts -->
+    <link rel="stylesheet" href="assets/fonts/fonts.css" />
+    <link rel="stylesheet" href="assets/kit/kit.css" />
+    <script src="assets/kit/gsap.min.js"></script>
+    <script src="assets/kit/kit.js"></script>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="20" data-width="1920" data-height="1080" data-fps="30">
+      <!-- one host per scene, back to back on track 1; host id = scene root's data-composition-id = timeline key -->
+      <div
+        id="talk"
+        data-composition-id="talk"
+        data-composition-src="compositions/talk.html"
+        data-start="0"
+        data-duration="20"
+        data-track-index="1"
+        data-track-kind="graphics"
+        data-width="1920"
+        data-height="1080"
+      ></div>
+    </div>
+    <script>
+      window.__timelines = window.__timelines || {};
+      window.__timelines["main"] = gsap.timeline({ paused: true });
+    </script>
+  </body>
+</html>

@@ -1,0 +1,86 @@
+---
+// 로고 타일 (UI v2): a client's logo, its name and one line. Owned by the design-system stream (U1).
+//
+//   <LogoTile logo={kfpaLogo} name="한국화재보험협회" line="AX 자율안전점검 발주처" lang={lang} />
+//   <LogoTile logo={logo2200} name="비욘드콘택트" line="…" href={workHref(lang,'p2200')} lang={lang} />
+//   <LogoTile logo={mark} name="MAGNO" plate={false} lang={lang} />   ← a logo that reads on the night as is
+//
+// Logos sit on a small light plate by default (most client logos are drawn for white paper).
+// Only for clients whose name and logo may be shown (CLAUDE.md, 고객 공개).
+import { Image } from 'astro:assets';
+import type { ImageMetadata } from 'astro';
+import Tile, { type TileSpan } from './Tile.astro';
+import Icon from '../../icons/Icon.astro';
+import { type Lang, t } from '../../i18n';
+
+interface Props {
+  logo: ImageMetadata;
+  /** The client's name: the tile title. */
+  name: string;
+  line?: string;
+  kicker?: string;
+  href?: string;
+  lang: Lang;
+  /** Light plate behind the logo. */
+  plate?: boolean;
+  heading?: 'h2' | 'h3' | 'h4';
+  span?: TileSpan;
+  cols?: number;
+  rows?: number;
+  as?: 'div' | 'article' | 'li';
+  rise?: boolean;
+  class?: string;
+  [key: `data-${string}`]: unknown;
+}
+
+const {
+  logo,
+  name,
+  line,
+  kicker,
+  href,
+  lang,
+  plate = true,
+  heading: Heading = 'h3',
+  span = 'third',
+  cols,
+  rows,
+  as = 'article',
+  rise = true,
+  class: className,
+  ...rest
+} = Astro.props;
+const external = typeof href === 'string' && /^https?:/.test(href);
+---
+
+<Tile span={span} cols={cols} rows={rows} as={as} kind="logo" rise={rise} class={className} data-linked={href ? '' : undefined} {...rest}>
+  <span class="tile__logo" data-plate={plate ? undefined : 'none'}>
+    <Image src={logo} alt="" width={160} height={Math.round((160 * logo.height) / logo.width)} loading="lazy" />
+  </span>
+  <div class="tile__words">
+    {kicker && <p class="tile__kicker">{kicker}</p>}
+    <Heading class="tile__title">
+      {
+        href ? (
+          <a class="tile__link" href={href} target={external ? '_blank' : undefined} rel={external ? 'noopener' : undefined}>
+            {name}
+            {external && <span class="visually-hidden"> ({t(lang, 'footer.newTab')})</span>}
+          </a>
+        ) : (
+          name
+        )
+      }
+    </Heading>
+    {line && <p class="tile__line">{line}</p>}
+  </div>
+  {
+    href && (
+      <>
+        <span class="tile__sweep" aria-hidden="true" />
+        <span class="tile__go" aria-hidden="true">
+          <Icon name="arrow-out" size={20} />
+        </span>
+      </>
+    )
+  }
+</Tile>

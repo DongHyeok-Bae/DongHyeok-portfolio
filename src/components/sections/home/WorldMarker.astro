@@ -1,0 +1,13 @@
+---
+// An empty stretch of open world between home chapters, read by the 3D world only (src/world/progress.ts):
+//   river   the dreamsand flow, crossed between products and research
+//   summit  the top of the stairs, just before contact
+// Not a chapter (no id: the chapter index and progress.ts skip it). Placed by src/views/HomeView.astro.
+// Height and layout: .world-marker in src/views/layout.css.
+interface Props {
+  id: 'river' | 'summit';
+}
+const { id } = Astro.props;
+---
+
+<div class="world-marker" data-chapter={id} aria-hidden="true"></div>

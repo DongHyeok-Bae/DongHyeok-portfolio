@@ -1,37 +1,57 @@
 ---
-// 맨 아래: the ground line the whole page stands on. Name, the two ways to reach him, the way back up.
-// The full contact block lives in the contact chapter; this stays one line.
+// Page footer (UI v2): the ways to reach him as plain text links, then one quiet line with © and the
+// way back up. The full contact block lives in the contact chapter; this stays short and keeps clear
+// of the floating dock. Owned by the design-system stream (U1).
 //
-//   <Footer slot="footer" />
-import Icon from '../../icons/Icon.astro';
-import { site } from '../../data/site';
+//   <Footer slot="footer" lang={lang} />
+//
+// Email is a mailto link; KakaoTalk is an ID, so pressing it copies the ID (src/scripts/ui/copy.ts),
+// with the result announced in a polite live region. magno.kr and GitHub open in a new tab.
+import TextLink from '../ui/TextLink.astro';
+import { profile } from '../../data/profile';
+import { type Lang, pick, t } from '../../i18n';
 
 interface Props {
-  /** Href of the "back to the first step" link. Default "#top" on the home page, "/" elsewhere. */
+  lang?: Lang;
+  /** @deprecated Pre-overhaul pages pass this; the link always goes to the top of the page. */
   top?: string;
 }
 
-const { top = Astro.url.pathname === '/' ? '#top' : '/' } = Astro.props;
+const { lang = 'ko' } = Astro.props;
+const { email, site, github, kakao } = profile.contact;
+const year = new Date().getFullYear();
+const siteHost = site.replace(/^https?:\/\//, '').replace(/\/$/, '');
 ---
 
 <footer class="ft">
-  <div class="ft__in wrap">
-    <p class="ft__name">
-      <strong>{site.name}</strong>
-      <span class="t-note">{site.nameEn}</span>
-    </p>
-    <ul class="ft__links">
+  <div class="ft__in">
+    <ul class="ft__links" role="list">
+      <li><TextLink href={`mailto:${email}`} lang={lang}>{email}</TextLink></li>
+      <li><TextLink href={site} lang={lang}>{siteHost}</TextLink></li>
+      <li><TextLink href={github} lang={lang}>GitHub</TextLink></li>
       <li>
-        <a href={`mailto:${site.contact.email}`}><Icon name="mail" size={18} />{site.contact.email}</a>
-      </li>
-      <li>
-        <a href={site.contact.github} target="_blank" rel="noopener"><Icon name="repo" size={18} />GitHub<Icon name="arrow-out" size={14} /></a>
+        <TextLink
+          as="button"
+          arrow="copy"
+          data-copy={kakao}
+          data-copy-done={t(lang, 'footer.copied', { value: kakao })}
+          aria-label={t(lang, 'footer.kakaoCopy', { id: kakao })}
+        >
+          <span data-copy-label>{t(lang, 'footer.kakao')} {kakao}</span>
+        </TextLink>
       </li>
     </ul>
-    <a class="ft__top" href={top}>
-      <Icon name="arrow-up" size={18} />
-      첫 단으로
-    </a>
+
+    <div class="ft__base">
+      <p class="ft__sign">
+        <span class="ft__year">© {year}</span>
+        <span>{pick(profile.name, lang)}</span>
+        <span aria-hidden="true">·</span>
+        <span>MAGNO</span>
+      </p>
+      <TextLink href="#top" arrow="arrow-up" size="sm">{t(lang, 'nav.top')}</TextLink>
+    </div>
+    <p class="visually-hidden" data-copy-status aria-live="polite"></p>
   </div>
 </footer>
 
@@ -39,64 +59,58 @@ const { top = Astro.url.pathname === '/' ? '#top' : '/' } = Astro.props;
   .ft {
     position: relative;
     margin-top: var(--space-8);
-    background: var(--night-92);
-  }
-
-  /* the ground: a cut line with packed sand under it, as under the career stairs */
-  .ft::before {
-    content: '';
-    position: absolute;
-    inset: 0 0 auto 0;
-    height: 1.75rem;
-    border-top: var(--line-cut) solid var(--star);
-    background: var(--hatch-sand);
-    mask-image: linear-gradient(to bottom, #000, transparent);
-    pointer-events: none;
+    padding-bottom: var(--dock-clear);
   }
 
   .ft__in {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--space-4) var(--space-6);
-    padding-block: var(--space-7) var(--space-6);
-  }
-
-  .ft__name {
-    display: flex;
-    align-items: baseline;
-    gap: var(--space-3);
-    font-weight: var(--fw-black);
+    display: grid;
+    gap: clamp(1.5rem, 3vw, 2.5rem);
+    width: 100%;
+    max-width: calc(var(--page-max) + 2 * var(--gutter));
+    margin-inline: auto;
+    padding: clamp(3rem, 6vw, 5rem) var(--gutter) 1.5rem;
+    border-top: 1px solid var(--line-10);
+    text-shadow: var(--text-halo);
   }
 
   .ft__links {
     display: flex;
     flex-wrap: wrap;
-    gap: var(--space-2) var(--space-5);
-    margin-right: auto;
+    gap: 0.25rem clamp(1.5rem, 3vw, 3rem);
   }
 
-  .ft a {
-    display: inline-flex;
+  .ft__links :global(.tlink) {
+    font-size: var(--fs-lead);
+  }
+
+  .ft__base {
+    display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    gap: 0.4rem;
-    min-height: 2.75rem;
-    font-size: var(--fs-small);
-    color: var(--star-80);
-    text-decoration: none;
-    transition: color var(--dur-fast) var(--ease);
+    justify-content: space-between;
+    gap: 0.5rem 2rem;
   }
 
-  .ft a:hover {
-    color: var(--star);
-    text-decoration: underline;
+  .ft__sign {
+    display: flex;
+    gap: 0.5rem;
+    align-items: baseline;
+    font-size: var(--fs-min);
+    letter-spacing: 0.02em;
+    color: var(--ink-3);
+    white-space: nowrap;
   }
 
-  .ft__top :global(.icon) {
-    transition: transform var(--dur) var(--ease-out);
+  .ft__year {
+    font-family: var(--font-mono);
+    color: var(--gold-hi);
+    font-variant-numeric: tabular-nums;
   }
 
-  .ft__top:hover :global(.icon) {
-    transform: translateY(-3px);
+  @media (max-width: 47.99rem) {
+    .ft__links {
+      flex-direction: column;
+      align-items: flex-start;
+    }
   }
 </style>

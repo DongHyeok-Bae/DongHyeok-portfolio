@@ -1,36 +1,44 @@
 ---
 // 사진 확대 보기. One per page; it serves every <Photo zoom> (a[data-zoom]) on that page.
 //
-//   <Lightbox />
+//   <Lightbox lang={lang} />
 //
 // A photo's gallery is the nearest ancestor marked data-zoom-group (a section, a grid, one award);
 // without one, every zoomable photo in the same <section> (or the page) is the gallery.
 // Keys: ← → Home End, Esc. Touch: swipe sideways to move, swipe down to close.
-// Without scripts a[data-zoom] is a plain link to the large image.
+// Without scripts a[data-zoom] is a plain link to the large image. data-lenis-prevent keeps the
+// smooth scroller from moving the page behind the dialog. Script: src/scripts/ui/lightbox.ts.
 import Icon from '../../icons/Icon.astro';
+import { type Lang, t } from '../../i18n';
+
+interface Props {
+  lang?: Lang;
+}
+
+const { lang = 'ko' } = Astro.props;
 ---
 
-<dialog class="lb" data-lightbox aria-label="사진 크게 보기">
+<dialog class="lb" data-lightbox data-lenis-prevent aria-label={t(lang, 'lightbox.label')}>
   <div class="lb__stage" data-lb-stage>
     <img class="lb__img" data-lb-img src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" alt="" decoding="async" draggable="false" />
   </div>
   <div class="lb__bar">
-    <p class="lb__count t-note" data-lb-count aria-live="polite"></p>
+    <p class="lb__count" data-lb-count aria-live="polite"></p>
     <p class="lb__caption" data-lb-caption></p>
   </div>
-  <button class="lb__btn lb__btn--prev" type="button" data-lb-prev aria-label="이전 사진">
+  <button class="lb__btn lb__btn--prev" type="button" data-lb-prev aria-label={t(lang, 'lightbox.prev')}>
     <Icon name="arrow-left" />
   </button>
-  <button class="lb__btn lb__btn--next" type="button" data-lb-next aria-label="다음 사진">
+  <button class="lb__btn lb__btn--next" type="button" data-lb-next aria-label={t(lang, 'lightbox.next')}>
     <Icon name="arrow-right" />
   </button>
-  <button class="lb__btn lb__btn--close" type="button" data-lb-close aria-label="닫기">
+  <button class="lb__btn lb__btn--close" type="button" data-lb-close aria-label={t(lang, 'nav.close')}>
     <Icon name="close" />
   </button>
 </dialog>
 
 <script>
-  import '../../scripts/personal/lightbox.ts';
+  import '../../scripts/ui/lightbox.ts';
 </script>
 
 <style is:global>
@@ -46,7 +54,7 @@ import Icon from '../../icons/Icon.astro';
     padding: 0;
     border: 0;
     background: transparent;
-    color: var(--star);
+    color: var(--ink);
     overflow: hidden;
     overscroll-behavior: contain;
     touch-action: none;
@@ -58,7 +66,7 @@ import Icon from '../../icons/Icon.astro';
 
   /* the night closes over the page: flat colour, no blur */
   .lb::backdrop {
-    background: rgb(2 10 24 / 0.96);
+    background: rgb(5 11 36 / 0.96);
   }
 
   .lb__stage {
@@ -75,9 +83,10 @@ import Icon from '../../icons/Icon.astro';
     width: auto;
     height: auto;
     object-fit: contain;
-    background: var(--night-deep);
-    outline: var(--line-hair) solid var(--star-20);
-    box-shadow: var(--shadow-float);
+    background: var(--indigo);
+    border-radius: var(--r-tile);
+    outline: var(--line-hair) solid var(--line-20);
+    outline-offset: -1px;
     cursor: default;
     user-select: none;
     -webkit-user-drag: none;
@@ -92,18 +101,22 @@ import Icon from '../../icons/Icon.astro';
     align-items: baseline;
     gap: var(--space-4);
     padding-top: var(--space-3);
-    border-top: var(--line-hair) solid var(--star-20);
+    border-top: var(--line-hair) solid var(--line-20);
   }
 
   .lb__count {
     flex: none;
-    color: var(--star);
+    font-family: var(--font-mono);
+    font-size: var(--fs-note);
+    letter-spacing: var(--ls-note);
+    font-variant-numeric: tabular-nums;
+    color: var(--gold-hi);
   }
 
   .lb__caption {
-    font-size: var(--fs-small);
+    font-size: var(--fs-body);
     line-height: 1.45;
-    color: var(--star-80);
+    color: var(--ink-2);
     display: -webkit-box;
     -webkit-line-clamp: 2;
     -webkit-box-orient: vertical;
@@ -114,22 +127,25 @@ import Icon from '../../icons/Icon.astro';
     position: absolute;
     display: grid;
     place-items: center;
-    width: 2.75rem;
-    height: 2.75rem;
+    width: 3rem;
+    height: 3rem;
     padding: 0;
-    border: var(--line) solid var(--star-40);
-    border-radius: var(--r-pill);
-    background: var(--night-80);
+    border: 1px solid var(--line-20);
+    border-radius: var(--r-control);
+    background: var(--glass-solid);
+    box-shadow: var(--glass-top);
+    color: var(--ink);
     cursor: pointer;
     transition:
-      border-color var(--dur-fast) var(--ease),
-      background-color var(--dur-fast) var(--ease),
+      border-color 400ms var(--ease-glide),
+      background-color 400ms var(--ease-glide),
+      color 400ms var(--ease-glide),
       scale var(--dur-fast) var(--ease);
   }
 
   .lb__btn:hover {
-    border-color: var(--star);
-    background: var(--surface-raised);
+    border-color: rgb(255 194 61 / 0.7);
+    color: var(--gold-hi);
   }
 
   .lb__btn:active {
@@ -178,7 +194,7 @@ import Icon from '../../icons/Icon.astro';
 
   @media (prefers-reduced-motion: no-preference) {
     .lb[open]::backdrop {
-      animation: lb-night var(--dur-slow) var(--ease-out);
+      animation: lb-night 600ms var(--ease-glide);
     }
 
     .lb[open] :is(.lb__bar, .lb__btn) {

@@ -1,0 +1,211 @@
+---
+// The archive's head: the title (the page's h1, gold sparks settle onto it; never hidden), its
+// English line, then one glass console: the count (it follows the filters), the kind filter
+// (segmented control) and the year axis (a small histogram whose years are buttons).
+// Owned by the archive agent. Data: ./rows.ts. Filtering: src/scripts/ui/filter.ts; the count and
+// the bars follow it through ./archive.ts. The live region (#arc-status) is told every result count.
+//
+//   <ArchiveHead data={data} list="#arc-list" lang={lang} />
+import Segmented from '../../ui/Segmented.astro';
+import YearAxis from './YearAxis.astro';
+import { fitTitle } from '../work/fit';
+import { t, type Lang } from '../../../i18n';
+import type { ArchiveData } from './rows';
+
+interface Props {
+  data: ArchiveData;
+  /** selector of the filtered list */
+  list: string;
+  lang: Lang;
+}
+
+const { data, list, lang } = Astro.props;
+const title = t(lang, 'nav.archive');
+const { fit } = fitTitle(title, { column: 94, ceiling: 26, enough: 14, max: 2 });
+
+const escape = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const enHtml = escape(t(lang, 'archive.en'))
+  .replace(/\*([^*]+)\*/, '<em>$1</em>')
+  .replace(/\*/g, '');
+
+const kinds = [
+  { label: t(lang, 'action.all'), value: 'all', current: true },
+  ...data.groups.map((g) => ({ label: g.label, value: g.id })),
+];
+---
+
+<header class="arc-head">
+  <div class="arc-head__words" style={`--arc-fit:${fit.toFixed(2)}cqi`}>
+    <h1 class="arc-head__title" data-sandtext="settle">{title}</h1>
+    <p class="arc-head__en t-en" set:html={enHtml} data-gather data-gather-delay="0.5" />
+  </div>
+
+  <div class="arc-console glass glass--lg" data-arc-console>
+    <Segmented
+      class="arc-kinds"
+      label={t(lang, 'archive.filter.kind')}
+      filter={list}
+      items={kinds}
+      data-filter-param="kind"
+      data-arc-kinds
+    />
+
+    <p class="arc-count" data-arc-count-box>
+      <span class="arc-count__n" data-arc-count data-total={data.total}>{data.total}</span>
+      <span class="arc-count__label" data-arc-count-label data-all={t(lang, 'archive.count.label')} data-of={t(lang, 'archive.count.of', { n: data.total })}>
+        {t(lang, 'archive.count.label')}
+      </span>
+    </p>
+
+    <YearAxis axis={data.axis} total={data.total} list={list} lang={lang} />
+
+    <p
+      id="arc-status"
+      class="visually-hidden"
+      role="status"
+      aria-live="polite"
+      data-status-all={t(lang, 'archive.status.all', { n: '{n}' })}
+      data-status-many={t(lang, 'archive.status.many', { n: '{n}' })}
+      data-status-one={t(lang, 'archive.status.one')}
+      data-status-none={t(lang, 'archive.status.none')}
+    >
+    </p>
+  </div>
+</header>
+
+<script>
+  import './archive';
+</script>
+
+<style>
+  .arc-head {
+    display: grid;
+    gap: clamp(2rem, 5vh, 3.5rem);
+  }
+
+  /* ── title and English line: on the world, in the upper part of the frame ── */
+  .arc-head__words {
+    display: grid;
+    justify-items: start;
+    gap: clamp(1rem, 2.8vh, 1.75rem);
+    min-width: 0;
+    container-type: inline-size;
+  }
+
+  .arc-head__title {
+    margin: 0 0 0 -0.04em;
+    max-width: 100%;
+    font-family: var(--font-display);
+    font-weight: var(--fw-black);
+    font-size: clamp(3.25rem, 13vw, 12rem);
+    line-height: 0.95;
+    letter-spacing: -0.04em;
+    color: var(--ink);
+    word-break: keep-all;
+    text-shadow:
+      0 0 min(0.06em, 14px) rgb(5 11 36 / 0.45),
+      0 min(0.03em, 6px) min(0.28em, 52px) rgb(5 11 36 / 0.55),
+      0 0 min(0.5em, 90px) rgb(255 194 61 / 0.12);
+  }
+
+  @supports (font-size: 1cqi) {
+    .arc-head__title {
+      font-size: min(var(--arc-fit, 20cqi), 22svh, 12rem);
+    }
+  }
+
+  :global(:lang(en)) .arc-head__title {
+    margin-left: -0.03em;
+    font-family: var(--font-serif-en);
+    font-weight: 400;
+    line-height: 0.9;
+    letter-spacing: -0.02em;
+  }
+
+  @supports (font-size: 1cqi) {
+    :global(:lang(en)) .arc-head__title {
+      font-size: min(calc(var(--arc-fit, 20cqi) * 1.28), 25svh, 13.5rem);
+    }
+  }
+
+  .arc-head__en {
+    max-width: 30ch;
+    margin: 0;
+    font-size: clamp(1.625rem, 1.1rem + 1.6vw, 2.75rem);
+    color: var(--ink);
+    text-wrap: balance;
+    text-shadow:
+      0 1px 2px rgb(5 11 36 / 0.7),
+      0 0 18px rgb(5 11 36 / 0.65),
+      0 0 40px rgb(5 11 36 / 0.4);
+  }
+
+  /* ── the console: the kind filter across the top; the count beside the year axis ── */
+  .arc-console {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      'kinds'
+      'count'
+      'axis';
+    gap: clamp(1.25rem, 3vh, 2rem);
+    padding: clamp(1.25rem, 0.8rem + 1.6vw, 2.5rem);
+  }
+
+  .arc-console :global(.arc-kinds) {
+    grid-area: kinds;
+    justify-self: start;
+    max-width: 100%;
+  }
+
+  .arc-console :global(.ya) {
+    grid-area: axis;
+  }
+
+  .arc-count {
+    grid-area: count;
+    display: flex;
+    align-items: baseline;
+    gap: 0.75rem;
+    margin: 0;
+  }
+
+  .arc-count__n {
+    font-family: var(--font-display);
+    font-size: clamp(4.5rem, 3rem + 5vw, 8.5rem);
+    font-weight: var(--fw-thin);
+    line-height: 0.8;
+    letter-spacing: -0.05em;
+    font-variant-numeric: lining-nums tabular-nums;
+    color: var(--gold-hi);
+    text-shadow: 0 0 0.3em rgb(255 194 61 / 0.25);
+  }
+
+  .arc-count__label {
+    font-size: var(--fs-lead);
+    font-weight: 500;
+    line-height: 1.3;
+    color: var(--ink-2);
+  }
+
+  @media (min-width: 64rem) {
+    .arc-console {
+      grid-template-columns: minmax(11rem, 0.24fr) minmax(0, 1fr);
+      grid-template-areas:
+        'kinds kinds'
+        'count axis';
+      column-gap: clamp(2rem, 4vw, 4rem);
+      align-items: end;
+    }
+
+    .arc-count {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 1rem;
+      align-self: stretch;
+      justify-content: flex-end;
+      padding-right: clamp(1.5rem, 3vw, 3rem);
+      border-right: 1px solid var(--line-10);
+    }
+  }
+</style>

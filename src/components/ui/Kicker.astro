@@ -1,0 +1,40 @@
+---
+// 번호 붙은 머리 주석: "02 / Selected work". Mono, tracked, the number in gold.
+// Owned by the design-system stream (B1). Same look as the .t-kicker class in base.css.
+//
+//   <Kicker no="02" label="고객 과업" />
+//   <Kicker no="02" label="Client work" rule />            ← a hairline runs to the right edge
+//   <Kicker label="2026.11 · 전국 본선" decode={false} />   ← no number, no scramble
+//
+// The number is real order only (chapters, steps, versions). Never number things for decoration.
+// Motion: the number and the label each carry data-decode (text-only spans, so decode.ts can
+// scramble them); the label starts a beat after the number.
+interface Props {
+  no?: string;
+  label: string;
+  /** Hairline after the label, fading to the right. */
+  rule?: boolean;
+  /** Scramble in on enter (data-decode, src/scripts/ui/decode.ts). */
+  decode?: boolean;
+  /** Seconds before the scramble starts. */
+  delay?: number;
+  as?: 'p' | 'span' | 'div';
+  class?: string;
+}
+
+const { no, label, rule = false, decode = true, delay = 0, as: Tag = 'p', class: className } = Astro.props;
+const hook = (extra: number) =>
+  decode ? { 'data-decode': '', ...(delay + extra > 0 ? { 'data-decode-delay': +(delay + extra).toFixed(2) } : {}) } : {};
+---
+
+<Tag class:list={['t-kicker', { 't-kicker--rule': rule }, className]}>
+  {
+    no && (
+      <>
+        <span class="t-kicker__no" {...hook(0)}>{no}</span>
+        <span class="t-kicker__sep" aria-hidden="true">/</span>
+      </>
+    )
+  }
+  <span class="t-kicker__label" {...hook(no ? 0.12 : 0)}>{label}</span>
+</Tag>

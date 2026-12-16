@@ -1,0 +1,433 @@
+---
+// Home chapter 02 · 고객 과업 / Client work (#clients). UI v2 rollout.
+//
+// Scene opener: the world and a sand-formed title in the dark sky, the two clients' names as the
+// kicker, one English line. Then one spread per client (phones: the source order, top to bottom).
+//
+//   AX 자율안전점검 · 한국화재보험협회 (flagship)
+//     ┌──────── film: ax-use ────────┐ ┌ the work: period · status ──── → ┐
+//     │ admin laptop + owner's phone │ │ AX 자율안전점검 / one line        │
+//     │ in real use, no words on it  │ └──────────────────────────────────┘
+//     │                              │ ┌ client logo · 한국화재보험협회    ┐
+//     └──────────────────────────────┘ └ MAGNO 개발·운영 ────────────────┘
+//     ┌──── process: PoC → … → follow-on contract, one line, nine points ────┐
+//     ┌ words: the follow-on contract ┐ ┌───── film: round 1 vs round 2 ─────┐
+//
+//   2200 · 비욘드콘택트 (major), mirrored
+//       146 │ 3 years      (on the world)       ┌──────── film: p2200 ────────┐
+//       2200.kr ↗                               │ laptop, the search running  │
+//     ┌ the work: client · period · status → ┐ │                              │
+//     │ 2200 / one line                      │ │                              │
+//     └──────────────────────────────────────┘ └──────────────────────────────┘
+//
+// The films carry no words: they show their devices, cropped toward the right so their own step
+// list falls off the left edge and fades into the night. The words of each work sit on glass in the
+// link tile (the whole tile goes to /work/<id>). Numbers are set straight on the world (thin gold
+// Hahmlet, the unit small, a hairline between, a close dark halo); no count-up.
+// One burst per chapter: the sand-formed title's own. Words come from content (activities client-*,
+// works ax-safety and p2200) or clients.ts. Never render `source` or `needsConfirm`.
+import SceneTitle from '../../ui/SceneTitle.astro';
+import Bento from '../../ui/Bento.astro';
+import MediaTile from '../../ui/MediaTile.astro';
+import LogoTile from '../../ui/LogoTile.astro';
+import LinkTile from '../../ui/LinkTile.astro';
+import TextLink from '../../ui/TextLink.astro';
+import AxProcess, { type ProcessStep } from './clients/AxProcess.astro';
+import FollowOn from './clients/FollowOn.astro';
+import { formatPeriod, pick, t, type Lang, type UiKey } from '../../../i18n';
+import { activitiesFor, chapterNo, chapterTitleId, filmOf, linksOf, periodOf, work, workHref } from '../../../lib/content';
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const id = 'clients';
+
+const items = await activitiesFor(id);
+const ax = items.find((e) => e.id === 'client-ax-kfpa');
+const axMore = items.find((e) => e.id === 'client-ax-kfpa-maintenance');
+const p2 = items.find((e) => e.id === 'client-p2200');
+const axWork = await work('ax-safety');
+const p2Work = await work('p2200');
+if (!ax || !axWork) throw new Error('Clients.astro: client-ax-kfpa or works/ax-safety is missing');
+
+const status = (s: string) => t(lang, `status.${s}` as UiKey);
+const join = (...parts: (string | undefined)[]) => parts.filter(Boolean).join(' · ');
+
+// the scene kicker: the clients' names, in chapter order
+const clientNames = [
+  ...new Set(items.filter((e) => e.data.weight !== 'minor' && e.data.client).map((e) => pick(e.data.client!.name, lang))),
+];
+
+// ── AX ──
+const axTitle = pick(axWork.data.title, lang);
+const axKicker = join(periodOf(axWork, lang), status(axWork.data.status));
+const kfpa = ax.data.client;
+const hasUse = Boolean(filmOf('ax-use'));
+
+// the process: dates from the work's versions (each has its source there); the acceptance shares
+// the final report's day; the service in operation has no single date (it reads the status)
+const versionDate = (name: string) => axWork.data.versions.find((v) => v.name === name)?.date;
+const plan: { key: UiKey; version?: string; live?: true }[] = [
+  { key: 'clients.ax.step.poc', version: 'PoC' },
+  { key: 'clients.ax.step.kickoff', version: '킥오프' },
+  { key: 'clients.ax.step.startup', version: '착수회의' },
+  { key: 'clients.ax.step.interim', version: '중간보고' },
+  { key: 'clients.ax.step.field', version: '현장 실증' },
+  { key: 'clients.ax.step.final', version: '최종보고' },
+  { key: 'clients.ax.step.accept', version: '최종보고' },
+  { key: 'clients.ax.step.live', live: true },
+  { key: 'clients.ax.step.follow', version: '후속 계약' },
+];
+const steps: ProcessStep[] = plan.flatMap((p) => {
+  if (p.live) return axWork.data.status === 'live' ? [{ key: p.key }] : [];
+  const date = p.version ? versionDate(p.version) : undefined;
+  return date ? [{ key: p.key, date }] : [];
+});
+
+// the follow-on contract and its film (what it added: round-to-round comparison)
+const roundsFilm = filmOf('ax-rounds') ? ('ax-rounds' as const) : undefined;
+const followKicker = axMore ? join(formatPeriod(axMore.data.start, axMore.data.end, lang), status(axMore.data.status)) : '';
+
+// ── 2200 ──
+const p2Entry = p2Work ?? p2;
+const p2Title = p2Work ? pick(p2Work.data.title, lang) : p2 ? pick(p2.data.title, lang) : '';
+// the client and the status (the period is on the work page; it made the kicker wrap on phones)
+const p2Kicker = p2 && p2Entry ? join(p2.data.client ? pick(p2.data.client.name, lang) : undefined, status(p2Entry.data.status)) : '';
+const p2Line = p2Work ? pick(p2Work.data.oneLiner, lang) : p2 ? pick(p2.data.line, lang) : undefined;
+const hasP2Film = Boolean(filmOf('p2200'));
+const p2Site = p2 ? linksOf(p2, lang).find((l) => /^https?:\/\/(www\.)?2200\.kr/.test(l.href)) : undefined;
+
+// two numbers on the world, found by what they count (the facts' own labels); plain words from clients.ts
+const p2Facts = p2Work?.data.facts ?? p2?.data.facts ?? [];
+const reviewed = p2Facts.find((f) => f.label.ko.includes('검토 채널'));
+const term = p2Facts.find((f) => f.label.ko.includes('계약 기간'));
+const numbers = [
+  reviewed && { value: reviewed.value, label: t(lang, 'clients.p2200.reviewed') },
+  term && { value: term.value, unit: t(lang, 'clients.p2200.term.unit'), label: t(lang, 'clients.p2200.term') },
+].filter((x): x is { value: string; unit?: string; label: string } => Boolean(x));
+---
+
+<section id={id} data-chapter={id} class="chapter cl" aria-labelledby={chapterTitleId(id)}>
+  <SceneTitle
+    no={chapterNo(id)}
+    title={t(lang, 'chapter.clients')}
+    kicker={clientNames.length ? clientNames.join(' · ') : undefined}
+    en={t(lang, 'clients.scene.en')}
+    id={chapterTitleId(id)}
+    lang={lang}
+  />
+
+  <div class="shell chapter__body cl-body">
+    <!-- AX 자율안전점검 · 한국화재보험협회 -->
+    <div class="cl-work">
+      <h3 class="visually-hidden">{axTitle}</h3>
+      <Bento class="cl-ax">
+        {
+          hasUse && (
+            <MediaTile
+              class="cl-film cl-film--use"
+              span="custom"
+              cols={7}
+              rows={2}
+              film="ax-use"
+              ratio="4 / 3"
+              lang={lang}
+            />
+          )
+        }
+        <LinkTile
+          class="cl-card"
+          span="custom"
+          cols={5}
+          href={workHref(lang, axWork.id)}
+          kicker={axKicker}
+          title={axTitle}
+          line={pick(axWork.data.oneLiner, lang)}
+          lang={lang}
+        />
+        {
+          kfpa?.logo && (
+            <LogoTile
+              class="cl-client"
+              span="custom"
+              cols={5}
+              logo={kfpa.logo}
+              kicker={t(lang, 'label.client')}
+              name={pick(kfpa.name, lang)}
+              line={t(lang, 'clients.ax.client.line')}
+              heading="h4"
+              lang={lang}
+            />
+          )
+        }
+        {steps.length > 1 && <AxProcess class="cl-process" steps={steps} title={t(lang, 'clients.ax.process.title')} lang={lang} />}
+        {
+          axMore && (
+            <FollowOn
+              class="cl-follow"
+              kicker={followKicker}
+              title={pick(axMore.data.title, lang)}
+              line={pick(axMore.data.line, lang)}
+              film={roundsFilm}
+              lang={lang}
+            />
+          )
+        }
+      </Bento>
+    </div>
+
+    <!-- 2200 · 비욘드콘택트 -->
+    {
+      p2 && (
+        <div class="cl-work">
+          <h3 class="visually-hidden">{p2Title}</h3>
+          <Bento class="cl-p2">
+            {hasP2Film && (
+              <MediaTile class="cl-film cl-film--p2" span="custom" cols={7} rows={2} film="p2200" ratio="4 / 3" lang={lang} />
+            )}
+            {p2Work && (
+              <LinkTile
+                class="cl-card cl-card--p2"
+                span="custom"
+                cols={5}
+                href={workHref(lang, p2Work.id)}
+                kicker={p2Kicker}
+                title={p2Title}
+                line={p2Line}
+                lang={lang}
+              />
+            )}
+            <div class="cl-side" data-rise>
+              {numbers.length > 0 && (
+                <dl class="cl-nums" aria-label={t(lang, 'clients.p2200.nums')}>
+                  {numbers.map((n) => (
+                    <div class="cl-num">
+                      <dt class="cl-num__label">{n.label}</dt>
+                      <dd class="cl-num__value">
+                        {n.value}
+                        {n.unit && <small class="cl-num__unit">{n.unit}</small>}
+                      </dd>
+                    </div>
+                  ))}
+                </dl>
+              )}
+              {p2Site && (
+                <TextLink class="cl-site" href={p2Site.href} size="lg" lang={lang}>
+                  {p2Site.label}
+                </TextLink>
+              )}
+            </div>
+          </Bento>
+        </div>
+      )
+    }
+  </div>
+</section>
+
+<style>
+  .cl-body {
+    display: grid;
+    gap: clamp(6rem, 18vh, 11rem);
+  }
+
+  /* ── films in tiles: no words; cropped toward the devices on the right, so the film's own step
+        list falls off the left edge, and what is left of it fades into the night ── */
+  .cl-body :global(.cl-film) {
+    min-width: 0;
+  }
+
+  .cl-body :global(.cl-film .film__video) {
+    object-fit: cover;
+    object-position: 100% 50%;
+    -webkit-mask-image: linear-gradient(to right, transparent 0 5%, #000 22%);
+    mask-image: linear-gradient(to right, transparent 0 5%, #000 22%);
+  }
+
+  /* ── the work card (a link tile): period · status, the name, one line ── */
+  .cl-body :global(.cl-card .tile__title) {
+    font-size: clamp(2rem, 1.5rem + 1.5vw, 3rem);
+    text-wrap: pretty;
+  }
+
+  .cl-body :global(.cl-card .tile__line) {
+    max-width: 30ch;
+  }
+
+  :global(:lang(en)) .cl-body :global(.cl-card .tile__line) {
+    max-width: 36ch;
+  }
+
+  /* ── 2200: numbers and the site link, straight on the world ───────── */
+  .cl-side {
+    display: grid;
+    align-content: center;
+    justify-items: start;
+    gap: clamp(1.25rem, 3vh, 2rem);
+    min-width: 0;
+    padding-block: clamp(1rem, 3vh, 2rem) 0.5rem;
+  }
+
+  .cl-nums {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1.5rem 0;
+    margin: 0;
+  }
+
+  .cl-num {
+    display: flex;
+    flex-direction: column-reverse;
+    justify-content: flex-end;
+    gap: 0.75rem;
+    min-width: 0;
+    max-width: 16rem;
+    padding-inline: clamp(1.25rem, 2.5vw, 2.5rem);
+  }
+
+  .cl-num:first-child {
+    padding-left: 0;
+  }
+
+  /* a 1px gold hairline between the two numbers */
+  .cl-num + .cl-num {
+    position: relative;
+  }
+
+  .cl-num + .cl-num::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 0.3rem;
+    width: 1px;
+    height: clamp(3rem, 2rem + 2.5vw, 4.75rem);
+    background: rgb(255 194 61 / 0.4);
+  }
+
+  .cl-num__value {
+    display: flex;
+    align-items: baseline;
+    gap: 0.08em;
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: clamp(4rem, 2.4rem + 4vw, 7rem);
+    font-weight: var(--fw-thin);
+    line-height: 0.82;
+    letter-spacing: -0.05em;
+    font-variant-numeric: lining-nums tabular-nums;
+    white-space: nowrap;
+    color: var(--gold-hi);
+    /* a close dark shadow keeps the thin gold strokes apart from lit sand */
+    text-shadow:
+      0 1px 2px rgb(5 11 36 / 0.7),
+      0 0 14px rgb(5 11 36 / 0.35),
+      0 0 0.35em rgb(255 194 61 / calc(0.1 + 0.18 * var(--world-glow, 0.6)));
+  }
+
+  .cl-num__unit {
+    font-size: 0.3em;
+    font-weight: var(--fw-light);
+    letter-spacing: 0;
+    color: var(--ink-2);
+  }
+
+  .cl-num__label {
+    font-size: 1.125rem;
+    font-weight: 500;
+    line-height: 1.4;
+    color: var(--ink);
+    text-wrap: balance;
+    text-shadow:
+      0 1px 2px rgb(5 11 36 / 0.9),
+      0 0 12px rgb(5 11 36 / 0.85),
+      0 0 26px rgb(5 11 36 / 0.6);
+  }
+
+  .cl-side :global(.cl-site) {
+    text-shadow:
+      0 1px 2px rgb(5 11 36 / 0.9),
+      0 0 14px rgb(5 11 36 / 0.8);
+  }
+
+  /* ── tablets (6 columns): films full width, the cards side by side ─── */
+  @media (min-width: 40rem) and (max-width: 63.99rem) {
+    .cl-body :global(.cl-film) {
+      grid-column: 1 / -1;
+      grid-row: auto;
+      aspect-ratio: 3 / 2;
+    }
+
+    .cl-ax :global(:is(.cl-card, .cl-client)) {
+      grid-column: span 3;
+    }
+
+    .cl-p2 :global(.cl-card--p2),
+    .cl-p2 .cl-side {
+      grid-column: span 3;
+    }
+  }
+
+  /* ── desktop (12 columns) ───────────────────────────────────────────── */
+  @media (min-width: 64rem) {
+    /* AX: the film left over two rows; the work and the client stacked on the right */
+    .cl-ax :global(.cl-film--use) {
+      grid-column: 1 / span 7;
+      grid-row: 1 / span 2;
+      min-height: clamp(26rem, 22vw + 12rem, 36rem);
+    }
+
+    .cl-ax :global(.cl-card) {
+      grid-column: 8 / span 5;
+      grid-row: 1;
+    }
+
+    .cl-ax :global(.cl-client) {
+      grid-column: 8 / span 5;
+      grid-row: 2;
+    }
+
+    .cl-ax :global(.cl-process) {
+      grid-column: 1 / -1;
+      grid-row: 3;
+    }
+
+    .cl-ax :global(.cl-follow) {
+      grid-column: 1 / -1;
+      grid-row: 4;
+    }
+
+    /* 2200, mirrored: the work and the numbers on the left, the film on the right */
+    .cl-p2 :global(.cl-film--p2) {
+      grid-column: 6 / span 7;
+      grid-row: 1 / span 2;
+      min-height: clamp(26rem, 22vw + 12rem, 36rem);
+    }
+
+    /* the numbers first, high in the block (so they sit on the sky while the block is read), the
+       work card under them; phones and screen readers keep the source order: card, then numbers */
+    .cl-p2 .cl-side {
+      grid-column: 1 / span 5;
+      grid-row: 1;
+      align-content: start;
+      padding-top: 0.5rem;
+    }
+
+    .cl-p2 :global(.cl-card--p2) {
+      grid-column: 1 / span 5;
+      grid-row: 2;
+    }
+  }
+
+  /* ── phones: one column; the films keep 16:9 ── */
+  @media (max-width: 39.99rem) {
+    .cl-num__value {
+      font-size: clamp(3.5rem, 2rem + 8vw, 5rem);
+    }
+
+    .cl-num {
+      max-width: 50%;
+      padding-inline: 1rem;
+    }
+  }
+</style>

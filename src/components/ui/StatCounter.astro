@@ -1,0 +1,140 @@
+---
+// 사실 카운터: one number with a source, a giant thin numeral that counts up (data-count).
+// Only for numbers that have a `source` in the content. In a bento grid use <StatTile> (same
+// numeral on a glass tile). Owned by the design-system stream (U1).
+//
+//   <StatCounter value={1822} suffix="명" label="톡센세 누적 사용자" asOf="2025.12" lang="ko" />
+//   <StatCounter value={3} label="Services in operation" lang="en" size="md" />
+//   <StatCounter value={2026} label="…" grouping={false} lang="ko" />            ← years: no comma
+//
+// The full number is in the HTML; the count only animates it (src/scripts/ui/count.ts).
+import { type Lang, formatDate, t } from '../../i18n';
+
+interface Props {
+  value: number;
+  /** Unit after the number, set small: '명', '+', 'x', '%'. */
+  suffix?: string;
+  prefix?: string;
+  label: string;
+  lang: Lang;
+  /** 'YYYY.MM' the figure was counted (shown as "2025.12 기준" / "as of Dec 2025"). */
+  asOf?: string;
+  /** Thousands separator. Off for years. */
+  grouping?: boolean;
+  size?: 'lg' | 'md' | 'sm';
+  /** Count up when it scrolls in. */
+  count?: boolean;
+  class?: string;
+}
+
+const {
+  value,
+  suffix,
+  prefix,
+  label,
+  lang,
+  asOf,
+  grouping = true,
+  size = 'lg',
+  count = true,
+  class: className,
+} = Astro.props;
+const shown = grouping ? value.toLocaleString('en-US') : String(value);
+---
+
+<div class:list={['stat', className]} data-size={size}>
+  <p class="stat__figure">
+    {prefix && <span class="stat__unit stat__unit--pre">{prefix}</span>}
+    <span class="stat__value" data-count={count ? '' : undefined}>{shown}</span>
+    {suffix && <span class="stat__unit">{suffix}</span>}
+  </p>
+  <span class="stat__rule" aria-hidden="true"></span>
+  <p class="stat__label">{label}</p>
+  {asOf && <p class="stat__asof">{t(lang, 'stat.asof', { date: formatDate(asOf, lang) })}</p>}
+</div>
+
+<style>
+  .stat {
+    display: grid;
+    justify-items: start;
+    align-content: start;
+    min-width: 0;
+  }
+
+  .stat__figure {
+    display: flex;
+    align-items: baseline;
+    gap: 0.12em;
+    font-family: var(--font-display);
+    line-height: 0.86;
+    color: var(--gold-hi);
+    white-space: nowrap;
+  }
+
+  .stat__value {
+    font-size: var(--fs-stat);
+    font-weight: var(--fw-thin);
+    letter-spacing: -0.045em;
+    font-variant-numeric: lining-nums tabular-nums;
+    text-shadow: 0 0 0.4em rgb(255 194 61 / 0.16);
+  }
+
+  .stat__unit {
+    font-size: clamp(1.25rem, 0.9rem + 1.2vw, 2rem);
+    font-weight: var(--fw-light);
+    letter-spacing: -0.01em;
+    color: var(--gold-glow);
+  }
+
+  .stat__unit--pre {
+    align-self: flex-start;
+    margin-top: 0.3em;
+  }
+
+  .stat[data-size='md'] .stat__value {
+    font-size: clamp(2.75rem, 1.4rem + 3.4vw, 5rem);
+  }
+
+  .stat[data-size='sm'] .stat__value {
+    font-size: clamp(2rem, 1.3rem + 1.8vw, 3rem);
+    font-weight: var(--fw-light);
+  }
+
+  .stat[data-size='sm'] .stat__unit {
+    font-size: var(--fs-lead);
+  }
+
+  /* a measured line: gold tick, then a hairline */
+  .stat__rule {
+    position: relative;
+    justify-self: stretch;
+    height: var(--line-hair);
+    margin-block: var(--space-4) var(--space-3);
+    background: linear-gradient(to right, var(--line-20), transparent);
+  }
+
+  .stat__rule::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: -3px;
+    width: var(--line);
+    height: 7px;
+    background: var(--gold-hi);
+  }
+
+  .stat__label {
+    max-width: 24ch;
+    font-size: var(--fs-lead);
+    line-height: 1.45;
+    color: var(--ink);
+  }
+
+  .stat__asof {
+    margin-top: var(--space-1);
+    font-family: var(--font-mono);
+    font-size: var(--fs-note);
+    letter-spacing: var(--ls-note);
+    color: var(--ink-3);
+  }
+</style>

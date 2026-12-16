@@ -1,0 +1,32 @@
+{
+  "id": "magno-versions",
+  "label": {
+    "ko": "MAGNO 엔진 판본 6단계",
+    "en": "MAGNO engine: six generations"
+  },
+  "alt": {
+    "ko": "금빛 모래 계단 여섯 단으로 쌓인 MAGNO 엔진 판본. ARC1(2025.12), ver0, ver1, ver1.3–1.5, verA1, verA2(2026.10)와 각 판본 실제 결과 화면.",
+    "en": "Six gold sand steps for the MAGNO engine versions, ARC1 (Dec 2025) through ver0, ver1, ver1.3–1.5 and verA1 to verA2 (Oct 2026), each with a real output from that version."
+  },
+  "seconds": 12,
+  "size": [
+    1920,
+    1080
+  ],
+  "poster": "/films/magno-versions/poster.webp",
+  "sources": [
+    {
+      "src": "/films/magno-versions/magno-versions-1080.webm",
+      "type": "video/webm"
+    },
+    {
+      "src": "/films/magno-versions/magno-versions-720.mp4",
+      "type": "video/mp4",
+      "media": "(max-width: 760px)"
+    },
+    {
+      "src": "/films/magno-versions/magno-versions-1080.mp4",
+      "type": "video/mp4"
+    }
+  ]
+}

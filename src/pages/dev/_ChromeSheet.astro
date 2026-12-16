@@ -1,0 +1,217 @@
+---
+// Internal check sheet for the chrome and the motion scripts (stream B2), used by /dev/chrome (Korean)
+// and /dev/chrome-en (English). Not built for visitors (astro.config.mjs drops /dev; the leading
+// underscore keeps this file from being a route). Eight stand-in chapters with the real home chapter
+// ids, and one example of each effect attribute.
+import { Image, getImage } from 'astro:assets';
+import Base from '../../layouts/Base.astro';
+import World from '../../components/world/World.astro';
+import Chrome from '../../components/chrome/Chrome.astro';
+import Header from '../../components/shell/Header.astro';
+import Footer from '../../components/shell/Footer.astro';
+import Lightbox from '../../components/shell/Lightbox.astro';
+import { homeChapters } from '../../data/profile';
+import { type Lang, t, type UiKey } from '../../i18n';
+import savoye from '../../assets/photos/magno/render-namsan-stairs.webp';
+import plan from '../../assets/photos/magno/input-namsan-1f-plan.webp';
+import evac from '../../assets/photos/magno/evac-cns-1500.webp';
+import beam from '../../assets/photos/structure-lab/beam-load-test.webp';
+import shake from '../../assets/photos/structure-lab/seismic-shake-table.webp';
+import mortar from '../../assets/photos/structure-lab/mortar-cube-crushed.webp';
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const big = await getImage({ src: evac, width: 1600, format: 'webp' });
+const gallery = [savoye, plan, evac, beam, shake, mortar];
+---
+
+<Base lang={lang} title="Chrome check" noindex bilingual={false}>
+  <World slot="world" />
+  <Chrome slot="chrome" lang={lang} chapters={homeChapters} />
+  <Header slot="header" lang={lang} home />
+
+  {
+    homeChapters.map((c, i) => (
+      <section id={c.id} data-chapter={c.id} class="dv">
+        <div class="dv__in">
+          <p class="dv__no" data-decode>
+            {c.no} / 07
+          </p>
+          {i === 0 ? (
+            <h1 class="dv__name" data-decode>
+              {lang === 'ko' ? '배동혁' : 'DongHyeok Bae'}
+            </h1>
+          ) : (
+            <h2 class="dv__title" data-gather>
+              {t(lang, `chapter.${c.id}` as UiKey)}
+            </h2>
+          )}
+          {i === 0 && (
+            <p class="dv__lead" data-gather data-gather-delay="0.3">
+              {lang === 'ko'
+                ? '도면 이미지를 3D 건물 데이터로 바꾸는 소프트웨어와 AI 업무 자동화 개발·운영.'
+                : 'Builds and runs software that turns floor-plan images into 3D building data.'}
+            </p>
+          )}
+          {i === 0 && (
+            <ul class="dv__facts">
+              <li>
+                <strong data-count>3</strong> <span>services</span>
+              </li>
+              <li>
+                <strong data-count>1,822</strong> <span>users</span>
+              </li>
+              <li>
+                <strong data-count>2026</strong> <span>year</span>
+              </li>
+            </ul>
+          )}
+          {i === 1 && (
+            <div class="dv__photos">
+              <div class="dv__box" data-sand>
+                <Image src={savoye} alt="Stair render" widths={[640, 1200]} sizes="40vw" />
+              </div>
+              <a class="dv__box" href={big.src} data-zoom={big.src} data-zoom-width={big.attributes.width} data-zoom-height={big.attributes.height} data-zoom-caption="CNS 1,500" data-sand data-sand-delay="0.15">
+                <Image src={evac} alt="Evacuation simulation" widths={[640, 1200]} sizes="40vw" />
+              </a>
+            </div>
+          )}
+          {i === 2 && (
+            <p class="dv__mono">
+              <span data-decode="hover">HOVER TO DECODE — MAGNO BIM VER A2</span>
+            </p>
+          )}
+        </div>
+        {i === 5 && (
+          <div class="dv__hg" data-hgallery>
+            <ul data-hgallery-track>
+              {gallery.map((g, k) => (
+                <li class="dv__panel">
+                  <div class="dv__box" data-sand>
+                    <Image src={g} alt={`Gallery ${k + 1}`} widths={[640, 1200]} sizes="50vw" />
+                  </div>
+                  <p class="dv__cap">0{k + 1}</p>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+      </section>
+    ))
+  }
+
+  <Footer slot="footer" lang={lang} />
+  <Lightbox lang={lang} />
+</Base>
+
+<style>
+  .dv {
+    min-height: 120vh;
+    padding: 18vh max(var(--gutter), var(--chrome-left)) 10vh;
+  }
+
+  .dv__in {
+    max-width: 60rem;
+  }
+
+  .dv__no {
+    font-family: var(--font-mono);
+    font-size: var(--fs-note);
+    letter-spacing: var(--ls-note);
+    color: var(--gold-hi);
+  }
+
+  .dv__name {
+    font-family: var(--font-display);
+    font-size: var(--fs-display);
+    font-weight: var(--fw-black);
+    line-height: var(--lh-display);
+    text-shadow: var(--text-halo);
+  }
+
+  .dv__title {
+    font-family: var(--font-display);
+    font-size: var(--fs-h2);
+    font-weight: var(--fw-black);
+    text-shadow: var(--text-halo);
+  }
+
+  .dv__lead {
+    margin-top: var(--space-5);
+    max-width: 36ch;
+    font-size: var(--fs-lead);
+    color: var(--ink-2);
+    text-shadow: var(--text-halo);
+  }
+
+  .dv__facts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-5) var(--space-7);
+    margin-top: var(--space-6);
+  }
+
+  .dv__facts strong {
+    display: block;
+    font-family: var(--font-display);
+    font-weight: var(--fw-thin);
+    font-size: var(--fs-numeral);
+    line-height: 1;
+    color: var(--gold-hi);
+  }
+
+  .dv__photos {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--space-5);
+    margin-top: var(--space-6);
+  }
+
+  .dv__box {
+    display: block;
+    position: relative;
+    overflow: hidden;
+    aspect-ratio: 4 / 3;
+    background: var(--indigo);
+  }
+
+  .dv__box :global(img) {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .dv__mono {
+    margin-top: var(--space-6);
+    font-family: var(--font-mono);
+    letter-spacing: var(--ls-note);
+    color: var(--ink-2);
+  }
+
+  .dv__hg {
+    margin-top: var(--space-6);
+  }
+
+  .dv__panel {
+    width: min(70vw, 44rem);
+  }
+
+  .dv__cap {
+    margin-top: var(--space-2);
+    font-family: var(--font-mono);
+    font-size: var(--fs-note);
+    color: var(--gold-hi);
+  }
+
+  @media (max-width: 47.99rem) {
+    .dv__panel {
+      width: 100%;
+    }
+
+    .dv__photos {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

@@ -1,0 +1,95 @@
+---
+// The follow-on contract with the same client, paired with the film of what it added: the same shop
+// inspected twice, round 1 against round 2 (ax-rounds). One glass tile split in two: the words on the
+// left (period and status, the contract's title, its one line), the film on the right, inset with
+// its own corner so the tile does not read as one more full-bleed media card.
+// Phones and tablets: the film on top, the words under it.
+// Words come from the activity (client-ax-kfpa-maintenance); the film from src/data/films.
+import Tile from '../../../ui/Tile.astro';
+import Film from '../../../ui/Film.astro';
+import type { FilmId } from '../../../../data/films';
+import type { Lang } from '../../../../i18n';
+
+interface Props {
+  kicker: string;
+  title: string;
+  line?: string;
+  film?: FilmId;
+  lang: Lang;
+  class?: string;
+}
+
+const { kicker, title, line, film, lang, class: className } = Astro.props;
+---
+
+<Tile span="full" as="article" kind="text" class:list={['fo', className]} data-has-film={film ? '' : undefined}>
+  <div class="tile__words fo__words">
+    <p class="tile__kicker">{kicker}</p>
+    <h4 class="tile__title fo__title">{title}</h4>
+    {line && <p class="tile__line fo__line">{line}</p>}
+  </div>
+  {
+    film && (
+      <div class="fo__film">
+        <Film id={film} lang={lang} caption={false} />
+      </div>
+    )
+  }
+</Tile>
+
+<style>
+  .fo {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: clamp(1.25rem, 2.5vw, 2.5rem);
+    align-items: center;
+  }
+
+  /* the film first on small screens (source order keeps the words first for reading) */
+  .fo__film {
+    order: -1;
+    min-width: 0;
+    margin: calc(-1 * var(--tile-pad)) calc(-1 * var(--tile-pad)) 0;
+  }
+
+  .fo__film :global(.film__stage) {
+    border-radius: var(--r-tile-lg) var(--r-tile-lg) 0 0;
+    box-shadow: none;
+  }
+
+  .fo__words {
+    margin-top: 0;
+    min-width: 0;
+  }
+
+  .fo__title {
+    max-width: 18ch;
+  }
+
+  /* the contract's line lists what it added: let it run to its end (four or five lines in English) */
+  .fo__line {
+    max-width: 44ch;
+    -webkit-line-clamp: 6;
+    line-clamp: 6;
+  }
+
+  /* desktop: words left (5 of 12), the film right (7 of 12), inset with its own corner */
+  @media (min-width: 64rem) {
+    .fo {
+      grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+      padding-left: calc(var(--tile-pad) * 1.5);
+    }
+
+    .fo__film {
+      order: 0;
+      margin: 0;
+    }
+
+    .fo__film :global(.film__stage) {
+      border-radius: var(--r-tile);
+      box-shadow:
+        inset 0 0 0 1px var(--line-10),
+        0 30px 60px -30px rgb(2 5 20 / 0.8);
+    }
+  }
+</style>

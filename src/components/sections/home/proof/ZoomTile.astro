@@ -1,0 +1,143 @@
+---
+// A media tile whose photo opens the Lightbox (a[data-zoom], src/scripts/ui/lightbox.ts), for the
+// event photos of the proof chapter. Owned by the proof section agent.
+//
+//   <ZoomTile photo={p} lang={lang} sizes="(min-width: 64rem) 30vw, 100vw" />
+//   <ZoomTile photo={p} lang={lang} span="custom" cols={4} rows={2} line="…" sizes="…" />
+//
+// The whole tile is the zoom link (the words lie over it and let clicks through). A bare gold zoom
+// mark sits top-right. The Lightbox shows the photo's caption from the content. Alt and caption
+// come from the activity's photo (pick), never typed here.
+import { Picture, getImage } from 'astro:assets';
+import MediaTile from '../../../ui/MediaTile.astro';
+import type { TileSpan } from '../../../ui/Tile.astro';
+import Icon from '../../../../icons/Icon.astro';
+import { pick, pickOpt, t, type Lang } from '../../../../i18n';
+import type { ContentPhoto } from '../../../../lib/content';
+
+interface Props {
+  photo: ContentPhoto;
+  lang: Lang;
+  span?: TileSpan;
+  cols?: number;
+  rows?: number;
+  colsMd?: number;
+  as?: 'div' | 'article' | 'li';
+  /** object-position of the crop, e.g. '60% 35%'. */
+  position?: string;
+  /** Phone aspect ratio (MediaTile `ratio`). */
+  ratio?: string;
+  sizes: string;
+  widths?: number[];
+  kicker?: string;
+  title?: string;
+  line?: string;
+  heading?: 'h3' | 'h4';
+  class?: string;
+}
+
+const {
+  photo,
+  lang,
+  span = 'custom',
+  cols,
+  rows,
+  colsMd,
+  as = 'div',
+  position,
+  ratio,
+  sizes,
+  widths = [400, 640, 960, 1280],
+  kicker,
+  title,
+  line,
+  heading,
+  class: className,
+} = Astro.props;
+
+const alt = pick(photo.alt, lang);
+const caption = pickOpt(photo.caption, lang) ?? alt;
+const src = photo.src;
+const usable = widths.filter((w) => w <= src.width);
+if (usable.length === 0 || usable[usable.length - 1] < Math.min(src.width, 1600)) usable.push(Math.min(src.width, 1600));
+const large = await getImage({ src, width: Math.min(src.width, 2400), format: 'webp' });
+---
+
+<MediaTile
+  span={span}
+  cols={cols}
+  rows={rows}
+  colsMd={colsMd}
+  as={as}
+  position={position}
+  ratio={ratio}
+  kicker={kicker}
+  title={title}
+  line={line}
+  heading={heading}
+  lang={lang}
+  class={['pf-zt', className].filter(Boolean).join(' ')}
+>
+  <Fragment slot="media">
+    <a
+      class="pf-zt__zoom"
+      href={large.src}
+      data-zoom={large.src}
+      data-zoom-width={large.attributes.width}
+      data-zoom-height={large.attributes.height}
+      data-zoom-caption={caption}
+      aria-label={t(lang, 'photo.zoom', { alt })}
+    >
+      <Picture src={src} alt={alt} formats={['avif']} fallbackFormat="webp" widths={usable} sizes={sizes} loading="lazy" decoding="async" />
+    </a>
+    <span class="pf-zt__mark" aria-hidden="true"><Icon name="zoom" size={22} /></span>
+  </Fragment>
+</MediaTile>
+
+<style>
+  .pf-zt__zoom {
+    display: block;
+    width: 100%;
+    height: 100%;
+    color: inherit;
+  }
+
+  .pf-zt__zoom:focus-visible {
+    outline: none;
+  }
+
+  /* the bare zoom mark, top-right (the same place a linked tile keeps its arrow) */
+  .pf-zt__mark {
+    position: absolute;
+    top: var(--tile-pad);
+    right: var(--tile-pad);
+    z-index: 3;
+    line-height: 0;
+    color: var(--gold-hi);
+    opacity: 0.75;
+    filter: drop-shadow(0 1px 6px rgb(5 11 36 / 0.7));
+    transition:
+      opacity 500ms var(--ease-glide),
+      transform 500ms var(--ease-glide);
+    pointer-events: none;
+  }
+
+  :global(.pf-zt:is(:hover, :focus-within)) .pf-zt__mark {
+    opacity: 1;
+    transform: scale(1.12);
+  }
+
+  /* the words lie over the photo and let the click through to the zoom link */
+  :global(.pf-zt .tile__words) {
+    pointer-events: none;
+  }
+
+  :global(.pf-zt) {
+    cursor: zoom-in;
+  }
+
+  :global(.pf-zt:has(.pf-zt__zoom:focus-visible)) {
+    outline: 2px solid var(--moon);
+    outline-offset: 3px;
+  }
+</style>

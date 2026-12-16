@@ -1,0 +1,213 @@
+---
+// 고정 분할 화면 (UI v2), for detail pages: a sticky media stage on the left (55%) and the words
+// flowing on the right. When a step on the right ([data-stage-step], see StageStep.astro) reaches the
+// middle of the screen, its media takes the stage with a mask wipe and a gold seam
+// (src/scripts/ui/split.ts). Owned by the design-system stream (U1).
+//
+// U5: the stage has no plate. The media floats on the 3D world (its own corners and soft shadow),
+// so the world is never blocked on half the screen. Below 64rem nothing is pinned: the stage shows
+// the first media at the top of the page, and every step shows its own media in the flow above its
+// words (a plain vertical story; split.ts only wires wide screens).
+//
+//   <SplitStage label={title}>
+//     <Fragment slot="stage"><Film id="magno-convert" lang={lang} caption={false} /></Fragment>   ← first media
+//     <OutlineTitle as="h1" text={title} />
+//     <p class="t-lead">…</p>
+//     <StageStep>
+//       <Fragment slot="media"><Picture … /></Fragment>                ← swaps onto the stage
+//       <p>…caption…</p>
+//     </StageStep>
+//     …
+//   </SplitStage>
+//
+// Stage media: a bare picture, video or .film fills the stage (cover); anything else (a sized
+// WorkMedia, a DeviceFrame) is centred and keeps its own shape. Without scripts, or with reduced
+// motion, every step shows its own media in the flow and the stage keeps the first media.
+import { type Lang, t } from '../../i18n';
+
+interface Props {
+  /** Accessible name of the stage (default: '사진·영상 무대' / 'Media stage'). */
+  label?: string;
+  lang?: Lang;
+  /** Stage on the right instead of the left. */
+  reverse?: boolean;
+  /** How the stage media fits. Default: pictures cover the stage, films are shown whole (contain). */
+  fit?: 'cover' | 'contain';
+  class?: string;
+  [key: `data-${string}`]: unknown;
+}
+
+const { label, lang = 'ko', reverse = false, fit, class: className, ...rest } = Astro.props;
+---
+
+<div class:list={['split', className]} data-split data-reverse={reverse ? '' : undefined} data-fit={fit} {...rest}>
+  <div class="split__stage glass glass--lg" data-split-stage role="region" aria-label={label ?? t(lang, 'split.stage')}>
+    <div class="split__layer" data-split-layer data-active>
+      <slot name="stage" />
+    </div>
+    <span class="split__seam" data-split-seam aria-hidden="true"></span>
+  </div>
+  <div class="split__flow">
+    <slot />
+  </div>
+</div>
+
+<style is:global>
+  .split {
+    --split-top: 1.25rem;
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: clamp(1.5rem, 3vw, 4rem);
+  }
+
+  /* phones and tablets: the stage is the first media at the top of the page, not pinned */
+  .split__stage {
+    position: relative;
+    z-index: 2;
+  }
+
+  /* no plate: the media floats on the world (the stage is .glass only for the light it takes) */
+  html .split__stage.glass {
+    background: none !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    box-shadow: none !important;
+  }
+
+  .split__stage.glass::before,
+  .split__stage.glass::after {
+    content: none;
+  }
+
+  .split__layer {
+    display: grid;
+    place-items: center;
+  }
+
+  /* below 64rem only the first media shows (split.ts does not wire small screens) */
+  .split__layer:not(:first-child) {
+    display: none;
+  }
+
+  /* pictures, videos and films that are not sized by their own wrapper fill the stage */
+  .split__layer > :is(picture, img, video, .film, .photo, [data-stage-fill]):only-child {
+    width: 100%;
+  }
+
+  .split__layer > :is(picture, .photo, .film):only-child :is(img, video),
+  .split__layer > :is(img, video):only-child {
+    width: 100%;
+    height: auto;
+  }
+
+  /* films carry their own frames and words: whole by default */
+  .split .split__layer .film video {
+    object-fit: contain;
+  }
+
+  .split[data-fit='contain'] .split__layer :is(img, video) {
+    object-fit: contain;
+  }
+
+  .split[data-fit='cover'] .split__layer :is(img, video) {
+    object-fit: cover;
+  }
+
+  .split__layer .film__stage,
+  .split__layer .photo__box {
+    box-shadow: none;
+  }
+
+  .split__layer .device {
+    max-height: 100%;
+  }
+
+  /* the gold seam that runs along the wipe */
+  .split__seam {
+    position: absolute;
+    inset: 0;
+    z-index: 5;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .split__seam::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: -1px;
+    width: 2px;
+    background: var(--gold-core);
+    box-shadow:
+      0 0 14px 3px rgb(255 194 61 / 0.65),
+      0 0 40px 8px rgb(255 166 43 / 0.25);
+  }
+
+  .split__flow {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    align-content: start;
+    gap: clamp(2.5rem, 7vh, 5rem);
+    min-width: 0;
+    padding-bottom: 20vh;
+  }
+
+  @media (min-width: 64rem) {
+    .split {
+      grid-template-columns: minmax(0, 55fr) minmax(0, 45fr);
+      align-items: start;
+    }
+
+    .split[data-reverse] .split__stage {
+      order: 2;
+    }
+
+    .split__stage {
+      position: sticky;
+      top: var(--split-top);
+      height: calc(100vh - var(--split-top) - var(--dock-clear) + 1rem);
+      height: calc(100svh - var(--split-top) - var(--dock-clear) + 1rem);
+    }
+
+    /* layers stack on the stage; none has a backing (split.ts fades the outgoing one out while the
+       incoming one wipes in, so a smaller picture never shows the previous one around it) */
+    .split__layer,
+    .split__layer:not(:first-child) {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      visibility: hidden;
+    }
+
+    .split__layer[data-active],
+    .split__layer[data-entering] {
+      visibility: visible;
+    }
+
+    .split__layer:has(> :is(picture, img, video, .film, .photo, [data-stage-fill]):only-child) > * {
+      height: 100%;
+    }
+
+    .split__layer > :is(picture, .photo, .film):only-child :is(img, video),
+    .split__layer > :is(img, video):only-child {
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .split .split__layer .film video {
+      object-fit: contain;
+    }
+
+    /* with the script, the steps' own media move onto the stage */
+    .split[data-split-on] .split__flow [data-stage-media] {
+      display: none;
+    }
+
+    .split__flow {
+      padding-block: 12vh 30vh;
+    }
+  }
+</style>

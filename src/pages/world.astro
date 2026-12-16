@@ -1,25 +1,24 @@
 ---
-// Check page for the 3D world. Seven chapters of stand-in content, about as long
-// as the real home page, laid over the world.
-//   /world            scroll through it
-//   /world?debug      frame rate, tier, progress + tier switches
-//   /world?tier=low   force a tier (high | mid | low | off)
-//   /world?bare&p=0.68  no content, one fixed moment (used to take the still images)
+// Check page for the 3D world. The home chapters with stand-in content, about as long as
+// the real home page, laid over the world. Development only (left out of the production build).
+//   /world               scroll through it
+//   /world?debug         frame rate, tier, resolution, start-up probe, progress + tier switches
+//   /world?tier=low      force a tier (high | mid | low | off); a forced tier is never changed
+//   /world?p=0.5         hold one moment of the climb (0..1)
+//   /world?bare&p=0.5    no content: one fixed moment (used to take the still images)
 import Base from '../layouts/Base.astro';
 import World from '../components/world/World.astro';
-import { chapters } from '../data/site';
+import { homeChapters } from '../data/profile';
+import { SCENE_P } from '../world/config';
+import { t } from '../i18n';
+import type { UiKey } from '../i18n/ui';
 
-const el = (level: number) => `EL +${String(level).padStart(2, '0')}`;
-const notes: Record<string, string> = {
-  work: '사진 카드가 놓이는 자리',
-  path: '계단 단면 타임라인이 놓이는 자리',
-  craft: '역량 칩과 사진이 놓이는 자리',
-  proof: '상장과 수료증 사진 벽이 놓이는 자리',
-  magno: '과정 그림과 과업 사진이 놓이는 자리',
-};
+const lang = 'ko';
+const inner = homeChapters.filter((c) => c.id !== 'top' && c.id !== 'contact');
+const p = (id: keyof typeof SCENE_P) => SCENE_P[id].toFixed(2);
 ---
 
-<Base title="3D 월드 확인" noindex>
+<Base lang={lang} title="3D 월드 확인" noindex bilingual={false}>
   <World slot="world" />
   <script is:inline>
     if (new URLSearchParams(location.search).has('bare')) document.documentElement.classList.add('bare');
@@ -27,48 +26,56 @@ const notes: Record<string, string> = {
 
   <section class="hero" id="top" data-chapter="top">
     <div class="wrap">
-      <p class="t-note">▽ {el(0)} · 3D 월드 확인용 임시 본문</p>
-      <h1 class="t-display">배동혁</h1>
-      <p class="t-lead">스크롤을 내리면 계단을 오릅니다.</p>
+      <p class="note">00 · p {p('top')} · 3D 월드 확인용 임시 본문</p>
+      <h1 class="title">{t(lang, 'chapter.top')}</h1>
+      <p class="lead">스크롤을 내리면 계단을 오른다.</p>
     </div>
   </section>
 
   {
-    chapters
-      .filter((c) => c.id !== 'top' && c.id !== 'contact')
-      .map((c) => (
-        <>
-          {c.id === 'magno' && (
-            <div class="river-gap" data-chapter="river">
-              <p class="t-note">강</p>
+    inner.map((c) => (
+      <>
+        {c.id === 'research' && (
+          <div class="gap" data-chapter="river">
+            <p class="note">river · p {p('river')}</p>
+          </div>
+        )}
+        <section class="chapter" id={c.id} data-chapter={c.id}>
+          <div class="scene">
+            <p class="note">
+              {c.no} · p {p(c.id)}
+            </p>
+            <h2 class="title">{t(lang, `chapter.${c.id}` as UiKey)}</h2>
+          </div>
+          <div class="wrap body">
+            <div class="slots">
+              {Array.from({ length: 6 }, () => (
+                <div class="slot" />
+              ))}
             </div>
-          )}
-          <section class="chapter" id={c.id} data-chapter={c.id}>
-            <div class="wrap">
-              <p class="t-note">▽ {el(c.level)}</p>
-              <h2 class="t-h2">{c.label}</h2>
-              <p class="t-lead">{notes[c.id]}</p>
-              <div class={`slots slots--${c.id}`}>
-                {Array.from({ length: c.id === 'work' ? 6 : c.id === 'proof' ? 8 : 4 }, () => (
-                  <div class="slot" />
-                ))}
-              </div>
-            </div>
-          </section>
-        </>
-      ))
+          </div>
+        </section>
+      </>
+    ))
   }
+
+  <div class="gap" data-chapter="summit">
+    <p class="note">summit · p {p('summit')}</p>
+  </div>
 
   <section class="hero hero--end" id="contact" data-chapter="contact">
     <div class="wrap">
-      <p class="t-note">▽ {el(6)}</p>
-      <h2 class="t-h2">연락</h2>
-      <p class="t-lead">계단은 여기서 끝나지 않습니다.</p>
+      <p class="note">07 · p {p('contact')}</p>
+      <h2 class="title">{t(lang, 'chapter.contact')}</h2>
     </div>
   </section>
 </Base>
 
 <style>
+  .wrap {
+    width: min(100% - 2 * var(--gutter), var(--page-max));
+    margin-inline: auto;
+  }
   .hero {
     min-height: 100vh;
     display: grid;
@@ -78,53 +85,54 @@ const notes: Record<string, string> = {
   .hero--end {
     align-content: center;
   }
-  .hero .t-lead,
-  .chapter .t-lead {
-    color: var(--star-80);
-    margin-top: var(--space-3);
-  }
-  .t-note {
-    color: var(--star-60);
+  .note {
+    font-family: var(--font-mono);
+    font-size: var(--fs-note);
+    letter-spacing: var(--ls-note);
+    color: var(--gold-hi);
     margin-bottom: var(--space-3);
   }
-  .chapter {
-    padding-block: var(--space-9);
-    /* a soft dark veil where text and photos sit, open sky between chapters */
-    background: linear-gradient(
-      to bottom,
-      transparent,
-      rgb(2 10 24 / 0.62) 14%,
-      rgb(2 10 24 / 0.62) 86%,
-      transparent
-    );
+  .title {
+    font-family: var(--font-display);
+    font-size: var(--fs-h2);
+    line-height: var(--lh-heading);
+    color: var(--ink);
+  }
+  .lead {
+    color: var(--ink-2);
+    margin-top: var(--space-3);
+  }
+  /* a chapter opens on its scene: the world and a big title, no veil */
+  .scene {
+    min-height: 100vh;
+    display: grid;
+    place-content: center;
+    text-align: center;
+  }
+  .body {
+    padding-block: var(--space-8);
   }
   .slots {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr));
     gap: var(--space-5);
-    margin-top: var(--space-7);
-  }
-  .slots--proof {
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 12rem), 1fr));
+    padding: var(--space-6);
+    background: var(--veil-85);
   }
   .slot {
     aspect-ratio: 4 / 3;
-    background: rgb(7 18 38 / 0.72);
-    border: var(--line-hair) solid var(--star-20);
+    background: var(--indigo);
+    border: var(--line-hair) solid var(--line-20);
   }
-  .slots--proof .slot {
-    aspect-ratio: 3 / 4;
-  }
-  .river-gap {
-    height: 130vh;
+  .gap {
+    height: 110vh;
     display: grid;
     place-content: end center;
     padding-bottom: var(--space-7);
   }
-  .river-gap .t-note {
-    color: var(--river);
-  }
-  :global(html.bare) :global(main) {
+  :global(html.bare) :global(main),
+  :global(html.bare) :global(header),
+  :global(html.bare) :global(.skip-link) {
     visibility: hidden;
   }
 </style>

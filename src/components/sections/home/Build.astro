@@ -1,0 +1,479 @@
+---
+// Home chapter 05 · 건축공학 프로젝트 / Architectural engineering (#build). UI v2 rollout.
+// Owned by the build section agent.
+//
+// Scene opener (SceneTitle, the chapter's years as the kicker), then one sideways gallery:
+//
+//   wide screens, motion allowed   the frame pins and the row moves sideways while the page scrolls
+//                                  down (src/scripts/ui/hgallery.ts, data-hgallery). The scroll
+//                                  direction never changes.
+//   phones, reduced motion, no JS  a plain vertical stack (two columns from 48rem, the lead full width)
+//
+// One item per project, in content order (activities with nature 'build', `order` ↑):
+//   a media tile (picture, period · team, title, one line; the whole tile links to /work/<id> when
+//   the work exists), and for the three projects with one strong number, that number set straight on
+//   the world before the tile (Villa Savoye's clashes, the beam's load, the cooling cut).
+// Structure lab carries its seismic-test clip next to the photo (press to play, ./build/Clip.astro).
+// Paper diagrams and tables are night prints (inverted, hue turned back), like the research figures.
+// No course names, semesters or assignment words: the words come from the activity entries.
+import { Picture } from 'astro:assets';
+import SceneTitle from '../../ui/SceneTitle.astro';
+import MediaTile from '../../ui/MediaTile.astro';
+import Clip from './build/Clip.astro';
+import { aside, numberAndUnit } from './research/facts';
+import { formatPeriod, pick, t, type Lang } from '../../../i18n';
+import {
+  allActivities,
+  chapterNo,
+  chapterTitleId,
+  periodOf,
+  work,
+  workHref,
+  type Activity,
+  type ContentClip,
+  type ContentPhoto,
+} from '../../../lib/content';
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const id = 'build';
+const items = (await allActivities())
+  .filter((e) => e.data.nature === 'build')
+  .sort((a, b) => a.data.order - b.data.order || a.id.localeCompare(b.id));
+
+// ── the chapter's years ──
+const starts = items.map((e) => e.data.start).sort();
+const ends = items.map((e) => e.data.end ?? e.data.start).sort();
+const span = starts.length ? formatPeriod(starts[0].slice(0, 4), ends[ends.length - 1].slice(0, 4), lang) : undefined;
+
+// ── how each project sits in the row ──
+//   k      tile width as a multiple of the row height (pinned); ar  its ratio when stacked
+//   photo  the picture to show (file name), print  show as a night print, fit  contain for tables
+type Look = { photo?: string; k: number; ar: string; print?: boolean; fit?: 'cover' | 'contain'; position?: string; clip?: string };
+const LOOK: Record<string, Look> = {
+  'build-villa-savoye': { photo: 'revit-exterior-axon', k: 1.62, ar: '16 / 10', position: '50% 46%' },
+  'build-structure-lab': { photo: 'seismic-tower-annotated', k: 1.78, ar: '16 / 10', clip: 'seismic-test-2-taped' },
+  'build-energy-sim': { photo: 'equest-container-3d', k: 1.5, ar: '16 / 10', position: '50% 55%' },
+  'build-field-studies': { photo: 'city-hall-greywater-heat-pump', k: 0.86, ar: '4 / 5', position: '50% 40%' },
+  'build-materials-program': { photo: 'mortar-cube-crushed', k: 1.12, ar: '4 / 3', position: '50% 60%' },
+  'build-harvest-hill': { photo: 'feasibility-analysis-diagram', k: 1.05, ar: '4 / 3', print: true, position: '50% 30%' },
+  'build-clipfinder': { photo: 'clipfinder-pmf-table', k: 1.3, ar: '16 / 9', print: true, fit: 'contain' },
+};
+const DEFAULT_LOOK: Look = { k: 1.2, ar: '4 / 3' };
+
+const photoOf = (entry: Activity, file?: string): ContentPhoto | undefined =>
+  (file ? entry.data.photos.find((p) => p.src.src.includes(file)) : undefined) ?? entry.data.photos[0];
+
+// ── the one number set on the world (from the entry's facts, which carry a source) ──
+interface Num {
+  value: string;
+  unit?: string;
+  label: string;
+}
+function numberOf(entry: Activity): Num | undefined {
+  const facts = entry.data.facts;
+  if (entry.id === 'build-villa-savoye') {
+    // the two clash reports (level 1–2, level 2–3), added up
+    const clashes = facts.filter((f) => /clash/i.test(f.label.en)).map((f) => Number(f.value.replace(/,/g, '')));
+    if (clashes.length < 2 || clashes.some(Number.isNaN)) return undefined;
+    return { value: String(clashes.reduce((s, n) => s + n, 0)), label: t(lang, 'build.villa.clashes') };
+  }
+  const test = entry.id === 'build-structure-lab' ? /load|beam/i : entry.id === 'build-energy-sim' ? /cooling/i : null;
+  const fact = test ? facts.find((f) => test.test(f.label.en) && /^\d/.test(f.value)) : undefined;
+  if (!fact) return undefined;
+  const { value, unit } = numberAndUnit(fact.value);
+  return { value, unit, label: aside(pick(fact.label, lang)).text };
+}
+
+// ── the clip next to the structure-lab photo (from its work entry) ──
+async function clipOf(entry: Activity, file?: string): Promise<ContentClip | undefined> {
+  if (!file || !entry.data.work) return undefined;
+  const w = await work(entry.data.work);
+  return w?.data.clips.find((c) => c.src.includes(file));
+}
+
+const panels = await Promise.all(
+  items.map(async (entry) => {
+    const look = LOOK[entry.id] ?? DEFAULT_LOOK;
+    const photo = photoOf(entry, look.photo);
+    const linked = entry.data.work ? await work(entry.data.work) : undefined;
+    return {
+      entry,
+      look,
+      photo,
+      clip: await clipOf(entry, look.clip),
+      num: numberOf(entry),
+      href: linked ? workHref(lang, linked.id) : undefined,
+      // each segment stays on one line ('Team of seven' never splits): wraps fall at the dots only
+      kicker: [periodOf(entry, lang), entry.data.team ? pick(entry.data.team, lang) : '']
+        .filter(Boolean)
+        .map((part) => part.replace(/ /g, '\u00a0'))
+        .join(' · '),
+    };
+  }),
+);
+
+const widthsFor = (w: number) => {
+  const list = [480, 720, 960, 1280, 1600].filter((x) => x <= w);
+  if (!list.length || list[list.length - 1] < Math.min(w, 1600)) list.push(w);
+  return list;
+};
+---
+
+<section id={id} data-chapter={id} class="chapter bd" aria-labelledby={chapterTitleId(id)}>
+  <SceneTitle
+    no={chapterNo(id)}
+    title={t(lang, 'chapter.build')}
+    kicker={span}
+    en={t(lang, 'build.scene.en')}
+    id={chapterTitleId(id)}
+    lang={lang}
+  />
+
+  <div class="bd-gal" data-hgallery data-hgallery-speed="1" aria-label={t(lang, 'build.gallery')} role="region">
+    <span class="bd-bar" aria-hidden="true"><span class="bd-bar__fill"></span></span>
+    <ul class="bd-track" data-hgallery-track role="list">
+      {
+        panels.map(({ entry, look, photo, clip, num, href, kicker }) => (
+          <li class="bd-item" data-lead={entry.id === 'build-villa-savoye' ? '' : undefined} style={`--bd-k:${look.k};--bd-ar:${look.ar}`}>
+            {num && (
+              <p class="bd-num">
+                <span class="bd-num__value">
+                  {num.value}
+                  {num.unit && <small class="bd-num__unit">{num.unit}</small>}
+                </span>
+                <span class="bd-num__label">{num.label}</span>
+              </p>
+            )}
+            {clip && photo ? (
+              <MediaTile
+                as="div"
+                class="bd-tile bd-tile--duo"
+                span="custom"
+                kicker={kicker}
+                title={pick(entry.data.title, lang)}
+                line={pick(entry.data.line, lang)}
+                href={href}
+                lang={lang}
+              >
+                <Fragment slot="media">
+                  <div class="bd-duo">
+                    <Picture
+                      class="bd-duo__photo"
+                      src={photo.src}
+                      alt={pick(photo.alt, lang)}
+                      formats={['avif']}
+                      fallbackFormat="webp"
+                      widths={widthsFor(photo.src.width)}
+                      sizes="(min-width: 48rem) 48vw, 70vw"
+                      loading="lazy"
+                      decoding="async"
+                    />
+                    <Clip clip={clip} lang={lang} class="bd-duo__clip" />
+                  </div>
+                </Fragment>
+              </MediaTile>
+            ) : photo ? (
+              <MediaTile
+                as="div"
+                class:list={['bd-tile', { 'bd-tile--print': look.print, 'bd-tile--whole': look.fit === 'contain' }]}
+                span="custom"
+                src={photo.src}
+                alt={pick(photo.alt, lang)}
+                fit={look.fit}
+                position={look.position}
+                kicker={kicker}
+                title={pick(entry.data.title, lang)}
+                line={pick(entry.data.line, lang)}
+                href={href}
+                lang={lang}
+                sizes={entry.id === 'build-villa-savoye' ? '(min-width: 48rem) 64vw, 100vw' : '(min-width: 48rem) 42vw, 100vw'}
+                widths={widthsFor(photo.src.width)}
+              />
+            ) : null}
+          </li>
+        ))
+      }
+    </ul>
+  </div>
+</section>
+
+<style>
+  /* ── the frame ─────────────────────────────────────────────────────── */
+  .bd-gal {
+    --bd-h: min(calc(100svh - var(--chrome-header, 5rem) - var(--dock-clear, 7rem) - 2.5rem), 46rem);
+    position: relative;
+  }
+
+  /* stacked (phones, reduced motion, no script): one column, two from 48rem, the lead full width */
+  .bd-track {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: clamp(3rem, 8vh, 5rem) var(--bento-gap);
+    width: 100%;
+    max-width: calc(var(--page-max) + 2 * var(--gutter));
+    margin: 0 auto;
+    padding: 0 var(--gutter);
+    list-style: none;
+  }
+
+  .bd-item {
+    display: flex;
+    flex-direction: column;
+    gap: clamp(1.25rem, 3vh, 2rem);
+    min-width: 0;
+  }
+
+  .bd-item :global(.bd-tile) {
+    flex: 1 1 auto;
+    aspect-ratio: var(--bd-ar, 4 / 3);
+    min-height: 0;
+    border-radius: var(--r-tile-lg);
+  }
+
+  @media (min-width: 48rem) {
+    .bd-track {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .bd-item[data-lead] {
+      grid-column: 1 / -1;
+    }
+  }
+
+  /* ── pinned: one screen tall, the row moves sideways as one layer ──── */
+  .bd-gal:global([data-hgallery-on]) {
+    padding-block: var(--chrome-header, 5rem) var(--dock-clear, 7rem);
+  }
+
+  .bd-gal:global([data-hgallery-on]) .bd-track {
+    display: flex;
+    align-items: stretch;
+    gap: clamp(2.5rem, 4.5vw, 5rem);
+    width: max-content;
+    max-width: none;
+    height: var(--bd-h);
+    margin: 0;
+    padding: 0 var(--gutter);
+  }
+
+  .bd-gal:global([data-hgallery-on]) .bd-item {
+    flex-direction: row;
+    align-items: stretch;
+    gap: clamp(1.5rem, 3vw, 3rem);
+    height: 100%;
+  }
+
+  .bd-gal:global([data-hgallery-on]) .bd-item :global(.bd-tile) {
+    flex: none;
+    width: calc(var(--bd-h) * var(--bd-k, 1.2));
+    height: 100%;
+    aspect-ratio: auto;
+  }
+
+  /* the sideways progress: a hairline above the dock */
+  .bd-bar {
+    display: none;
+  }
+
+  .bd-gal:global([data-hgallery-on]) .bd-bar {
+    position: absolute;
+    left: var(--gutter);
+    bottom: calc(var(--dock-clear, 7rem) - 1.5rem);
+    display: block;
+    width: min(16rem, 30vw);
+    height: 1px;
+    overflow: hidden;
+    background: var(--line-20);
+  }
+
+  .bd-bar__fill {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(to right, var(--amber), var(--gold-hi));
+    transform: scaleX(var(--hg-progress, 0));
+    transform-origin: left center;
+  }
+
+  /* ── the number on the world ───────────────────────────────────────── */
+  .bd-num {
+    display: flex;
+    flex-direction: column;
+    gap: 0.9rem;
+    margin: 0;
+    max-width: 20rem;
+  }
+
+  .bd-gal:global([data-hgallery-on]) .bd-num {
+    flex: none;
+    align-self: flex-start;
+    width: clamp(11rem, 15vw, 17rem);
+    padding-top: clamp(0.5rem, 2vh, 1.5rem);
+  }
+
+  .bd-num__value {
+    display: flex;
+    align-items: baseline;
+    gap: 0.06em;
+    font-family: var(--font-display);
+    font-size: clamp(4rem, 2.6rem + 4.2vw, 8.5rem);
+    font-weight: var(--fw-thin);
+    line-height: 0.82;
+    letter-spacing: -0.05em;
+    font-variant-numeric: lining-nums tabular-nums;
+    white-space: nowrap;
+    color: var(--gold-hi);
+    text-shadow:
+      0 1px 2px rgb(5 11 36 / 0.55),
+      0 0 0.35em rgb(255 194 61 / calc(0.1 + 0.18 * var(--world-glow, 0.6)));
+  }
+
+  .bd-num__unit {
+    font-size: 0.32em;
+    font-weight: var(--fw-light);
+    letter-spacing: 0;
+    color: var(--ink-2);
+  }
+
+  .bd-num__label {
+    font-size: 1.125rem;
+    font-weight: 500;
+    line-height: 1.4;
+    color: var(--ink);
+    text-wrap: balance;
+    text-shadow:
+      0 1px 2px rgb(5 11 36 / 0.9),
+      0 0 12px rgb(5 11 36 / 0.8),
+      0 0 24px rgb(5 11 36 / 0.55);
+  }
+
+  /* ── tiles ─────────────────────────────────────────────────────────── */
+  .bd-item :global(.bd-tile .tile__title) {
+    max-width: 18ch;
+    font-size: clamp(1.5rem, 1.2rem + 0.9vw, 2.25rem);
+    word-break: keep-all;
+  }
+
+  .bd-item[data-lead] :global(.bd-tile .tile__title) {
+    font-size: clamp(1.75rem, 1.3rem + 1.4vw, 3rem);
+  }
+
+  .bd-item :global(.bd-tile .tile__words) {
+    max-width: min(38rem, 100%);
+  }
+
+  /* the content lines are one sentence each, some long in English: four lines before they stop */
+  .bd-item :global(.bd-tile .tile__line) {
+    max-width: 40ch;
+    -webkit-line-clamp: 4;
+    line-clamp: 4;
+  }
+
+  /* photo + clip: the clip stands on the right, the words keep to the photo */
+  .bd-duo {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    gap: 0;
+  }
+
+  .bd-duo :global(picture) {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  .bd-duo :global(img) {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: 50% 50%;
+  }
+
+  .bd-duo :global(.bd-duo__clip) {
+    flex: none;
+    width: 24%;
+    height: 100%;
+    border-radius: 0;
+    box-shadow: -1px 0 0 rgb(255 227 154 / 0.18);
+  }
+
+  /* the media box must not be a stacking context here: the clip's play button has to sit above the
+     tile's whole-tile link (z 4) and the words' gradient (z 1) */
+  .bd-item :global(.bd-tile--duo .tile__media) {
+    z-index: auto;
+  }
+
+  .bd-item :global(.bd-tile--duo .tile__words) {
+    max-width: min(30rem, 72%);
+  }
+
+  /* night prints: paper white becomes the tile's navy (screen blend inside the media box) */
+  .bd-item :global(.bd-tile--print .tile__media) {
+    isolation: isolate;
+    background: rgb(6 12 38);
+  }
+
+  .bd-item :global(.bd-tile--print .tile__media img) {
+    filter: invert(1) hue-rotate(180deg) saturate(1.1);
+    mix-blend-mode: screen;
+  }
+
+  /* a table shown whole: lifted above the words */
+  .bd-item :global(.bd-tile--whole .tile__media) {
+    padding: var(--tile-pad) var(--tile-pad) calc(var(--tile-pad) + 9rem);
+  }
+
+  /* phones: the picture on top, the words under it on the tile's glass (never over a bright picture) */
+  @media (max-width: 39.99rem) {
+    .bd-item :global(.bd-tile) {
+      aspect-ratio: auto;
+    }
+
+    .bd-item :global(.bd-tile .tile__media) {
+      position: relative;
+      inset: auto;
+      aspect-ratio: var(--bd-ar, 4 / 3);
+      margin: calc(-1 * var(--tile-pad)) calc(-1 * var(--tile-pad)) 0;
+      border-radius: inherit;
+      border-bottom-left-radius: 0;
+      border-bottom-right-radius: 0;
+    }
+
+    .bd-item :global(.bd-tile[data-words]::after) {
+      content: none;
+    }
+
+    .bd-item :global(.bd-tile .tile__words) {
+      max-width: none;
+      padding-top: 1.25rem;
+    }
+
+    .bd-item :global(.bd-tile--whole .tile__media) {
+      padding: var(--tile-pad);
+    }
+
+    /* the words sit under the picture here: no need to stop the line early */
+    .bd-item :global(.bd-tile .tile__line) {
+      display: block;
+      -webkit-line-clamp: unset;
+      line-clamp: none;
+      overflow: visible;
+    }
+
+    .bd-duo :global(.bd-duo__clip) {
+      width: 34%;
+    }
+
+    .bd-duo :global(.bd-clip__time) {
+      display: none;
+    }
+
+    .bd-num__value {
+      font-size: min(20vw, 5rem);
+    }
+  }
+</style>

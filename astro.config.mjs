@@ -1,6 +1,6 @@
 // Owned by the main (orchestrating) session. Sub-sessions: do not edit.
 import { defineConfig } from 'astro/config';
-import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { readFileSync, readdirSync, writeFileSync, rmSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 
@@ -50,11 +50,39 @@ function modulePreload() {
   };
 }
 
+/**
+ * Internal check pages (/world 3D check and poster capture, /dev/* component sheets, /concept) are
+ * useful in the dev server but must not ship: remove them from the build output.
+ */
+function dropInternalPages() {
+  // Whole folders that hold nothing but internal pages.
+  const dirs = ['concept', 'dev', 'en/concept', 'en/dev'];
+  // /world is a page AND the folder of the public 3D stills (public/world/*.webp): drop only the page.
+  const pages = ['world/index.html', 'world.html', 'en/world/index.html', 'en/world.html'];
+  return {
+    name: 'drop-internal-pages',
+    hooks: {
+      'astro:build:done': ({ dir }) => {
+        const root = fileURLToPath(dir);
+        for (const p of dirs) rmSync(path.join(root, p), { recursive: true, force: true });
+        for (const p of dirs) rmSync(path.join(root, `${p}.html`), { force: true });
+        for (const p of pages) rmSync(path.join(root, p), { force: true });
+      },
+    },
+  };
+}
+
 export default defineConfig({
   site: 'https://donghyeok-portfoilo.netlify.app',
   compressHTML: true,
   devToolbar: { enabled: false },
-  integrations: [modulePreload()],
+  // Korean at /, English at /en/. Pages are thin per-language shells over src/views/*.
+  i18n: {
+    defaultLocale: 'ko',
+    locales: ['ko', 'en'],
+    routing: { prefixDefaultLocale: false },
+  },
+  integrations: [modulePreload(), dropInternalPages()],
   build: {
     // All CSS goes into the page (home: about 30KB gzip, a third of it the font faces). On a slow
     // phone connection nine render-blocking stylesheet requests cost more than the cache they save:

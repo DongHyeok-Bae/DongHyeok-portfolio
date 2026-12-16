@@ -1,17 +1,22 @@
 ---
-// 알약형 버튼. Renders <a> when `href` is given, otherwise <button>.
+// 버튼 (kept for compatibility). Renders <a> when `href` is given, otherwise <button>. UI v2 has no
+// pill buttons: solid = glass with a gold hairline, line = quiet glass, quiet = text link; corner 12px.
+// New code: <GlassButton> (primary actions) and <TextLink>. Owned by the design-system stream (U1).
 //
-//   <Button href="/work/magno" iconEnd="arrow-right">자세히 보기</Button>
-//   <Button variant="line" icon="copy" data-copy={email}>이메일 복사</Button>
-//   <Button variant="line" icon="arrow-out" label="GitHub 열기" href="…" />     ← icon only: round
+//   <Button href="/work/magno-bim" variant="solid" iconEnd="arrow-right" magnet>자세히</Button>
+//   <Button icon="copy" data-copy={email}>이메일 복사</Button>
+//   <Button icon="github" label="GitHub" href="https://github.com/…" />      ← icon only: round
+//   <Button variant="quiet" size="sm" iconEnd="external" href="https://magno.kr">magno.kr</Button>
+//
+// solid = the one main action in view, line = everything else, quiet = inside dense rows.
+// External links open in a new tab and get rel="noopener".
 import Icon from '../../icons/Icon.astro';
 import type { IconName } from '../../icons/icons';
 
 interface Props {
   href?: string;
-  /** solid = the one main action in view, line = everything else, quiet = inside dense rows. */
   variant?: 'solid' | 'line' | 'quiet';
-  size?: 'md' | 'sm';
+  size?: 'md' | 'sm' | 'lg';
   icon?: IconName;
   iconEnd?: IconName;
   /** Accessible name for an icon-only button. */
@@ -26,6 +31,7 @@ const { href, variant = 'line', size = 'md', icon, iconEnd, label, magnet = fals
 const Tag = href ? 'a' : 'button';
 const iconOnly = !Astro.slots.has('default');
 const external = typeof href === 'string' && /^https?:/.test(href);
+const iconSize = size === 'sm' ? 16 : size === 'lg' ? 22 : 20;
 ---
 
 <Tag
@@ -41,46 +47,68 @@ const external = typeof href === 'string' && /^https?:/.test(href);
   rel={external ? 'noopener' : undefined}
   {...rest}
 >
-  {icon && <Icon name={icon} size={size === 'sm' ? 16 : 20} />}
+  {icon && <Icon name={icon} size={iconSize} />}
   {!iconOnly && <span class="btn__text"><slot /></span>}
-  {iconEnd && <Icon name={iconEnd} size={size === 'sm' ? 16 : 20} />}
+  {iconEnd && <Icon name={iconEnd} size={iconSize} class="btn__end" />}
 </Tag>
 
 <style>
+  /* UI v2: no pill buttons. solid = the glass button with a gold hairline (one per screen),
+     line = a quieter glass control, quiet = a text link. Corner 12px everywhere.
+     New code: <GlassButton> for primary actions, <TextLink> for everything else. */
   .btn {
-    --h: 2.75rem;
+    --h: 3rem;
+    position: relative;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: var(--space-2);
+    gap: 0.6rem;
     height: var(--h);
     padding: 0 1.25rem;
-    border: var(--line) solid var(--star-40);
-    border-radius: var(--r-pill);
-    background: transparent;
-    color: var(--star);
-    font-size: 0.9375rem;
+    border: 1px solid var(--line-20);
+    border-radius: var(--r-control);
+    background: var(--glass-solid);
+    box-shadow: var(--glass-top);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    font-size: var(--fs-body);
     font-weight: var(--fw-medium);
     line-height: 1;
+    letter-spacing: 0;
     white-space: nowrap;
     text-decoration: none;
     cursor: pointer;
     transition:
-      background-color var(--dur-fast) var(--ease),
-      border-color var(--dur-fast) var(--ease),
-      color var(--dur-fast) var(--ease),
+      background-color 400ms var(--ease-glide),
+      border-color 400ms var(--ease-glide),
+      color 400ms var(--ease-glide),
+      box-shadow 500ms var(--ease-glide),
       scale var(--dur-fast) var(--ease);
   }
 
-  /* press: the pill gives a little. `scale` is separate from `transform`, which data-magnet drives. */
+  .btn :global(.btn__end) {
+    transition: translate 500ms var(--ease-glide);
+  }
+
+  .btn :global(.icon) {
+    color: var(--gold-hi);
+  }
+
+  /* `scale` is separate from `transform`, which data-magnet drives */
   .btn:active {
-    scale: 0.96;
+    scale: 0.97;
   }
 
   .btn[data-size='sm'] {
-    --h: 2.125rem;
-    padding: 0 0.875rem;
+    --h: 2.75rem;
+    padding: 0 1rem;
     font-size: var(--fs-small);
+  }
+
+  .btn[data-size='lg'] {
+    --h: 4rem;
+    padding: 0 1.9rem;
+    font-size: var(--fs-lead);
   }
 
   .btn[data-icon-only] {
@@ -89,42 +117,50 @@ const external = typeof href === 'string' && /^https?:/.test(href);
     padding: 0;
   }
 
-  .btn:hover {
-    border-color: var(--star);
-    background: var(--star-05);
+  .btn:hover,
+  .btn:focus-visible {
+    border-color: rgb(255 194 61 / 0.6);
   }
 
-  .btn:active {
-    background: var(--star-10);
+  .btn:hover :global(.btn__end),
+  .btn:focus-visible :global(.btn__end) {
+    translate: 4px 0;
   }
 
-  /* over the world a line button needs a back of its own */
-  .btn[data-variant='line'] {
-    background: var(--night-60);
-  }
-
-  .btn[data-variant='line']:hover {
-    background: var(--surface-raised);
-  }
-
+  /* the one main action: gold hairline, gold glow on hover */
   .btn[data-variant='solid'] {
-    border-color: var(--star);
-    background: var(--star);
-    color: var(--night);
+    border-color: rgb(255 194 61 / 0.55);
   }
 
-  .btn[data-variant='solid']:hover {
-    background: #fff;
-    border-color: #fff;
+  .btn[data-variant='solid']:hover,
+  .btn[data-variant='solid']:focus-visible {
+    border-color: var(--gold);
+    color: var(--gold-core);
+    box-shadow:
+      var(--glass-top),
+      0 0 28px -6px rgb(255 194 61 / 0.55),
+      inset 0 0 24px -10px rgb(255 194 61 / 0.5);
   }
 
+  /* quiet: a text link (label + arrow) */
   .btn[data-variant='quiet'] {
-    border-color: transparent;
-    padding-inline: var(--space-3);
+    height: auto;
+    min-height: 2.75rem;
+    padding: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
+    color: var(--ink);
   }
 
-  .btn[data-variant='quiet']:hover {
-    background: var(--star-10);
+  .btn[data-variant='quiet'] .btn__text {
+    background: linear-gradient(currentColor, currentColor) 0 100% / 30% 1px no-repeat;
+    padding-block: 0.15em;
+    transition: background-size 600ms var(--ease-glide);
+  }
+
+  .btn[data-variant='quiet']:is(:hover, :focus-visible) .btn__text {
+    background-size: 100% 1px;
   }
 
   .btn[disabled],

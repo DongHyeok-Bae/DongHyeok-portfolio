@@ -1,0 +1,845 @@
+---
+// Component sheet (internal, removed from builds by astro.config.mjs → dropInternalPages).
+// /dev/components (Korean) and /dev/components-en (English) both render this.
+// Owned by the design-system stream (B1). Shows the type system, the palette, every icon with its
+// name, and every UI component in its states, on real photos from src/assets/photos.
+import type { ImageMetadata } from 'astro';
+import { getCollection, type CollectionEntry } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import { type Lang } from '../../i18n';
+import '../../components/chrome/effects.css';
+
+import Icon from '../../icons/Icon.astro';
+import { iconGroups, iconNames, natureIcon, natures, type Nature } from '../../icons/icons';
+import ActivityCard from '../../components/ui/ActivityCard.astro';
+import Button from '../../components/ui/Button.astro';
+import ChapterTitle from '../../components/ui/ChapterTitle.astro';
+import Chip from '../../components/ui/Chip.astro';
+import DeviceFrame from '../../components/ui/DeviceFrame.astro';
+import Dim from '../../components/ui/Dim.astro';
+import Film from '../../components/ui/Film.astro';
+import Frame from '../../components/ui/Frame.astro';
+import HGallery from '../../components/ui/HGallery.astro';
+import Kicker from '../../components/ui/Kicker.astro';
+import NatureTag from '../../components/ui/NatureTag.astro';
+import Note from '../../components/ui/Note.astro';
+import Panel from '../../components/ui/Panel.astro';
+import Photo from '../../components/ui/Photo.astro';
+import SceneTitle from '../../components/ui/SceneTitle.astro';
+import StatCounter from '../../components/ui/StatCounter.astro';
+import Status from '../../components/ui/Status.astro';
+import Strip from '../../components/ui/Strip.astro';
+import Tag from '../../components/ui/Tag.astro';
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const ko = lang === 'ko';
+const L = (k: string, e: string) => (ko ? k : e);
+
+// Photos come from the content stream: use what is there, fall back to any photo of the folder.
+const photos = import.meta.glob<{ default: ImageMetadata }>('../../assets/photos/**/*.webp', { eager: true });
+const all = Object.entries(photos).map(([key, mod]) => ({ key, img: mod.default }));
+const pick = (path: string, dir?: string): ImageMetadata => {
+  const hit = photos[`../../assets/photos/${path}`]?.default;
+  if (hit) return hit;
+  const folder = dir ?? path.split('/')[0];
+  const any = all.find((p) => p.key.includes(`/photos/${folder}/`)) ?? all[0];
+  return any.img;
+};
+
+const phoneShot = pick('ax-safety/capture-overlay-extinguisher.webp');
+const phoneShot2 = pick('talksensei/five-replies.webp');
+const laptopShot = pick('magno/service-viewer-namsan-paper.webp');
+const browserShot = pick('p2200/landing-hero.webp');
+const renderWide = pick('villa-savoye/revit-exterior-axon.webp');
+const renderTwo = pick('magno/render-khueng-floors-spread.webp');
+const evac = pick('magno/evac-cns-obstacles.webp');
+const plan = pick('magno/input-namsan-1f-plan.webp');
+const kfpa = pick('ax-safety/kfpa-symbol.webp');
+const filmPoster = pick('ax-safety/capture-auto-shot-poster.webp');
+const stripShots = [
+  'magno/render-digeut-pilotis.webp',
+  'villa-savoye/navis-clash-results.webp',
+  'magno/export-revit-khueng.webp',
+  'p2200/agent-channel-map.webp',
+  'magno/render-namsan-stairs.webp',
+  '2dto3d/viewer-wireframe.webp',
+].map((p) => pick(p));
+
+// A demo film from an existing short clip (real films come from src/data/films/<id>.json).
+const demoFilm = {
+  id: 'ax-use',
+  label: { ko: 'AX 자율안전점검 촬영 화면', en: 'AX self-inspection: capture screen' },
+  alt: {
+    ko: '휴대폰 카메라 화면에 소화기 촬영 안내선이 나오고, 사진을 찍으면 자동으로 다음 항목으로 넘어가는 장면.',
+    en: 'A phone camera view shows a guide frame for the fire extinguisher; after the shot the app moves on to the next item.',
+  },
+  seconds: 12,
+  size: [filmPoster.width, filmPoster.height] as [number, number],
+  poster: filmPoster.src,
+  sources: [{ src: '/clips/ax-safety/capture-auto-shot.mp4', type: 'video/mp4' as const }],
+};
+
+// Sample activities (the content stream writes the real ones). Facts follow CLAUDE.md (사람 표기).
+type Act = CollectionEntry<'activities'>;
+const mock = (id: string, data: Record<string, unknown>): Act =>
+  ({
+    id,
+    collection: 'activities',
+    data: {
+      order: 100,
+      status: 'done',
+      facts: [],
+      photos: [],
+      films: [],
+      links: [],
+      needsConfirm: [],
+      source: 'dev sample',
+      ...data,
+    },
+  }) as unknown as Act;
+
+const samples: Act[] = [
+  mock('ax', {
+    nature: 'client',
+    weight: 'flagship',
+    start: '2026.01',
+    end: '2026.08',
+    sort: 20260101,
+    status: 'done',
+    title: { ko: 'AX 자율안전점검', en: 'AX self-safety inspection' },
+    line: {
+      ko: '휴대폰 촬영 사진으로 점포 안전 항목을 AI가 판정하고 보고서까지 만드는 점검 시스템.',
+      en: 'Shop owners photograph safety items on a phone; AI checks each one and writes the report.',
+    },
+    role: { ko: 'MAGNO 대표·개발 총괄', en: 'Founder and lead developer, MAGNO' },
+    client: { name: { ko: '한국화재보험협회', en: 'Korean Fire Protection Association' }, logo: kfpa },
+    photos: [{ src: phoneShot, alt: { ko: '소화기 촬영 안내 화면', en: 'Extinguisher capture guide' }, kind: 'screen', device: 'phone' }],
+    work: 'ax-safety',
+  }),
+  mock('magno', {
+    nature: 'company',
+    weight: 'major',
+    start: '2026.01',
+    end: 'now',
+    sort: 20260102,
+    status: 'live',
+    title: { ko: 'MAGNO BIM', en: 'MAGNO BIM' },
+    line: { ko: '종이 도면 이미지에서 3D BIM 모델과 IFC 파일 생성.', en: 'Paper floor-plan images in, 3D BIM model and IFC file out.' },
+    photos: [{ src: laptopShot, alt: { ko: '3D 뷰어 화면', en: 'The 3D viewer' }, kind: 'screen' }],
+    work: 'magno-bim',
+  }),
+  mock('talksensei', {
+    nature: 'product',
+    weight: 'major',
+    start: '2025.01',
+    end: '2026.02',
+    sort: 20250101,
+    status: 'live',
+    title: { ko: '톡센세', en: 'TalkSensei' },
+    line: { ko: '대화 캡처를 올리면 답장 후보를 만들어 주는 서비스.', en: 'Upload a chat screenshot, get reply suggestions.' },
+    facts: [{ value: '1,822', label: { ko: '누적 사용자(2025.12)', en: 'Users to Dec 2025' }, source: 'dev' }],
+    photos: [{ src: phoneShot2, alt: { ko: '답장 후보 화면', en: 'Reply suggestions' }, kind: 'screen' }],
+  }),
+  mock('festa', {
+    nature: 'award',
+    weight: 'major',
+    start: '2026.11',
+    sort: 20261101,
+    title: { ko: '공학페스티벌 전국 본선', en: 'Engineering Festival, national final' },
+    grade: { ko: '최우수상(산업통상부장관상)', en: 'Top prize (Minister of Trade and Industry)' },
+    host: { ko: 'MAGNO 출품 · 3인 팀', en: 'Entered as MAGNO · team of three' },
+    line: { ko: '창의적종합설계 경진대회, MAGNO BIM 출품.', en: 'Creative capstone design contest, entry: MAGNO BIM.' },
+  }),
+  mock('bud', { nature: 'stopped', weight: 'line', start: '2024', sort: 20240101, status: 'stopped', title: { ko: 'BUD', en: 'BUD' } }),
+  mock('airforce', {
+    nature: 'service',
+    weight: 'line',
+    start: '2021.11',
+    end: '2023.08',
+    sort: 20211101,
+    title: { ko: '공군 복무', en: 'Air Force service' },
+  }),
+];
+let real: Act[] = [];
+try {
+  real = (await getCollection('activities')).sort((a, b) => b.data.sort - a.data.sort).slice(0, 4);
+} catch {
+  real = [];
+}
+
+const palette: [string, string, string][] = [
+  ['--abyss', '#050B24', L('천정, 가장 깊은 곳', 'zenith, deepest')],
+  ['--night', '#071235', L('바탕', 'page')],
+  ['--indigo', '#0E1B52', L('면', 'surface')],
+  ['--royal', '#16276E', L('선택된 면', 'selected surface')],
+  ['--twilight', '#2A4BA8', L('장식 전용', 'decoration only')],
+  ['--horizon', '#1F7A99', L('장식 전용', 'decoration only')],
+  ['--gold-core', '#FFF4C8', L('가장 밝은 중심', 'hottest centre')],
+  ['--gold-glow', '#FFE39A', L('빛무리', 'halo')],
+  ['--gold-hi', '#FFD36E', L('숫자·연도', 'numbers, years')],
+  ['--gold', '#FFC23D', L('대표 금색', 'brand gold')],
+  ['--amber', '#FFA62B', L('눌림', 'pressed')],
+  ['--ember', '#F2811D', L('작은 표시만', 'small marks')],
+  ['--sand-lit', '#E9C27A', L('모래 빛 받는 면', 'lit sand')],
+  ['--sand-shade', '#B8862E', L('모래 그늘', 'sand shade')],
+  ['--ink', '#EEF3FF', L('제목·본문 16.5:1', 'text 16.5:1')],
+  ['--ink-2', '#C3CEF0', L('한 줄·캡션 11.7:1', 'lead 11.7:1')],
+  ['--ink-3', '#8F9CCB', L('주석 6.8:1', 'meta 6.8:1')],
+  ['--ink-4', '#7A88BC', L('가장 흐린 글자 5.3:1', 'dimmest 5.3:1')],
+  ['--moon', '#8FDDF0', L('초점·긴 글 링크', 'focus, links')],
+  ['--magno-teal', '#14938A', L('MAGNO 표지', 'MAGNO mark')],
+];
+
+const sections = [
+  ['type', L('글자', 'Type')],
+  ['palette', L('색', 'Palette')],
+  ['icons', L('아이콘', 'Icons')],
+  ['scene', L('장면 제목', 'Scene title')],
+  ['controls', L('조작 부품', 'Controls')],
+  ['labels', L('표시 부품', 'Labels')],
+  ['frames', L('틀과 사진', 'Frames and photos')],
+  ['devices', L('기기 프레임', 'Device frames')],
+  ['film', L('영상', 'Film')],
+  ['cards', L('활동 카드', 'Activity cards')],
+  ['rows', L('띠와 가로 갤러리', 'Strip and gallery')],
+  ['veils', L('막', 'Veils')],
+];
+---
+
+<Base lang={lang} title={L('부품 견본', 'Component sheet')} noindex bilingual={false}>
+  <div class="sheet wrap">
+    <header class="sheet__head">
+      <Kicker no="B1" label={L('디자인 시스템 · 내부 견본', 'Design system · internal sheet')} rule />
+      <h1 class="t-h1" data-gather>{L('부품 견본', 'Component sheet')}</h1>
+      <p class="t-en">Golden dreamsand on a deep blue <em>night</em></p>
+      <p class="t-lead measure">
+        {
+          L(
+            '글자, 색, 아이콘, 부품을 한 장에서 확인하는 내부 페이지. 빌드에는 들어가지 않음.',
+            'Type, colour, icons and components on one internal page. Not part of the build.',
+          )
+        }
+      </p>
+      <nav class="sheet__toc" aria-label={L('견본 목차', 'Sheet contents')}>
+        {sections.map(([id, name]) => <Chip href={`#${id}`}>{name}</Chip>)}
+        <Chip href={ko ? '/dev/components-en' : '/dev/components'} icon="globe">{ko ? 'English' : '한국어'}</Chip>
+      </nav>
+    </header>
+
+    <!-- ── type ── -->
+    <section id="type" class="sheet__sec">
+      <ChapterTitle no="01" kicker={L('글자', 'Type')} title={L('밤의 편집', 'Night edition')} en="Hahmlet, Pretendard, Instrument *Serif*, Geist Mono" />
+      <div class="type-grid">
+        <div class="type-row">
+          <span class="t-mono">.t-display · Hahmlet 800</span>
+          <p class="t-display">{L('배동혁', 'DongHyeok Bae')}</p>
+        </div>
+        <div class="type-row">
+          <span class="t-mono">.t-numeral · Hahmlet 200</span>
+          <p class="t-numeral">1,822 <span class="t-numeral sheet__year">2026</span></p>
+        </div>
+        <div class="type-row">
+          <span class="t-mono">.t-h1</span>
+          <p class="t-h1">{L('고객 과업', 'Client work')}</p>
+        </div>
+        <div class="type-row">
+          <span class="t-mono">.t-h2</span>
+          <p class="t-h2">{L('건축공학 프로젝트', 'Architectural engineering')}</p>
+        </div>
+        <div class="type-row">
+          <span class="t-mono">.t-h3</span>
+          <p class="t-h3">{L('빌라 사보아 BIM과 간섭 검토', 'Villa Savoye BIM and clash review')}</p>
+        </div>
+        <div class="type-row">
+          <span class="t-mono">.t-en + em</span>
+          <p class="t-en">From floor-plan images to <em>buildings</em></p>
+        </div>
+        <div class="type-row">
+          <span class="t-mono">.t-lead</span>
+          <p class="t-lead measure">{L('종이 도면 이미지에서 3D BIM 모델과 IFC 파일 생성.', 'Paper floor-plan images in, a 3D BIM model and an IFC file out.')}</p>
+        </div>
+        <div class="type-row">
+          <span class="t-mono">body · Pretendard 400</span>
+          <p class="t-body measure">
+            {
+              L(
+                '한 줄 설명은 명사형으로 끝내고, 근거가 있는 사실과 수치만 씀. 본문은 프리텐다드, 숫자와 날짜는 주석 글꼴.',
+                'One-line descriptions are plain and factual, numbers carry a source. Running text is Pretendard; numbers and dates use the mono face.',
+              )
+            }
+          </p>
+        </div>
+        <div class="type-row">
+          <span class="t-mono">.t-small · .t-mono · Note</span>
+          <p class="t-small">{L('사진 캡션 한 줄', 'A one-line photo caption')}</p>
+          <p class="t-mono">2026.11.27 · IFC 4 · ver A2</p>
+        </div>
+        <div class="type-row">
+          <span class="t-mono">.t-kicker / Kicker</span>
+          <Kicker no="02" label="Selected work" rule />
+          <Kicker no="05" label={L('건축공학 프로젝트', 'Engineering projects')} />
+        </div>
+        <div class="type-row type-row--outline">
+          <span class="t-mono">.t-outline</span>
+          <p class="t-outline sheet__outline">MAGNO</p>
+          <span class="t-vertical sheet__vertical">01 — MAGNO</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ── palette ── -->
+    <section id="palette" class="sheet__sec">
+      <ChapterTitle no="02" kicker={L('색', 'Palette')} title={L('푸른 밤과 금빛 꿈모래', 'Blue night, golden dreamsand')} />
+      <ul class="swatches">
+        {
+          palette.map(([name, hex, use]) => (
+            <li class="swatch">
+              <span class="swatch__chip" style={`background:var(${name})`} />
+              <code class="t-mono">{name}</code>
+              <span class="swatch__hex">{hex}</span>
+              <span class="t-small">{use}</span>
+            </li>
+          ))
+        }
+      </ul>
+    </section>
+
+    <!-- ── icons ── -->
+    <section id="icons" class="sheet__sec">
+      <ChapterTitle
+        no="03"
+        kicker={L('아이콘', 'Icons')}
+        title={L(`자체 SVG ${iconNames.length}개`, `${iconNames.length} drawn SVG icons`)}
+        line={L('24 격자, 1.25px 선, 도면 기호 문법. 금색 점은 꿈모래 알갱이.', '24 grid, 1.25px line, drawing-symbol grammar. Gold dots are dreamsand grains.')}
+      />
+      <div class="nature-row">
+        <h3 class="t-mono">nature-* · 20px · draw</h3>
+        <ul class="nature-list">
+          {
+            natures.map((n: Nature, i) => (
+              <li>
+                <Icon name={natureIcon(n)} size={20} draw={i * 0.06} />
+                <NatureTag nature={n} lang={lang} />
+              </li>
+            ))
+          }
+        </ul>
+      </div>
+      {
+        iconGroups.map((group) => (
+          <div class="icon-group">
+            <h3 class="t-mono">{group.name}</h3>
+            <ul class="icon-grid">
+              {group.icons.map((name) => (
+                <li class="icon-cell">
+                  <Icon name={name} size={32} draw />
+                  <Icon name={name} size={20} />
+                  <code>{name}</code>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))
+      }
+    </section>
+
+    <!-- ── scene title ── -->
+    <section id="scene" class="sheet__sec sheet__sec--bleed">
+      <div class="scene-demo">
+        <Photo src={renderTwo} alt="" ratio="auto" class="scene-demo__bg" sizes="100vw" />
+        <SceneTitle
+          no="01"
+          title="MAGNO"
+          kicker={L('회사', 'Company')}
+          en={L('From floor-plan images to *buildings*', 'From floor-plan images to *buildings*')}
+          lang={lang}
+          cue
+        />
+      </div>
+      <div class="scene-demo scene-demo--short">
+        <SceneTitle no="05" title={L('건축공학 프로젝트', 'Architectural engineering')} kicker={L('건축공학', 'Engineering')} align="end" lang={lang} />
+      </div>
+    </section>
+
+    <!-- ── controls ── -->
+    <section id="controls" class="sheet__sec">
+      <ChapterTitle no="04" kicker={L('조작 부품', 'Controls')} title="Button · Chip" />
+      <div class="demo-row">
+        <Button variant="solid" iconEnd="arrow-right" magnet>{L('자세히', 'Details')}</Button>
+        <Button icon="copy">{L('이메일 복사', 'Copy email')}</Button>
+        <Button variant="quiet" iconEnd="external" href="https://magno.kr">magno.kr</Button>
+        <Button icon="github" label="GitHub" href="https://github.com/DongHyeok-Bae" />
+        <Button icon="kakao" label={L('카카오톡', 'KakaoTalk')} />
+        <Button size="sm" icon="play">{L('다시 재생', 'Replay')}</Button>
+        <Button size="lg" variant="solid" icon="mail">dhbae07@magno.kr</Button>
+        <Button disabled>{L('누를 수 없음', 'Disabled')}</Button>
+      </div>
+      <div class="demo-row">
+        <Chip pressed count={63} data-filter="all">{L('전체', 'All')}</Chip>
+        <Chip icon="nature-client" count={3}>{L('고객 과업', 'Client work')}</Chip>
+        <Chip icon="nature-research" count={7}>{L('연구', 'Research')}</Chip>
+        <Chip icon="nature-award" pressed count={6}>{L('수상', 'Awards')}</Chip>
+        <Chip href="#cards">{L('링크 칩', 'Link chip')}</Chip>
+      </div>
+    </section>
+
+    <!-- ── labels ── -->
+    <section id="labels" class="sheet__sec">
+      <ChapterTitle no="05" kicker={L('표시 부품', 'Labels')} title="Tag · Status · Note · Dim · StatCounter" />
+      <div class="demo-row">
+        <Tag>PyTorch</Tag>
+        <Tag>Three.js</Tag>
+        <Tag mono>IFC 4</Tag>
+        <Tag tone="gold" icon="trophy">{L('대상', 'Grand Prize')}</Tag>
+        <Tag tone="teal">MAGNO</Tag>
+      </div>
+      <div class="demo-row">
+        <Status state="live" lang={lang} pulse />
+        <Status state="ongoing" lang={lang} />
+        <Status state="done" lang={lang} />
+        <Status state="stopped" lang={lang} />
+      </div>
+      <div class="demo-row">
+        <Note>2025.10 – 2025.12</Note>
+        <Note tone="bright">ver A2</Note>
+        <Note tone="gold">2026.11.27</Note>
+        <Note leader caps>IFC export</Note>
+        <Note tone="moon">AiAEL</Note>
+      </div>
+      <div class="demo-row demo-row--wide">
+        <Dim value="6" label={L('변환 단계', 'conversion steps')} count />
+        <Dim value="ver A2" label={L('판본', 'version')} size="sm" />
+      </div>
+      <div class="stats">
+        <StatCounter value={1822} suffix={L('명', '')} label={L('톡센세 누적 사용자', 'TalkSensei users')} asOf="2025.12" lang={lang} />
+        <StatCounter value={3} label={L('운영 중인 서비스', 'Services in operation')} lang={lang} size="md" />
+        <StatCounter value={2026} grouping={false} label={L('전국 본선 수상', 'National final award')} lang={lang} size="sm" />
+      </div>
+      <div class="demo-row">
+        {natures.map((n: Nature) => <NatureTag nature={n} lang={lang} size="sm" />)}
+      </div>
+      <div class="demo-row">
+        {natures.map((n: Nature) => <NatureTag nature={n} lang={lang} iconOnly />)}
+      </div>
+      <ChapterTitle level={2} title={L('옛 장 제목 (EL 표기)', 'Old chapter title (EL mark)')} line={L('옛 섹션 호환용.', 'Kept for the old sections.')} />
+    </section>
+
+    <!-- ── frames and photos ── -->
+    <section id="frames" class="sheet__sec">
+      <ChapterTitle no="06" kicker={L('틀과 사진', 'Frames and photos')} title="Photo · Frame · Panel" />
+      <div class="grid-3">
+        <Photo src={renderWide} alt={L('빌라 사보아 외관 렌더', 'Villa Savoye exterior render')} ratio="4 / 3" caption={L('기본 사진, 확대 가능', 'Plain photo, zoomable')} zoom lang={lang} sizes="(min-width: 60rem) 30vw, 100vw" />
+        <Photo src={evac} alt={L('피난 시뮬레이션 장애물 설정', 'Evacuation obstacles')} ratio="4 / 3" frame note="2026.10" caption={L('모서리 깎인 틀', 'Chamfered frame')} sizes="(min-width: 60rem) 30vw, 100vw" />
+        <Photo src={plan} alt={L('남산 1층 평면도', 'Namsan ground-floor plan')} ratio="4 / 3" cut sand tilt caption={L('모서리 자름 · 모래 등장 · 기울기', 'Cut corners · sand entrance · tilt')} sizes="(min-width: 60rem) 30vw, 100vw" />
+      </div>
+      <div class="grid-3">
+        <Frame marks note={L('모서리 표시', 'corner marks')}>
+          <Photo src={renderTwo} alt={L('공학관 층별 분리 렌더', 'Engineering building, floors spread')} ratio="16 / 10" sizes="(min-width: 60rem) 30vw, 100vw" />
+        </Frame>
+        <Frame empty ratio="16 / 10" note={L('빈 틀 16:10', 'empty 16:10')} />
+        <Panel pad="lg" cut>
+          <Kicker label={L('연락', 'Contact')} decode={false} />
+          <p class="t-h3">dhbae07@magno.kr</p>
+          <p class="t-small">{L('패널 · 모서리 자름', 'Panel · cut corners')}</p>
+        </Panel>
+      </div>
+      <div class="grid-2">
+        <Panel pad="md" corners>
+          <p class="t-small">{L('패널 · 모서리 표시', 'Panel · corner marks')}</p>
+        </Panel>
+        <Panel pad="md" tone="raised">
+          <p class="t-small">{L('패널 · 한 단계 밝은 면', 'Panel · raised')}</p>
+        </Panel>
+      </div>
+    </section>
+
+    <!-- ── devices ── -->
+    <section id="devices" class="sheet__sec">
+      <ChapterTitle no="07" kicker={L('기기 프레임', 'Device frames')} title="DeviceFrame" line={L('상표 없는 휴대폰·노트북·브라우저 창. 마우스를 올리면 기울고 빛이 움직임.', 'Unbranded phone, laptop and browser window. They lean toward the mouse with a moving highlight.')} />
+      <div class="devices">
+        <DeviceFrame kind="phone" src={phoneShot} alt={L('소화기 촬영 안내선 화면', 'Extinguisher capture guide on a phone')} label={L('점검 촬영', 'Capture')} width="16rem" />
+        <DeviceFrame kind="laptop" src={laptopShot} alt={L('MAGNO BIM 3D 뷰어', 'MAGNO BIM 3D viewer')} label="MAGNO BIM" />
+      </div>
+      <div class="devices devices--2">
+        <DeviceFrame kind="browser" src={browserShot} alt={L('2200 첫 화면', '2200 landing page')} label="2200" ratio="auto" />
+        <DeviceFrame kind="phone" width="14rem" tilt={false} label={L('슬롯 내용 · 기울기 없음', 'Slot content · no tilt')}>
+          <div class="slot-demo">
+            <Icon name="ai-check" size={48} draw />
+            <p class="t-mono">37 / 40</p>
+          </div>
+        </DeviceFrame>
+      </div>
+    </section>
+
+    <!-- ── film ── -->
+    <section id="film" class="sheet__sec">
+      <ChapterTitle no="08" kicker={L('영상', 'Film')} title="Film" line={L('절반 이상 보일 때만 재생, 멈춤 버튼 우선, 모션 줄이기에서는 첫 장면만.', 'Plays only while half in view; the pause button wins; reduced motion shows the poster.')} />
+      <div class="devices">
+        <Film id="ax-use" lang={lang} film={demoFilm} frame="phone" class="film-demo" />
+        <div class="film-note">
+          <Film id="magno-convert" lang={lang} />
+          <p class="t-small">
+            {L('위: 아직 만들어지지 않은 영상(magno-convert)은 아무것도 그리지 않음.', 'Above: a film not made yet (magno-convert) renders nothing.')}
+          </p>
+          <Film id="ax-use" lang={lang} film={demoFilm} class="film-demo film-demo--plain" />
+        </div>
+      </div>
+    </section>
+
+    <!-- ── cards ── -->
+    <section id="cards" class="sheet__sec">
+      <ChapterTitle no="09" kicker={L('활동 카드', 'Activity cards')} title="ActivityCard" line={L('견본 항목(콘텐츠 갈래가 쓰는 실제 항목이 있으면 아래에 이어서 보임).', 'Sample entries (real entries from the content stream follow below when they exist).')} />
+      <ActivityCard entry={samples[0]} lang={lang} size="lg" />
+      <div class="grid-3">
+        <ActivityCard entry={samples[1]} lang={lang} size="md" />
+        <ActivityCard entry={samples[2]} lang={lang} size="md" />
+        <ActivityCard entry={samples[3]} lang={lang} size="md" />
+      </div>
+      <div class="grid-3">
+        <ActivityCard entry={samples[3]} lang={lang} size="sm" />
+        <ActivityCard entry={samples[1]} lang={lang} size="sm" />
+        <ActivityCard entry={samples[4]} lang={lang} size="sm" />
+      </div>
+      <div class="lines">
+        <ActivityCard entry={samples[4]} lang={lang} size="line" />
+        <ActivityCard entry={samples[5]} lang={lang} size="line" />
+        <ActivityCard entry={samples[3]} lang={lang} size="line" />
+      </div>
+      {
+        real.length > 0 && (
+          <div class="grid-2">
+            {real.map((e) => (
+              <ActivityCard entry={e} lang={lang} size="md" />
+            ))}
+          </div>
+        )
+      }
+    </section>
+
+    <!-- ── rows ── -->
+    <section id="rows" class="sheet__sec">
+      <ChapterTitle no="10" kicker={L('띠와 가로 갤러리', 'Strip and gallery')} title="Strip · HGallery" />
+      <Strip label={L('사진 띠 견본', 'Photo strip sample')} speed={30}>
+        {stripShots.map((src) => <Photo src={src} alt="" ratio="4 / 3" sizes="20rem" widths={[320, 640]} />)}
+      </Strip>
+    </section>
+  </div>
+
+  <HGallery label={L('가로 갤러리 견본', 'Sideways gallery sample')} lang={lang}>
+    <Kicker slot="head" no="05" label={L('건축공학 프로젝트', 'Engineering projects')} rule />
+    {
+      stripShots.map((src, i) => (
+        <article class="hg-panel">
+          <Photo src={src} alt="" ratio="16 / 10" sizes="34rem" />
+          <p class="t-mono">0{i + 1}</p>
+        </article>
+      ))
+    }
+  </HGallery>
+
+  <div class="sheet wrap">
+    <!-- ── veils ── -->
+    <section id="veils" class="sheet__sec">
+      <ChapterTitle no="11" kicker={L('막', 'Veils')} title={L('월드 위의 국소 막', 'Local veils over the world')} line={L('밝은 사진을 3D 월드 대신 깔고 막마다 읽히는지 확인.', 'A bright photo stands in for the 3D world; each veil must keep text readable.')} />
+      <div class="veil-stage">
+        <Photo src={renderWide} alt="" ratio="auto" class="veil-stage__bg" sizes="100vw" />
+        <div class="veil-stage__grid">
+          <div data-veil="pool"><p class="t-h3">pool</p><p class="t-small">{L('글 한 덩어리 뒤의 둥근 막', 'A round pool behind one block')}</p></div>
+          <div data-veil="plate"><p class="t-h3">plate</p><p class="t-small">{L('가장자리가 풀린 사각 막', 'A feathered rectangle')}</p></div>
+          <div data-veil="side"><p class="t-h3">side</p><p class="t-small">{L('왼쪽 글 기둥', 'Text column on the left')}</p></div>
+          <div class="on-world"><p class="t-h3">on-world</p><p class="t-small">{L('글자 그림자만(큰 제목)', 'Text halo only (large titles)')}</p></div>
+        </div>
+      </div>
+    </section>
+  </div>
+</Base>
+
+<style>
+  .sheet,
+  .sheet__head,
+  .sheet__sec,
+  .type-grid,
+  .type-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .sheet {
+    display: grid;
+    gap: var(--space-9);
+    padding-block: var(--space-8) var(--space-9);
+  }
+
+  .sheet__head {
+    display: grid;
+    gap: var(--space-4);
+    padding-top: var(--space-7);
+  }
+
+  .sheet__toc {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    margin-top: var(--space-4);
+  }
+
+  .sheet__sec {
+    display: grid;
+    gap: var(--space-6);
+    scroll-margin-top: var(--space-6);
+  }
+
+  .sheet__sec--bleed {
+    margin-inline: calc(50% - 50vw);
+    gap: 0;
+  }
+
+  /* type */
+  .type-grid {
+    display: grid;
+    gap: var(--space-6);
+  }
+
+  .type-row {
+    display: grid;
+    gap: var(--space-2);
+    padding-bottom: var(--space-5);
+    border-bottom: var(--line-hair) solid var(--line-10);
+  }
+
+  .type-row--outline {
+    position: relative;
+  }
+
+  .sheet__year {
+    margin-left: 0.3em;
+    font-size: 0.45em;
+    color: var(--ink-3);
+  }
+
+  .sheet__outline {
+    font-size: clamp(4rem, 2rem + 8vw, 10rem);
+    line-height: 0.9;
+  }
+
+  .sheet__vertical {
+    position: absolute;
+    right: 0;
+    bottom: var(--space-5);
+  }
+
+  /* palette */
+  .swatches {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
+    gap: var(--space-4);
+  }
+
+  .swatch {
+    display: grid;
+    gap: var(--space-1);
+  }
+
+  .swatch__chip {
+    display: block;
+    height: 4.5rem;
+    border: var(--line-hair) solid var(--line-10);
+  }
+
+  .swatch__hex {
+    font-family: var(--font-mono);
+    font-size: var(--fs-small);
+    color: var(--ink);
+  }
+
+  /* icons */
+  .nature-row,
+  .icon-group {
+    display: grid;
+    gap: var(--space-3);
+  }
+
+  .nature-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-4) var(--space-5);
+  }
+
+  .nature-list li {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    color: var(--gold-hi);
+  }
+
+  .icon-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(7.5rem, 1fr));
+    gap: var(--space-2);
+  }
+
+  .icon-cell {
+    display: grid;
+    grid-template-columns: auto auto;
+    align-items: end;
+    justify-content: start;
+    gap: var(--space-2) var(--space-3);
+    padding: var(--space-3);
+    border: var(--line-hair) solid var(--line-10);
+    background: var(--veil-70);
+    color: var(--ink);
+  }
+
+  .icon-cell code {
+    grid-column: 1 / -1;
+    font-family: var(--font-mono);
+    font-size: 0.6875rem;
+    color: var(--ink-3);
+  }
+
+  /* scene */
+  .scene-demo {
+    position: relative;
+    overflow: hidden;
+    isolation: isolate;
+  }
+
+  .scene-demo :global(.scene-demo__bg) {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    opacity: 0.35;
+  }
+
+  .scene-demo :global(.scene-demo__bg .photo__box) {
+    height: 100%;
+  }
+
+  .scene-demo :global(.scene-demo__bg img) {
+    height: 100% !important;
+    object-fit: cover;
+  }
+
+  .scene-demo--short :global(.scene) {
+    min-height: 70svh;
+  }
+
+  /* rows of parts */
+  .demo-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-3);
+  }
+
+  .demo-row--wide {
+    gap: var(--space-7);
+  }
+
+  .stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+    gap: var(--space-6);
+  }
+
+  .grid-2,
+  .grid-3 {
+    display: grid;
+    gap: var(--space-6);
+  }
+
+  @media (min-width: 48rem) {
+    .grid-2 {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .grid-3 {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+
+  .devices {
+    display: grid;
+    gap: var(--space-7);
+    align-items: center;
+    justify-items: center;
+  }
+
+  @media (min-width: 56rem) {
+    .devices {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 2.4fr);
+    }
+
+    .devices--2 {
+      grid-template-columns: minmax(0, 2.4fr) minmax(0, 1fr);
+    }
+  }
+
+  .slot-demo {
+    display: grid;
+    place-content: center;
+    justify-items: center;
+    gap: var(--space-3);
+    background: radial-gradient(circle at 50% 40%, var(--royal), var(--abyss));
+    color: var(--gold-hi);
+  }
+
+  .film-note {
+    display: grid;
+    gap: var(--space-4);
+    width: 100%;
+  }
+
+  :global(.film-demo) {
+    width: 100%;
+    max-width: 16rem;
+  }
+
+  :global(.film-demo--plain) {
+    max-width: 12rem;
+  }
+
+  .lines {
+    display: grid;
+  }
+
+  .hg-panel {
+    display: grid;
+    gap: var(--space-2);
+  }
+
+  /* veils */
+  .veil-stage {
+    position: relative;
+    overflow: hidden;
+    isolation: isolate;
+    padding: var(--space-8) var(--space-6);
+  }
+
+  .veil-stage :global(.veil-stage__bg) {
+    position: absolute;
+    inset: 0;
+    z-index: -2;
+  }
+
+  .veil-stage :global(.veil-stage__bg .photo__box),
+  .veil-stage :global(.veil-stage__bg img) {
+    height: 100% !important;
+    object-fit: cover;
+  }
+
+  .veil-stage__grid {
+    display: grid;
+    gap: var(--space-8) var(--space-9);
+    position: relative;
+    z-index: 0;
+  }
+
+  @media (min-width: 48rem) {
+    .veil-stage__grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+</style>

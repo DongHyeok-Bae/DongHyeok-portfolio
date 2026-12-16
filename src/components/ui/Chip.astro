@@ -1,19 +1,25 @@
 ---
-// 필터 칩. A toggle button with an optional count.
+// 필터 칩 (kept for compatibility). UI v2 has no chip rows: it renders as a plain text segment with a
+// gold underline when pressed. New filter rows use <Segmented>. Owned by the design-system stream (U1).
 //
-//   <Chip pressed count={12} data-filter="all">전체</Chip>
-//   <Chip count={4} data-filter="ai-vision">AI·비전</Chip>
+//   <Chip pressed count={63} data-filter="all">전체</Chip>
+//   <Chip icon="nature-client" count={4} data-filter="client">고객 과업</Chip>
+//   <Chip href="#proof">수상·발표</Chip>                                ← chips that navigate
 // Scripts flip aria-pressed="true|false"; the look follows the attribute.
+import Icon from '../../icons/Icon.astro';
+import type { IconName } from '../../icons/icons';
+
 interface Props {
   pressed?: boolean;
   count?: number;
+  icon?: IconName;
   /** Render a link instead of a button (chips that navigate). */
   href?: string;
   class?: string;
   [key: string]: unknown;
 }
 
-const { pressed = false, count, href, class: className, ...rest } = Astro.props;
+const { pressed = false, count, icon, href, class: className, ...rest } = Astro.props;
 const Tag = href ? 'a' : 'button';
 ---
 
@@ -25,77 +31,79 @@ const Tag = href ? 'a' : 'button';
   aria-current={href && pressed ? 'true' : undefined}
   {...rest}
 >
+  {icon && <Icon name={icon} size={16} class="chip__icon" />}
   <span class="chip__label"><slot /></span>
   {count !== undefined && <span class="chip__count">{count}</span>}
 </Tag>
 
 <style>
+  /* UI v2: no pills. A chip is a plain text segment; pressed = gold text and a gold underline,
+     exactly like a <Segmented> item. Prefer <Segmented> for new filter rows. */
   .chip {
     position: relative;
-    overflow: hidden;
-    isolation: isolate;
     display: inline-flex;
-    align-items: baseline;
-    gap: 0.4rem;
-    height: 2.25rem;
-    padding: 0 0.875rem;
-    border: var(--line) solid var(--star-20);
-    border-radius: var(--r-pill);
-    background: var(--night-60);
-    color: var(--star-80);
-    font-size: var(--fs-small);
+    align-items: center;
+    gap: 0.45rem;
+    min-height: 2.75rem;
+    padding: 0 0.6rem;
+    border: 0;
+    border-radius: 8px;
+    background: none;
+    color: var(--ink-3);
+    font-family: var(--font-sans);
+    font-size: var(--fs-body);
     font-weight: var(--fw-medium);
-    line-height: calc(2.25rem - 2 * var(--line));
+    line-height: 1;
     white-space: nowrap;
     text-decoration: none;
     cursor: pointer;
-    transition:
-      border-color var(--dur) var(--ease),
-      color var(--dur) var(--ease),
-      scale var(--dur-fast) var(--ease);
+    transition: color 400ms var(--ease-glide);
   }
 
-  /* the pressed fill pours in from the left instead of switching on */
-  .chip::before {
+  .chip::after {
     content: '';
     position: absolute;
-    inset: -1px;
-    z-index: -1;
-    border-radius: inherit;
-    background: var(--star);
+    left: 0.6rem;
+    right: 0.6rem;
+    bottom: 0.45rem;
+    height: 1.5px;
+    border-radius: 1px;
+    background: var(--gold);
+    box-shadow: 0 0 8px rgb(255 194 61 / 0.6);
     transform: scaleX(0);
     transform-origin: left center;
-    transition: transform 320ms var(--ease-out);
+    transition: transform 500ms var(--ease-glide);
   }
 
-  .chip:active {
-    scale: 0.96;
+  .chip :global(.chip__icon) {
+    color: var(--ink-3);
+    transition: color 400ms var(--ease-glide);
   }
 
   .chip__count {
     font-family: var(--font-mono);
-    font-size: 0.6875rem;
+    font-size: var(--fs-min);
     font-variant-numeric: tabular-nums;
-    color: var(--star-60);
-    transform: translateY(-0.3em);
-    transition: color var(--dur) var(--ease);
+    color: var(--ink-4);
   }
 
   .chip:hover {
-    border-color: var(--star-60);
-    color: var(--star);
+    color: var(--ink);
   }
 
   .chip:is([aria-pressed='true'], [aria-current='true']) {
-    border-color: var(--star);
-    color: var(--night);
+    color: var(--gold-hi);
   }
 
-  .chip:is([aria-pressed='true'], [aria-current='true'])::before {
+  .chip:is([aria-pressed='true'], [aria-current='true'])::after {
     transform: scaleX(1);
   }
 
-  .chip:is([aria-pressed='true'], [aria-current='true']) .chip__count {
-    color: rgb(2 10 24 / 0.7);
+  .chip:is([aria-pressed='true'], [aria-current='true']) :global(.chip__icon) {
+    color: var(--gold-hi);
+  }
+
+  .chip:focus-visible {
+    outline-offset: -2px;
   }
 </style>

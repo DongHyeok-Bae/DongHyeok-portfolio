@@ -1,0 +1,174 @@
+---
+// 전체 기록 (/archive, /en/archive). UI v2 brief §7. Owned by the archive agent (shell wiring from
+// the assembly lead: Base / World / Header / Chrome / Footer and the .page > .shell structure).
+//
+//   head       the title on the world (h1, gold sparks settle on it), one English line, and one glass
+//              console: the count, the kind filter (segmented: the seven archive groups) and the year
+//              axis (a small histogram; each year is a button)
+//   the list   every activity as a row (not a card), grouped by the year it started, newest first:
+//              the year as a giant thin gold numeral that stays beside its rows while they scroll,
+//              the rows on one dark sheet per year (no blur: a sheet is taller than a screen).
+//              A row: nature icon · title · one line · period and kind; the whole row links to
+//              /work/<id> (or /magno, or the activity's own page) when there is one.
+//   preview    on a mouse or trackpad, the activity's first photo follows the cursor (./peek.ts)
+//
+// Filters: src/scripts/ui/filter.ts (both groups AND, ?kind= and ?year= in the address, a polite
+// live region tells the result count). Without scripts every row is shown and nothing is hidden.
+// The world holds the summit; the dock shows home · archive (Chrome's other-pages mode).
+// Never render `source` or `needsConfirm`.
+import Base from '../layouts/Base.astro';
+import World from '../components/world/World.astro';
+import Chrome from '../components/chrome/Chrome.astro';
+import Header from '../components/shell/Header.astro';
+import Footer from '../components/shell/Footer.astro';
+import TextLink from '../components/ui/TextLink.astro';
+import ArchiveHead from '../components/sections/archive/ArchiveHead.astro';
+import ArchiveRow from '../components/sections/archive/ArchiveRow.astro';
+import ArchivePeek from '../components/sections/archive/ArchivePeek.astro';
+import { archiveData } from '../components/sections/archive/rows';
+import { t, type Lang } from '../i18n';
+import './layout.css';
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const data = await archiveData(lang);
+const title = t(lang, 'nav.archive');
+---
+
+<Base lang={lang} title={title} description={t(lang, 'archive.description')}>
+  <World slot="world" scene="summit" />
+  <Header slot="header" lang={lang} />
+  <Chrome slot="chrome" lang={lang} />
+
+  <div class="page arc">
+    <div class="shell">
+      <ArchiveHead data={data} list="#arc-list" lang={lang} />
+
+      <div
+        id="arc-list"
+        class="arc-list"
+        role="region"
+        aria-label={t(lang, 'archive.list.label')}
+        data-arc-list
+        data-filter-items="[data-arc-row]"
+        data-filter-status="#arc-status"
+      >
+        {
+          data.years.map((y) => (
+            <section class="arc-year" data-filter-section aria-labelledby={`arc-y${y.year}`}>
+              <h2 class="arc-year__n" id={`arc-y${y.year}`} data-rise>
+                {y.year}
+              </h2>
+              <ol class="arc-sheet glass glass--lg" role="list" data-rise>
+                {y.rows.map((row) => (
+                  <ArchiveRow row={row} lang={lang} />
+                ))}
+              </ol>
+            </section>
+          ))
+        }
+
+        <div class="arc-empty glass glass--lg" data-filter-empty hidden>
+          <p class="arc-empty__words">{t(lang, 'archive.empty')}</p>
+          <TextLink as="button" arrow="none" data-filter-reset>{t(lang, 'archive.reset')}</TextLink>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <ArchivePeek />
+  <Footer slot="footer" lang={lang} />
+</Base>
+
+<style>
+  .arc.page {
+    padding-top: calc(var(--chrome-header) + clamp(1.5rem, 5vh, 3.5rem));
+  }
+
+  /* ── the list: one block a year ── */
+  .arc-list {
+    display: grid;
+    gap: clamp(3.5rem, 9vh, 6.5rem);
+    margin-top: clamp(4rem, 11vh, 7.5rem);
+  }
+
+  .arc-year {
+    display: grid;
+    gap: clamp(0.75rem, 2vh, 1.25rem);
+    min-width: 0;
+  }
+
+  .arc-year[hidden],
+  .arc-empty[hidden] {
+    display: none;
+  }
+
+  /* the year: a giant thin gold numeral on the world (a dark halo keeps it on lit sand) */
+  .arc-year__n {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: clamp(4rem, 2.4rem + 5.5vw, 9rem);
+    font-weight: 250;
+    line-height: 0.82;
+    letter-spacing: -0.05em;
+    font-variant-numeric: lining-nums tabular-nums;
+    color: var(--gold-hi);
+    text-shadow:
+      0 1px 2px rgb(5 11 36 / 0.75),
+      0 0 0.12em rgb(5 11 36 / 0.7),
+      0 0 0.4em rgb(5 11 36 / 0.45),
+      0 0 0.3em rgb(255 194 61 / 0.18);
+  }
+
+  /* one dark sheet a year. Taller than a screen, so it does not blur the world (brief: no backdrop
+     blur over more than 40% of a screen): a deep night fill at every tier, the glass hairline and
+     starlight on top */
+  .arc-year .arc-sheet.glass.glass--lg {
+    margin: 0;
+    padding: 0.35rem 0;
+    list-style: none;
+    overflow: clip;
+    background: linear-gradient(180deg, rgb(10 20 62 / 0.9), rgb(7 15 46 / 0.92));
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  /* wide screens: the year stays beside its rows while they scroll */
+  @media (min-width: 64rem) {
+    .arc-year {
+      grid-template-columns: minmax(0, 3fr) minmax(0, 9fr);
+      column-gap: var(--bento-gap);
+      align-items: start;
+    }
+
+    .arc-year__n {
+      position: sticky;
+      top: calc(var(--chrome-header) + clamp(1rem, 4vh, 2.5rem));
+      padding-top: 0.35rem;
+    }
+  }
+
+  /* ── nothing matches ── */
+  .arc-empty {
+    display: grid;
+    justify-items: start;
+    gap: 1rem;
+    max-width: 36rem;
+    padding: clamp(1.5rem, 1rem + 1.5vw, 2.5rem);
+  }
+
+  @media (min-width: 64rem) {
+    .arc-empty {
+      margin-left: calc(25% + var(--bento-gap) * 0.25);
+    }
+  }
+
+  .arc-empty__words {
+    margin: 0;
+    font-size: var(--fs-lead);
+    color: var(--ink);
+  }
+</style>

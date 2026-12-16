@@ -1,0 +1,32 @@
+{
+  "id": "magno-evac",
+  "label": {
+    "ko": "MAGNO 피난 시뮬레이션: CNS센터 1층",
+    "en": "MAGNO evacuation run: CNS Center 1F"
+  },
+  "alt": {
+    "ko": "변환된 성균관대 CNS센터 1층 모델에서의 화재 피난 계산 과정. 휴대폰 시작 화면, 발화점 39곳·출구 12곳·장애물 27개·재실자 300명 설정, 1,500명 피난 장면.",
+    "en": "A fire evacuation run on the converted 1F model of SKKU's CNS Center: the phone start screen, 39 fire points, 12 exits, 27 obstacles and 300 occupants, then a 1,500-person run."
+  },
+  "seconds": 14,
+  "size": [
+    1920,
+    1080
+  ],
+  "poster": "/films/magno-evac/poster.webp",
+  "sources": [
+    {
+      "src": "/films/magno-evac/magno-evac-1080.webm",
+      "type": "video/webm"
+    },
+    {
+      "src": "/films/magno-evac/magno-evac-720.mp4",
+      "type": "video/mp4",
+      "media": "(max-width: 760px)"
+    },
+    {
+      "src": "/films/magno-evac/magno-evac-1080.mp4",
+      "type": "video/mp4"
+    }
+  ]
+}

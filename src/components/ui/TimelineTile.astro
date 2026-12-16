@@ -1,0 +1,93 @@
+---
+// 타임라인 타일 (UI v2): a horizontal process line. Each point is a date shown as a giant thin month
+// numeral with its year; the active point is gold, the line is gold up to it. Vertical on phones.
+// Owned by the design-system stream (U1).
+//
+//   <TimelineTile
+//     kicker="2026" title="MAGNO 진행" lang={lang}
+//     steps={[
+//       { date: '2026.02', label: '법인 설립' },
+//       { date: '2026.06', label: 'ver A1 공개' },
+//       { date: '2026.11', label: '전국 본선 최우수상', active: true },
+//       { date: '2026.12', label: 'ver A2' },
+//     ]}
+//   />
+//
+// Steps before the active one are marked done. Without an active step, the last one is active.
+// Dates are 'YYYY.MM' (or 'YYYY'); the label is one short noun phrase.
+import Tile, { type TileSpan } from './Tile.astro';
+import type { Lang } from '../../i18n';
+
+interface Step {
+  date: string;
+  label: string;
+  active?: boolean;
+}
+
+interface Props {
+  steps: Step[];
+  kicker?: string;
+  title?: string;
+  heading?: 'h2' | 'h3' | 'h4';
+  lang: Lang;
+  span?: TileSpan;
+  cols?: number;
+  rows?: number;
+  as?: 'div' | 'article' | 'li';
+  rise?: boolean;
+  class?: string;
+  [key: `data-${string}`]: unknown;
+}
+
+const {
+  steps,
+  kicker,
+  title,
+  heading: Heading = 'h3',
+  lang,
+  span = 'full',
+  cols,
+  rows,
+  as = 'article',
+  rise = true,
+  class: className,
+  ...rest
+} = Astro.props;
+
+let active = steps.findIndex((s) => s.active);
+if (active < 0) active = steps.length - 1;
+const n = Math.max(1, steps.length);
+// phones (vertical): the gold line runs down to the active point
+const fillV = n > 1 ? `${(active / (n - 1)) * 92}%` : '0%';
+const parts = (date: string) => {
+  const [y, m] = date.split('.');
+  return m ? { n: m, y } : { n: y, y: '' };
+};
+---
+
+<Tile span={span} cols={cols} rows={rows} as={as} kind="timeline" align="top" rise={rise} class={className} {...rest}>
+  {(kicker || title) && (
+    <div class="tile__words">
+      {kicker && <p class="tile__kicker">{kicker}</p>}
+      {title && <Heading class="tile__title">{title}</Heading>}
+    </div>
+  )}
+  <ol class="tile__tl" style={`--tl-n:${n};--tl-i:${active};--tl-fill-v:${fillV}`} lang={lang === 'en' ? 'en' : undefined}>
+    {
+      steps.map((s, i) => {
+        const p = parts(s.date);
+        const state = i < active ? 'done' : i === active ? 'active' : 'todo';
+        return (
+          <li class="tile__step" data-state={state} aria-current={state === 'active' ? 'step' : undefined}>
+            <span class="tile__dot" aria-hidden="true" />
+            <time class="tile__month" datetime={s.date.replace('.', '-')}>
+              <span class="tile__month-n">{p.n}</span>
+              {p.y && <span class="tile__month-y">{p.y}</span>}
+            </time>
+            <span class="tile__step-label">{s.label}</span>
+          </li>
+        );
+      })
+    }
+  </ol>
+</Tile>

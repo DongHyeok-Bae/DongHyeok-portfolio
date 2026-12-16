@@ -1,0 +1,161 @@
+---
+// Home chapter 07 · 연락 / Contact (#contact). UI v2 rollout. Owned by the contact section agent.
+//
+// The last scene: the summit and the guide star. After the sand-formed title, one short block on the
+// sky: the small dreamsand child (decorative) looking up at its star, a plain label of what to write
+// about, the e-mail as the one large glass button (with a copy control beside it), and the other
+// ways as text links: magno.kr, GitHub, the KakaoTalk ID (copies). No phone number, no metaphors.
+//
+// Addresses come from src/data/profile.ts (profile.contact). Copy controls use data-copy
+// (src/scripts/ui/copy.ts); [data-copy-label] is the text that turns into the 'copied' note, and the
+// [data-copy-status] live region inside this section announces it.
+import SceneTitle from '../../ui/SceneTitle.astro';
+import GlassButton from '../../ui/GlassButton.astro';
+import TextLink from '../../ui/TextLink.astro';
+import ChildMark from '../../../art/ChildMark.astro';
+import { t, type Lang } from '../../../i18n';
+import { profile } from '../../../data/profile';
+import { chapterNo, chapterTitleId } from '../../../lib/content';
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const id = 'contact';
+const { email, site, github, kakao } = profile.contact;
+const host = site.replace(/^https?:\/\//, '').replace(/\/$/, '');
+---
+
+<section id={id} data-chapter={id} class="chapter ct" aria-labelledby={chapterTitleId(id)}>
+  <SceneTitle no={chapterNo(id)} title={t(lang, 'chapter.contact')} en={t(lang, 'contact.scene.en')} id={chapterTitleId(id)} lang={lang} />
+
+  <div class="shell chapter__body">
+    <div class="ct__block">
+      <ChildMark size={192} ground star class="ct__child" />
+
+      <div class="ct__main" data-rise>
+        <p class="ct__lead">{t(lang, 'contact.lead')}</p>
+
+        <div class="ct__mail">
+          <GlassButton href={`mailto:${email}`} icon="mail" size="lg" class="ct__mailbtn" lang={lang}>{email}</GlassButton>
+          <TextLink as="button" arrow="copy" class="ct__copy" data-copy={email} data-copy-done={t(lang, 'contact.email.copied')} lang={lang}>
+            <span data-copy-label>{t(lang, 'contact.email.copy')}</span>
+          </TextLink>
+        </div>
+
+        <ul class="ct__ways" aria-label={t(lang, 'contact.ways')}>
+          <li>
+            <TextLink href={site} size="lg" lang={lang}>{host}</TextLink>
+          </li>
+          <li>
+            <TextLink href={github} size="lg" lang={lang}>{t(lang, 'contact.github')}</TextLink>
+          </li>
+          <li>
+            <TextLink as="button" arrow="copy" size="lg" data-copy={kakao} data-copy-done={t(lang, 'contact.kakao.copied')} lang={lang}>
+              <span data-copy-label>{t(lang, 'contact.kakao')} {kakao}</span>
+            </TextLink>
+          </li>
+        </ul>
+      </div>
+
+      <p class="visually-hidden" data-copy-status aria-live="polite"></p>
+    </div>
+  </div>
+</section>
+
+<style>
+  /* the last chapter: less room before the footer, so the block stays on screen at the very end */
+  .ct {
+    padding-bottom: clamp(3rem, 8vh, 5rem);
+  }
+
+  .ct__block {
+    display: grid;
+    justify-items: start;
+    gap: clamp(1.5rem, 4vh, 2.5rem);
+  }
+
+  /* the child sits on its own ground line, looking up and right at its star */
+  .ct__block :global(.ct__child) {
+    width: auto;
+    height: clamp(8.5rem, 6rem + 6vw, 12rem);
+    margin-left: -0.75rem;
+  }
+
+  .ct__main {
+    display: grid;
+    justify-items: start;
+    gap: clamp(1.25rem, 3vh, 1.75rem);
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  /* what to write about: a plain label, on the sky with a close halo */
+  .ct__lead {
+    margin: 0;
+    font-size: var(--fs-lead);
+    font-weight: 500;
+    line-height: 1.4;
+    color: var(--ink-2);
+    text-shadow:
+      0 1px 2px rgb(5 11 36 / 0.9),
+      0 0 12px rgb(5 11 36 / 0.8),
+      0 0 24px rgb(5 11 36 / 0.55);
+  }
+
+  .ct__mail {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 1rem clamp(1.25rem, 2.5vw, 2rem);
+    max-width: 100%;
+  }
+
+  /* the e-mail: the one large glass button of the chapter */
+  .ct__mail :global(.gbtn.ct__mailbtn) {
+    --h: clamp(4.25rem, 3.6rem + 1.8vw, 5.5rem);
+    max-width: 100%;
+    padding-inline: clamp(1.25rem, 0.9rem + 1.4vw, 2.25rem);
+    font-size: clamp(1.375rem, 0.95rem + 1.6vw, 2.25rem);
+    font-weight: 600;
+    letter-spacing: -0.015em;
+  }
+
+  .ct__mail :global(.gbtn.ct__mailbtn .gbtn__in) {
+    gap: clamp(0.65rem, 0.4rem + 0.6vw, 1rem);
+  }
+
+  .ct__mail :global(.gbtn.ct__mailbtn .icon) {
+    width: clamp(1.375rem, 1.1rem + 0.8vw, 1.875rem);
+    height: auto;
+  }
+
+  .ct__ways {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem clamp(1.75rem, 3.5vw, 3rem);
+    margin: 0.25rem 0 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  /* text links on the world: the same close halo as the other words on the sky */
+  .ct__main :global(.tlink) {
+    text-shadow:
+      0 1px 2px rgb(5 11 36 / 0.9),
+      0 0 12px rgb(5 11 36 / 0.8),
+      0 0 24px rgb(5 11 36 / 0.55);
+  }
+
+  .ct__main :global(.tlink .icon) {
+    filter: drop-shadow(0 1px 3px rgb(5 11 36 / 0.8));
+  }
+
+  @media (max-width: 39.99rem) {
+    .ct__ways {
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+  }
+</style>

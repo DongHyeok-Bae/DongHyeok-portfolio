@@ -1,0 +1,266 @@
+<template>
+  <style>
+    #root {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+    }
+    #me-ground {
+      --glow-x: 40%;
+      --glow-y: 52%;
+    }
+    #me-cam {
+      transform-origin: 730px 520px;
+    }
+    /* laptop: lid ratio fits a 1.87:1 capture plus the browser bar */
+    #me-laptop {
+      left: 150px;
+      top: 168px;
+      --laptop-w: 1180px;
+    }
+    #me-laptop .kit-laptop__lid {
+      aspect-ratio: 16 / 9.42;
+    }
+    .me-dark {
+      --screen-bg: #0d121c;
+    }
+    .me-fill {
+      position: relative;
+      flex: 1 1 auto;
+      overflow: hidden;
+    }
+    .me-fill > img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    /* phone with the mobile start screen */
+    #me-phone {
+      left: 1452px;
+      top: 168px;
+      --phone-w: 336px;
+    }
+    #me-m {
+      --screen-bg: #4b505a;
+    }
+
+    /* right column: one row per setting, numbers from the run's own summary */
+    #me-rows {
+      position: absolute;
+      left: 1478px;
+      top: 222px;
+      width: 360px;
+    }
+    .me-row {
+      position: relative;
+      display: flex;
+      align-items: center;
+      height: 126px;
+      border-top: 1px solid rgb(238 243 255 / 0.12);
+      opacity: 0;
+    }
+    .me-row:last-child {
+      border-bottom: 1px solid rgb(238 243 255 / 0.12);
+    }
+    .me-row .kit-mono {
+      width: 70px;
+      font-size: 28px;
+      color: var(--ink-3);
+    }
+    .me-ico {
+      width: 46px;
+      height: 46px;
+      margin-right: 26px;
+      color: var(--gold-hi);
+      flex: none;
+    }
+    .me-ico * {
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.6;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+    .me-num {
+      font-family: var(--font-display);
+      font-weight: 200;
+      font-size: 84px;
+      line-height: 1;
+      letter-spacing: -0.02em;
+      color: var(--ink);
+      font-variant-numeric: lining-nums tabular-nums;
+      white-space: nowrap;
+    }
+    #me-n5 {
+      color: var(--gold-hi);
+    }
+  </style>
+
+  <div id="root" data-composition-id="evac" data-width="1920" data-height="1080">
+    <svg width="0" height="0" style="position: absolute" aria-hidden="true">
+      <defs>
+        <symbol id="me-i-fire" viewBox="0 0 32 32"><path d="M16 28c-5.5 0-9-3.6-9-8.4 0-4.6 3.6-7.2 5-11.6 2.6 1.8 3.6 4.4 3.4 6.6 1.6-1 2.6-3 2.6-5.4 3.8 2.8 6 6.4 6 10.4 0 4.8-3.5 8.4-8 8.4Z" /><path d="M16 28c-2.2 0-3.8-1.5-3.8-3.6 0-2.2 1.8-3.4 2.6-5.4 2.6 1.6 4.8 3.2 4.8 5.6 0 2-1.6 3.4-3.6 3.4Z" /></symbol>
+        <symbol id="me-i-exit" viewBox="0 0 32 32"><path d="M13 5H6v22h7" /><path d="M13 5l9 2.5v17L13 27Z" /><path d="M20 16h9M25.5 12.5 29 16l-3.5 3.5" /></symbol>
+        <symbol id="me-i-box" viewBox="0 0 32 32"><path d="M4 12h24v13H4Z" /><path d="M7 12V7h18v5" /><path d="M9 25v3M23 25v3" /></symbol>
+        <symbol id="me-i-person" viewBox="0 0 32 32"><circle cx="16" cy="8" r="3.6" /><path d="M9.5 28V19a6.5 6.5 0 0 1 13 0v9" /><path d="M13 28v-6M19 28v-6" /></symbol>
+        <symbol id="me-i-run" viewBox="0 0 32 32"><circle cx="19" cy="6" r="2.8" /><path d="m11 13 5-3 4 3 3 5h4" /><path d="m16 10-2 8 5 4v7" /><path d="m14 18-4 6H5" /></symbol>
+      </defs>
+    </svg>
+
+    <div class="kit-ground" id="me-ground"></div>
+    <div class="kit-dust" id="me-dust"></div>
+
+    <div class="kit-cam" id="me-cam">
+      <div class="kit-laptop" id="me-laptop">
+        <div class="kit-laptop__lid">
+          <div class="kit-laptop__screen">
+            <!-- converted 1F model, BIM USE opens the add-on -->
+            <div class="kit-screen me-dark" id="me-e0">
+              <div class="kit-browserbar kit-browserbar--dark"><i></i><i></i><i></i><b></b></div>
+              <div class="kit-shot" style="--ar: 2400 / 1270">
+                <img src="assets/e0-result.webp" alt="" />
+                <div class="kit-ring" id="me-ring-use" style="--x: 69; --y: 10.2; --w: 8; --h: 5.3; --r: 3; --gap: 6px"></div>
+              </div>
+            </div>
+            <div class="kit-screen me-dark" id="me-e1">
+              <div class="kit-browserbar kit-browserbar--dark"><i></i><i></i><i></i><b></b></div>
+              <div class="kit-shot" style="--ar: 2400 / 1291">
+                <img src="assets/e1-fire.webp" alt="" />
+                <div class="kit-ring" id="me-ring-fire" style="--x: 60; --y: 54.3; --w: 8.2; --h: 7.2; --r: 18"></div>
+              </div>
+            </div>
+            <div class="kit-screen me-dark" id="me-e2">
+              <div class="kit-browserbar kit-browserbar--dark"><i></i><i></i><i></i><b></b></div>
+              <div class="kit-shot" style="--ar: 2400 / 1282">
+                <img src="assets/e2-exits.webp" alt="" />
+                <div class="kit-ring" id="me-ring-exit" style="--x: 58.2; --y: 61.2; --w: 11.8; --h: 14.5; --r: 12"></div>
+              </div>
+            </div>
+            <div class="kit-screen me-dark" id="me-e3">
+              <div class="kit-browserbar kit-browserbar--dark"><i></i><i></i><i></i><b></b></div>
+              <div class="kit-shot" style="--ar: 2400 / 1289">
+                <img src="assets/e3-obst.webp" alt="" />
+                <div class="kit-ring" id="me-ring-obst" style="--x: 51.4; --y: 46.8; --w: 14.1; --h: 15.3; --r: 10"></div>
+              </div>
+            </div>
+            <div class="kit-screen me-dark" id="me-e4">
+              <div class="kit-browserbar kit-browserbar--dark"><i></i><i></i><i></i><b></b></div>
+              <div class="kit-shot" style="--ar: 2400 / 1282">
+                <img src="assets/e4-people.webp" alt="" />
+                <div class="kit-ring" id="me-ring-ppl" style="--x: 60.7; --y: 41.2; --w: 8.6; --h: 6.8; --r: 4; --gap: 6px"></div>
+              </div>
+            </div>
+            <div class="kit-screen me-dark" id="me-e5">
+              <div class="kit-browserbar kit-browserbar--dark"><i></i><i></i><i></i><b></b></div>
+              <div class="kit-shot" style="--ar: 2400 / 1280">
+                <img src="assets/e5-confirm.webp" alt="" />
+                <div class="kit-ring" id="me-ring-calc" style="--x: 64.1; --y: 61.6; --w: 5; --h: 5.6; --r: 4; --gap: 6px"></div>
+                <div class="kit-tap" id="me-tap-calc" style="--x: 66.6; --y: 64.4"></div>
+              </div>
+            </div>
+            <!-- 1,500 occupants, fire at the centre -->
+            <div class="kit-screen me-dark" id="me-e6">
+              <div class="kit-browserbar kit-browserbar--dark"><i></i><i></i><i></i><b></b></div>
+              <div class="me-fill"><img id="me-e6-img" src="assets/e6-run.webp" alt="" style="object-position: 0% 0%" /></div>
+            </div>
+            <div class="kit-screen me-dark" id="me-e8">
+              <div class="kit-browserbar kit-browserbar--dark"><i></i><i></i><i></i><b></b></div>
+              <div class="me-fill"><img id="me-e8-img" src="assets/e8-zone.webp" alt="" /></div>
+            </div>
+          </div>
+        </div>
+        <div class="kit-laptop__base"></div>
+      </div>
+
+      <div class="kit-phone" id="me-phone">
+        <div class="kit-phone__screen">
+          <div class="kit-screen" id="me-m">
+            <div class="kit-status"></div>
+            <div class="kit-shot" style="--ar: 1056 / 2090">
+              <img src="assets/m-start.webp" alt="" />
+              <div class="kit-ring" id="me-ring-start" style="--x: 69.9; --y: 74.2; --w: 19.1; --h: 6.1; --r: 5; --gap: 5px"></div>
+              <div class="kit-tap" id="me-tap-start" style="--x: 79.4; --y: 77.2; --tap: 38px"></div>
+            </div>
+          </div>
+          <div class="kit-phone__home kit-phone__home--light"></div>
+        </div>
+      </div>
+    </div>
+
+    <div id="me-rows">
+      <div class="me-row" id="me-r1"><span class="kit-mono">01</span><svg class="me-ico"><use href="#me-i-fire" /></svg><span class="me-num" id="me-n1">39</span></div>
+      <div class="me-row" id="me-r2"><span class="kit-mono">02</span><svg class="me-ico"><use href="#me-i-exit" /></svg><span class="me-num" id="me-n2">12</span></div>
+      <div class="me-row" id="me-r3"><span class="kit-mono">03</span><svg class="me-ico"><use href="#me-i-box" /></svg><span class="me-num" id="me-n3">27</span></div>
+      <div class="me-row" id="me-r4"><span class="kit-mono">04</span><svg class="me-ico"><use href="#me-i-person" /></svg><span class="me-num" id="me-n4">300</span></div>
+      <div class="me-row" id="me-r5"><span class="kit-mono">05</span><svg class="me-ico"><use href="#me-i-run" /></svg><span class="me-num" id="me-n5">1,500</span></div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const D = 14;
+      const tl = gsap.timeline({ paused: true });
+
+      KIT.dust(tl, "#me-dust", { duration: D, count: 40, seed: 31 });
+
+      // frame 0: the converted model on the laptop and the add-on start screen on the phone
+      KIT.deviceIn(tl, "#me-laptop", { at: 0, from: "bottom", distance: 70, duration: 1.3, tilt: 5, fade: false, blur: 0 });
+      KIT.deviceIn(tl, "#me-phone", { at: 0, from: "right", distance: 90, duration: 1.3, tilt: 8, fade: false, blur: 0 });
+
+      // BIM USE on the result page, then start on the phone
+      KIT.ring(tl, "#me-ring-use", { at: 0.3, draw: 0.5, hold: 0.3, out: 0.2 });
+      KIT.ring(tl, "#me-ring-start", { at: 1.2, draw: 0.45, hold: 0.25, out: 0.2 });
+      const pStart = KIT.tap(tl, "#me-tap-start", { at: 1.35, hold: 0.15 });
+      KIT.deviceOut(tl, "#me-phone", { at: pStart + 0.25, to: "right", distance: 560, duration: 0.6 });
+
+      // 01 fire point
+      KIT.screenSwap(tl, "#me-e0", "#me-e1", { at: pStart + 0.2, duration: 0.6, dir: "left" });
+      const rowIn = (row, at) => {
+        tl.fromTo(row, { opacity: 0, x: 24 }, { opacity: 1, x: 0, duration: 0.55, ease: "expo.out" }, at);
+        tl.fromTo(row + " .kit-mono", { color: "#8f9ccb" }, { color: "#ffd36e", duration: 0.3, ease: "power2.out" }, at);
+      };
+      const rowDone = (row, at) => tl.to(row + " .kit-mono", { color: "#c3cef0", duration: 0.3, ease: "power2.out" }, at);
+      rowIn("#me-r1", 2.15);
+      KIT.count(tl, "#me-n1", { at: 2.25, from: 0, to: 39, duration: 1.2 });
+      KIT.ring(tl, "#me-ring-fire", { at: 2.45, draw: 0.55, hold: 0.9, out: 0.2 });
+
+      // 02 exits
+      KIT.screenSwap(tl, "#me-e1", "#me-e2", { at: 4.0, duration: 0.55, dir: "left" });
+      rowDone("#me-r1", 4.2);
+      rowIn("#me-r2", 4.2);
+      KIT.count(tl, "#me-n2", { at: 4.3, from: 0, to: 12, duration: 1.2 });
+      KIT.ring(tl, "#me-ring-exit", { at: 4.55, draw: 0.55, hold: 0.8, out: 0.2 });
+
+      // 03 obstacles
+      KIT.screenSwap(tl, "#me-e2", "#me-e3", { at: 6.0, duration: 0.55, dir: "left" });
+      rowDone("#me-r2", 6.2);
+      rowIn("#me-r3", 6.2);
+      KIT.count(tl, "#me-n3", { at: 6.3, from: 0, to: 27, duration: 1.2 });
+      KIT.ring(tl, "#me-ring-obst", { at: 6.55, draw: 0.55, hold: 0.8, out: 0.2 });
+
+      // 04 occupants, then calculate
+      KIT.screenSwap(tl, "#me-e3", "#me-e4", { at: 8.0, duration: 0.45, dir: "fade" });
+      rowDone("#me-r3", 8.1);
+      rowIn("#me-r4", 8.1);
+      KIT.count(tl, "#me-n4", { at: 8.2, from: 0, to: 300, duration: 1.1 });
+      KIT.ring(tl, "#me-ring-ppl", { at: 8.4, draw: 0.5, hold: 0.45, out: 0.2 });
+      KIT.screenSwap(tl, "#me-e4", "#me-e5", { at: 9.4, duration: 0.4, dir: "fade" });
+      KIT.ring(tl, "#me-ring-calc", { at: 9.65, draw: 0.45, hold: 0.3, out: 0.2 });
+      const pCalc = KIT.tap(tl, "#me-tap-calc", { at: 9.8, hold: 0.15 });
+
+      // 05 the run: 1,500 occupants around the fire
+      KIT.screenSwap(tl, "#me-e5", "#me-e6", { at: pCalc + 0.2, duration: 0.6, dir: "left" });
+      rowDone("#me-r4", 10.35);
+      rowIn("#me-r5", 10.35);
+      KIT.count(tl, "#me-n5", { at: 10.45, from: 300, to: 1500, duration: 1.5, group: true });
+      tl.fromTo("#me-e6-img", { scale: 1, xPercent: 0, yPercent: 0 }, { scale: 1.32, xPercent: -6, yPercent: -9, duration: 2.6, ease: "power2.inOut" }, 10.6);
+      KIT.screenSwap(tl, "#me-e6", "#me-e8", { at: 12.45, duration: 0.4, dir: "fade" });
+      tl.fromTo("#me-e8-img", { scale: 1.06 }, { scale: 1, duration: 1.5, ease: "power2.out" }, 12.45);
+
+      window.__timelines["evac"] = tl;
+    })();
+  </script>
+</template>

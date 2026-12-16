@@ -1,0 +1,171 @@
+/*
+ * Global styles for the site chrome and the attribute-driven effects (src/scripts/ui/*).
+ * Loaded on every page by src/layouts/Base.astro (and by Chrome.astro). Owned by the design-system
+ * stream (UI v2: U1).
+ *
+ * Entrance states hide content only when scripts run (html.js), motion is allowed, and the UI
+ * script has not given up (html.ui-static). Without scripts everything is simply there.
+ */
+
+/* ── room the chrome takes at the edges ─────────────────────────────────
+ * UI v2: no left chapter index any more, content is centred. The only fixed parts are the header
+ * (top, hides while reading down) and the floating dock (bottom centre).
+ *   --chrome-left    0 (kept for older layouts that still read it)
+ *   --chrome-bottom  room to keep clear above the dock (= --dock-clear)
+ *   --chrome-header  height of the header band */
+:root {
+  --chrome-left: 0px;
+  --chrome-bottom: var(--dock-clear);
+  --chrome-header: calc(var(--frame-inset) + 3.5rem);
+}
+
+/* Sections and <main> receive focus (tabindex -1) when a chapter link or "back to top" moves the
+   reader there: keep focus there for keyboard users without drawing a ring around a whole screen. */
+[data-chapter][tabindex='-1']:focus,
+main[tabindex='-1']:focus {
+  outline: none;
+}
+
+/* ── Lenis (smooth wheel scrolling) ───────────────────────────────────── */
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+
+/* Lenis writes the scroll position itself, instantly, every frame, and glides anchors on its own:
+   the native smooth behaviour (base.css) would fight it, so it is off wherever Lenis runs */
+html.lenis,
+html.lenis.lenis-smooth {
+  scroll-behavior: auto;
+}
+
+.lenis.lenis-smooth [data-lenis-prevent] {
+  overscroll-behavior: contain;
+}
+
+.lenis.lenis-smooth iframe {
+  pointer-events: none;
+}
+
+/* ── cross-document view transitions (pairs with the sand sweep, transition.ts) ── */
+@view-transition {
+  navigation: auto;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  @view-transition {
+    navigation: none;
+  }
+}
+
+::view-transition-old(root) {
+  animation: vt-sand-out 320ms cubic-bezier(0.65, 0, 0.35, 1) both;
+}
+
+::view-transition-new(root) {
+  animation: vt-sand-in 460ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes vt-sand-out {
+  to {
+    opacity: 0;
+    transform: translateX(2.5%);
+  }
+}
+
+@keyframes vt-sand-in {
+  from {
+    opacity: 0;
+    transform: translateX(-2.5%);
+  }
+}
+
+/* ── data-decode ──────────────────────────────────────────────────────── */
+@media (prefers-reduced-motion: no-preference) {
+  .js:not(.ui-static) [data-decode]:not([data-decode='hover']):not([data-decoded]) {
+    visibility: hidden;
+  }
+}
+
+.dc {
+  position: relative;
+}
+
+/* the real text: keeps the size and the accessible name while the copy on top scrambles */
+.dc > .dc-copy {
+  color: transparent;
+  text-shadow: none;
+}
+
+.dc > .dc-run {
+  position: absolute;
+  inset: 0;
+  white-space: inherit;
+  pointer-events: none;
+}
+
+/* ── data-gather ──────────────────────────────────────────────────────── */
+@media (prefers-reduced-motion: no-preference) {
+  .js:not(.ui-static) [data-gather]:not([data-gathered]) {
+    visibility: hidden;
+  }
+}
+
+.gt-line {
+  will-change: transform, opacity;
+}
+
+/* ── data-sand ────────────────────────────────────────────────────────── */
+@media (prefers-reduced-motion: no-preference) {
+  .js:not(.ui-static) [data-sand]:not([data-sanded]) img,
+  .js:not(.ui-static) img[data-sand]:not([data-sanded]) {
+    opacity: 0;
+  }
+}
+
+/* ── data-hgallery ────────────────────────────────────────────────────────
+ * Default (no script, small screens, reduced motion): a vertical stack. With the script on a wide
+ * screen the frame becomes one screen tall and the track a single row moving sideways. Panel widths
+ * are the page's choice (e.g. flex-basis: min(70vw, 56rem)). */
+[data-hgallery-track] {
+  display: grid;
+  gap: var(--space-6);
+}
+
+[data-hgallery][data-hgallery-on] {
+  height: 100vh;
+  height: 100lvh;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+}
+
+[data-hgallery][data-hgallery-on] [data-hgallery-track] {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: var(--space-6);
+  width: max-content;
+  padding-inline: max(var(--gutter), var(--chrome-left)) var(--gutter);
+  will-change: transform;
+}
+
+[data-hgallery][data-hgallery-on] [data-hgallery-track] > * {
+  flex: none;
+}
+
+/* ── sand cursor (canvas made by cursor.ts) ───────────────────────────── */
+.sand-cursor {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: var(--z-cursor);
+  pointer-events: none;
+  contain: strict;
+}
+
+@media (prefers-reduced-motion: reduce), (hover: none) {
+  .sand-cursor {
+    display: none;
+  }
+}

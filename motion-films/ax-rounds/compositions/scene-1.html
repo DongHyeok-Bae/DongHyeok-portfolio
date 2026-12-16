@@ -1,0 +1,214 @@
+<template>
+  <style>
+    #root {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+    }
+    #ar-ground {
+      --glow-x: 50%;
+      --glow-y: 50%;
+    }
+    #ar-phone-l {
+      left: 300px;
+      top: 150px;
+      --phone-w: 380px;
+      --phone-ar: 9 / 18.5;
+    }
+    #ar-phone-r {
+      left: 1240px;
+      top: 150px;
+      --phone-w: 380px;
+      --phone-ar: 9 / 18.5;
+    }
+
+    /* centre column: the overall score and the two rounds */
+    #ar-mid {
+      position: absolute;
+      left: 700px;
+      top: 270px;
+      width: 520px;
+      text-align: center;
+    }
+    #ar-num {
+      font-size: 300px;
+    }
+    #ar-delta {
+      position: absolute;
+      left: 700px;
+      top: 610px;
+      width: 520px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 14px;
+      color: var(--gold-hi);
+    }
+    #ar-delta svg {
+      width: 30px;
+      height: 30px;
+    }
+    #ar-delta span {
+      font-family: var(--font-mono);
+      font-weight: 500;
+      font-size: 52px;
+      letter-spacing: 0.04em;
+      font-variant-numeric: tabular-nums;
+    }
+    #ar-sp-delta {
+      left: 860px;
+      top: 590px;
+      width: 200px;
+      height: 90px;
+    }
+    #ar-steps {
+      left: 810px;
+      top: 760px;
+      --steps-w: 300px;
+    }
+
+    /* deltas beside the right phone, one per item row */
+    .ar-d {
+      position: absolute;
+      left: 1660px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-family: var(--font-mono);
+      font-weight: 500;
+      font-size: 34px;
+      line-height: 1;
+      letter-spacing: 0.04em;
+      color: var(--gold-hi);
+      font-variant-numeric: tabular-nums;
+    }
+    .ar-d svg {
+      width: 20px;
+      height: 20px;
+    }
+    .ar-d--flat {
+      color: var(--ink-3);
+    }
+  </style>
+
+  <div id="root" data-composition-id="scene-1" data-width="1920" data-height="1080">
+    <div class="kit-ground" id="ar-ground"></div>
+    <div class="kit-dust" id="ar-dust"></div>
+
+    <div class="kit-cam" id="ar-cam" data-layout-allow-overflow>
+      <!-- round 1 -->
+      <div class="kit-phone" id="ar-phone-l">
+        <div class="kit-phone__screen">
+          <div class="kit-screen" id="ar-l-total" style="--screen-bg: #f3f5f7">
+            <div class="kit-status"></div>
+            <div class="kit-shot" style="--ar: 866 / 1600">
+              <img src="assets/r1-total.webp" alt="" />
+              <div class="kit-ring" id="ar-ring-l" style="--x: 31.4; --y: 23.3; --w: 37.2; --h: 20.2; --r: 66; --gap: 7px"></div>
+            </div>
+          </div>
+          <div class="kit-screen" id="ar-l-list" style="--screen-bg: #f3f5f7">
+            <div class="kit-status"></div>
+            <div class="kit-shot" style="--ar: 905 / 1600">
+              <img src="assets/r1-list.webp" alt="" />
+            </div>
+          </div>
+          <div class="kit-phone__home"></div>
+        </div>
+      </div>
+
+      <!-- round 2 -->
+      <div class="kit-phone" id="ar-phone-r">
+        <div class="kit-phone__screen">
+          <div class="kit-screen" id="ar-r-total" style="--screen-bg: #f3f5f7">
+            <div class="kit-status"></div>
+            <div class="kit-shot" style="--ar: 866 / 1600">
+              <img src="assets/r2-total.webp" alt="" />
+              <div class="kit-ring" id="ar-ring-r" style="--x: 31.4; --y: 23.3; --w: 37.2; --h: 20.2; --r: 66; --gap: 7px"></div>
+            </div>
+          </div>
+          <div class="kit-screen" id="ar-r-list" style="--screen-bg: #f3f5f7">
+            <div class="kit-status"></div>
+            <div class="kit-shot" style="--ar: 905 / 1600">
+              <img src="assets/r2-list.webp" alt="" />
+              <div class="kit-ring" id="ar-ring-1" style="--x: 82; --y: 16.9; --w: 16; --h: 4.8; --r: 6"></div>
+              <div class="kit-ring" id="ar-ring-3" style="--x: 82; --y: 40.7; --w: 16; --h: 4.8; --r: 6"></div>
+              <div class="kit-ring" id="ar-ring-4" style="--x: 82; --y: 52.7; --w: 16; --h: 4.8; --r: 6"></div>
+            </div>
+          </div>
+          <div class="kit-screen" id="ar-r-report" style="--screen-bg: #f8f8f8">
+            <div class="kit-status"></div>
+            <div class="kit-shot" style="--ar: 985 / 2000">
+              <img src="assets/r2-report.webp" alt="" />
+              <div class="kit-ring" id="ar-ring-chart" style="--x: 7.5; --y: 26.2; --w: 85; --h: 13.4; --r: 4; --gap: 5px"></div>
+              <div class="kit-sparkles" id="ar-sp-chart" style="left: 53%; top: 27%; width: 12%; height: 7%"></div>
+            </div>
+          </div>
+          <div class="kit-phone__home"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- centre column -->
+    <div id="ar-mid"><div class="kit-numeral kit-roll" id="ar-num">76</div></div>
+    <div id="ar-delta">
+      <svg viewBox="0 0 24 24"><path d="M12 4l9 15H3z" fill="currentColor" /></svg>
+      <span>+3</span>
+    </div>
+    <div class="kit-sparkles" id="ar-sp-delta"></div>
+    <div class="kit-steps" id="ar-steps">
+      <div class="kit-steps__track"><div class="kit-steps__fill"></div></div>
+      <div class="kit-step"><span class="kit-step__dot"></span><span class="kit-step__n">01</span></div>
+      <div class="kit-step"><span class="kit-step__dot"></span><span class="kit-step__n">02</span></div>
+    </div>
+
+    <!-- per-item change, round 1 → round 2 -->
+    <div class="ar-d" id="ar-d1" style="top: 313px"><svg viewBox="0 0 24 24"><path d="M12 4l9 15H3z" fill="currentColor" /></svg>+2</div>
+    <div class="ar-d ar-d--flat" id="ar-d2" style="top: 389px">±0</div>
+    <div class="ar-d" id="ar-d3" style="top: 464px"><svg viewBox="0 0 24 24"><path d="M12 4l9 15H3z" fill="currentColor" /></svg>+1</div>
+    <div class="ar-d" id="ar-d4" style="top: 539px"><svg viewBox="0 0 24 24"><path d="M12 4l9 15H3z" fill="currentColor" /></svg>+2</div>
+  </div>
+
+  <script>
+    (function () {
+      const D = 10;
+      const tl = gsap.timeline({ paused: true });
+      const WIDE = { scale: 1, x: 0, y: 0 };
+      const PUSH = { scale: 1.7, x: -259, y: 86.9 }; // the report's trend chart to (1500, 470)
+
+      KIT.dust(tl, "#ar-dust", { duration: D, count: 40, seed: 13 });
+      KIT.deviceIn(tl, "#ar-phone-l", { at: 0, from: "bottom", distance: 46, duration: 1.3, tilt: 5, fade: false, blur: 0 });
+      KIT.deviceIn(tl, "#ar-phone-r", { at: 0, from: "bottom", distance: 46, duration: 1.4, tilt: 5, fade: false, blur: 0 });
+
+      // round 1, round 2, the overall score rolls up
+      KIT.steps(tl, "#ar-steps", [0.3, 1.7]);
+      KIT.ring(tl, "#ar-ring-l", { at: 0.45, draw: 0.5, hold: 0.6, out: 0.25 });
+      KIT.ring(tl, "#ar-ring-r", { at: 1.8, draw: 0.5, hold: 0.7, out: 0.25 });
+      KIT.roll(tl, "#ar-num", ["76", "77", "78", "79"], [1.95, 2.3, 2.65], { duration: 0.35 });
+      KIT.enter(tl, "#ar-delta", { at: 2.95, duration: 0.35, blur: 8 });
+      KIT.sparkle(tl, "#ar-sp-delta", { at: 3.0, count: 4, seed: 5, spread: 0.4 });
+
+      // both screens scroll to the item lists; the changed scores are ringed
+      KIT.screenSwap(tl, "#ar-l-total", "#ar-l-list", { at: 3.4, dir: "up", duration: 0.6 });
+      KIT.screenSwap(tl, "#ar-r-total", "#ar-r-list", { at: 3.45, dir: "up", duration: 0.6 });
+      KIT.ring(tl, "#ar-ring-1", { at: 4.1, draw: 0.4, stay: true });
+      KIT.enter(tl, "#ar-d1", { at: 4.15, duration: 0.3 });
+      KIT.enter(tl, "#ar-d2", { at: 4.28, duration: 0.3 });
+      KIT.ring(tl, "#ar-ring-3", { at: 4.4, draw: 0.4, stay: true });
+      KIT.enter(tl, "#ar-d3", { at: 4.45, duration: 0.3 });
+      KIT.ring(tl, "#ar-ring-4", { at: 4.7, draw: 0.4, stay: true });
+      KIT.enter(tl, "#ar-d4", { at: 4.75, duration: 0.3 });
+
+      // the round-2 report: cumulative comparison page
+      ["#ar-d1", "#ar-d2", "#ar-d3", "#ar-d4"].forEach((d, i) => KIT.leave(tl, d, { at: 5.72 + i * 0.03 }));
+      tl.fromTo("#ar-phone-l", { opacity: 1 }, { opacity: 0.3, duration: 0.5, ease: "power2.inOut", immediateRender: false }, 5.85);
+      KIT.screenSwap(tl, "#ar-r-list", "#ar-r-report", { at: 5.9, dir: "fade" });
+      KIT.push(tl, "#ar-cam", { at: 6.1, duration: 1.2, from: WIDE, to: PUSH, ease: "power2.inOut" });
+      KIT.ring(tl, "#ar-ring-chart", { at: 7.2, draw: 0.6, hold: 0.9, out: 0.3 });
+      KIT.sparkle(tl, "#ar-sp-chart", { at: 7.6, count: 5, seed: 9, spread: 0.5 });
+      KIT.push(tl, "#ar-cam", { at: 8.5, duration: 1.0, from: PUSH, to: WIDE, ease: "power2.inOut" });
+      tl.fromTo("#ar-phone-l", { opacity: 0.3 }, { opacity: 1, duration: 0.6, ease: "power2.out", immediateRender: false }, 8.7);
+
+      window.__timelines["scene-1"] = tl;
+    })();
+  </script>
+</template>

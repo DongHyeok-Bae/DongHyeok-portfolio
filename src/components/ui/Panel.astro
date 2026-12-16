@@ -1,41 +1,69 @@
 ---
-// 패널: a dark surface that floats above the 3D world. For grouped information that must stay readable
-// whatever moves behind it: the contact block, a facts table, a menu, a caption box on the open world.
-// Not a card for every item: photos carry their own depth, lists sit on a veil (data-veil).
+// 패널: a dark surface that floats above the 3D world, for grouped information that must stay
+// readable whatever moves behind it: the contact block, a facts table, a menu. Owned by B1.
+// Not a card for every item: photos carry their own depth, lists sit on a local veil (data-veil).
 //
 //   <Panel>…</Panel>
-//   <Panel tone="raised" pad="lg" corners>…</Panel>
+//   <Panel tone="raised" pad="lg" cut>…</Panel>        ← two corners cut (chamfered), like the inset frame
+//   <Panel corners>…</Panel>                           ← drawing corner marks just outside the edge
 interface Props {
   /** surface = default, raised = one step lighter (a panel inside a panel, the header menu). */
   tone?: 'surface' | 'raised';
   pad?: 'none' | 'sm' | 'md' | 'lg';
-  /** Drawing corner marks outside the panel. */
+  /** Chamfer two corners (where the browser supports corner-shape; square elsewhere). */
+  cut?: boolean;
+  /** Drawing corner marks outside the panel. One per screen at most. */
   corners?: boolean;
   as?: 'div' | 'section' | 'aside' | 'nav' | 'article';
   class?: string;
   [key: string]: unknown;
 }
 
-const { tone = 'surface', pad = 'md', corners = false, as: Tag = 'div', class: className, ...rest } = Astro.props;
+const {
+  tone = 'surface',
+  pad = 'md',
+  cut = false,
+  corners = false,
+  as: Tag = 'div',
+  class: className,
+  ...rest
+} = Astro.props;
 ---
 
-<Tag class:list={['panel', className]} data-tone={tone} data-pad={pad} data-corners={corners ? '' : undefined} {...rest}>
+<Tag
+  class:list={['panel', className]}
+  data-tone={tone}
+  data-pad={pad}
+  data-cut={cut ? '' : undefined}
+  data-corners={corners ? '' : undefined}
+  {...rest}
+>
   <slot />
 </Tag>
 
 <style>
+  /* UI v2: a plate of night glass (radius 20, the inner top light), no drop shadow */
   .panel {
     position: relative;
-    border: var(--line-hair) solid var(--star-10);
-    border-radius: var(--r-panel);
-    background: var(--surface);
-    /* lit from above, shadow thrown down onto the world */
-    box-shadow: var(--edge-light), var(--shadow-float);
+    border: var(--line-hair) solid var(--line-10);
+    border-radius: var(--r-tile);
+    background: var(--glass-solid);
+    box-shadow: var(--glass-top);
+  }
+
+  :global(html:not([data-world-tier='low']):not([data-world-tier='off'])) .panel {
+    background: var(--glass-strong);
+    -webkit-backdrop-filter: var(--glass-blur);
+    backdrop-filter: var(--glass-blur);
   }
 
   .panel[data-tone='raised'] {
-    background: var(--surface-raised);
-    border-color: var(--star-20);
+    background: var(--panel-raised);
+    border-color: var(--line-20);
+  }
+
+  .panel[data-cut] {
+    border-radius: var(--r-tile-lg);
   }
 
   .panel[data-pad='sm'] {
@@ -52,7 +80,7 @@ const { tone = 'surface', pad = 'md', corners = false, as: Tag = 'div', class: c
 
   /* four corner marks just outside the edge, as on a drawing */
   .panel[data-corners]::before {
-    --c: var(--star-60);
+    --c: var(--ink-3);
     --l: 12px;
     content: '';
     position: absolute;

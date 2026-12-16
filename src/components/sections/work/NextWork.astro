@@ -1,0 +1,251 @@
+---
+// The 'next work' panel at the end of a detail page: full width, the next work's cover under a giant
+// title that fills from a ghost to ink as it scrolls in (OutlineTitle, data-otitle), with a large bare
+// arrow beside it (U5: no arrow box in the corner). The whole panel is
+// one same-site link, so the golden sand sweep (src/scripts/ui/transition.ts) carries the visit over.
+// Owned by the work-page agent (U3).
+//
+//   <NextWork next={next} lang={lang} />
+import { Picture } from 'astro:assets';
+import OutlineTitle from '../../ui/OutlineTitle.astro';
+import Icon from '../../../icons/Icon.astro';
+import { pick, t, type Lang, type UiKey } from '../../../i18n';
+import { filmIdsOf, filmOf, natureIcon, periodOf, workHref, type Work } from '../../../lib/content';
+import { fitTitle } from './fit';
+
+interface Props {
+  next: Work;
+  lang: Lang;
+}
+
+const { next, lang } = Astro.props;
+const title = pick(next.data.title, lang);
+const cover = next.data.cover;
+// The next work's first film poster when it has one (drawn for this night palette, no title words
+// in it); otherwise its cover.
+const filmId = filmIdsOf(next)[0];
+const poster = filmId ? filmOf(filmId) : undefined;
+
+// ── the title's size from its length: as large as fits, on one to three balanced lines ──
+const { fit, lines } = fitTitle(title, { column: 92, ceiling: 15, enough: 11, max: 3 });
+const cap = lines === 1 ? 26 : lines === 2 ? 17 : 12;
+const vars = `--next-fit:${fit.toFixed(2)}cqi;--next-cap:${cap}svh`;
+const widths = [640, 960, 1280, 1600, 2000].filter((w) => w <= cover.width);
+if (!widths.length || widths[widths.length - 1] < Math.min(cover.width, 2000)) widths.push(cover.width);
+---
+
+<nav class="next shell shell--wide" aria-label={t(lang, 'action.next')}>
+  <a class="next__link glass glass--lg" href={workHref(lang, next.id)} data-tile style={vars}>
+    <span class="next__media" data-poster={poster ? '' : undefined} aria-hidden="true">
+      {
+        poster ? (
+          <img src={poster.poster} alt="" width={poster.size[0]} height={poster.size[1]} loading="lazy" decoding="async" />
+        ) : (
+          <Picture src={cover} alt="" formats={['avif']} fallbackFormat="webp" widths={widths} sizes="(min-width: 96rem) 96rem, 100vw" loading="lazy" decoding="async" />
+        )
+      }
+    </span>
+    <span class="next__shade" aria-hidden="true"></span>
+    <span class="next__words">
+      <span class="next__kicker">
+        <span class="next__kicker-gold">{t(lang, 'action.next')}</span>
+        <span class="next__sep" aria-hidden="true">/</span>
+        <Icon name={natureIcon(next.data.nature)} size={18} />
+        <span>{t(lang, `nature.${next.data.nature}` as UiKey)}</span>
+        <span class="next__sep" aria-hidden="true">·</span>
+        <span>{periodOf(next, lang)}</span>
+      </span>
+      <span class="next__head">
+        <OutlineTitle as="span" size="scene" text={title} class="next__title" data-lines={lines} />
+        <span class="next__go" aria-hidden="true"><Icon name="arrow-right" size={48} /></span>
+      </span>
+      <span class="next__line">{pick(next.data.oneLiner, lang)}</span>
+    </span>
+  </a>
+</nav>
+
+<style>
+  .next {
+    margin-top: clamp(2rem, 8vh, 6rem);
+  }
+
+  .next__link {
+    position: relative;
+    display: grid;
+    align-content: end;
+    min-height: min(82svh, 52rem);
+    overflow: hidden;
+    padding: clamp(1.5rem, 1rem + 2.5vw, 4rem);
+    border-radius: var(--r-tile-lg);
+    color: var(--ink);
+    text-decoration: none;
+    /* the title is sized against the panel (cqi) */
+    container-type: inline-size;
+    isolation: isolate;
+  }
+
+  /* the next work's picture fills the right of the panel and fades into the night on the left */
+  .next__media {
+    position: absolute;
+    inset: 0 0 0 auto;
+    z-index: -2;
+    width: min(100%, 68%);
+    overflow: hidden;
+    border-radius: 0 var(--r-tile-lg) var(--r-tile-lg) 0;
+    -webkit-mask-image: linear-gradient(to right, transparent, #000 45%);
+    mask-image: linear-gradient(to right, transparent, #000 45%);
+  }
+
+  .next__media[data-poster] :global(img) {
+    object-position: 100% 50%;
+    opacity: 0.85;
+  }
+
+  .next__media :global(picture) {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  .next__media :global(img) {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: 80% 75%;
+    opacity: 0.66;
+    transform: scale(1.02);
+    transition:
+      transform 1400ms var(--ease-glide),
+      opacity 900ms var(--ease-glide);
+  }
+
+  .next__shade {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    background:
+      linear-gradient(to top, rgb(5 11 36 / 0.92), rgb(5 11 36 / 0.55) 40%, rgb(5 11 36 / 0.1) 80%),
+      radial-gradient(80% 90% at 0% 100%, rgb(5 11 36 / 0.75), transparent 70%);
+  }
+
+  .next__words {
+    display: grid;
+    justify-items: start;
+    gap: clamp(1rem, 2.5vh, 1.75rem);
+    min-width: 0;
+  }
+
+  .next__kicker {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4rem 0.75rem;
+    font-family: var(--font-mono);
+    font-size: clamp(0.875rem, 0.82rem + 0.2vw, 0.9375rem);
+    font-weight: 450;
+    letter-spacing: 0.06em;
+    color: var(--ink-2);
+  }
+
+  :global(:lang(ko)) .next__kicker {
+    font-family: var(--font-sans);
+    font-weight: 500;
+    letter-spacing: 0.01em;
+  }
+
+  .next__kicker :global(svg) {
+    color: var(--gold-hi);
+  }
+
+  .next__kicker-gold {
+    color: var(--gold-hi);
+  }
+
+  .next__sep {
+    color: var(--ink-4);
+  }
+
+  /* the title and a large bare arrow beside it, on its last line */
+  .next__head {
+    display: flex;
+    align-items: flex-end;
+    gap: clamp(1rem, 2.5vw, 2.5rem);
+    max-width: 100%;
+  }
+
+  .next__link :global(.next__title) {
+    min-width: 0;
+    max-width: 100%;
+    font-size: clamp(3rem, 14vw, 13rem);
+    word-break: keep-all;
+  }
+
+  @supports (font-size: 1cqi) {
+    .next__link :global(.next__title) {
+      font-size: min(calc(var(--next-fit, 12cqi) * 0.92), var(--next-cap, 20svh));
+    }
+
+    /* English is Instrument Serif: a quarter narrower than the measured Hahmlet */
+    :global(:lang(en)) .next__link :global(.next__title),
+    .next__link :global(.next__title[data-script='latin']) {
+      font-size: min(calc(var(--next-fit, 12cqi) * 1.15), calc(var(--next-cap, 20svh) * 1.1));
+    }
+  }
+
+  .next__line {
+    max-width: 40ch;
+    font-size: var(--fs-lead);
+    line-height: 1.5;
+    color: var(--ink-2);
+    text-wrap: pretty;
+  }
+
+  .next__go {
+    flex: none;
+    margin-bottom: 0.15em;
+    line-height: 0;
+    color: var(--gold-hi);
+    transition: transform 500ms var(--ease-glide);
+  }
+
+  .next__go :global(.icon) {
+    stroke-width: 1.5px;
+  }
+
+  .next__link:is(:hover, :focus-visible) .next__go {
+    transform: translateX(6px);
+  }
+
+  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    .next__link:hover .next__media :global(img) {
+      transform: scale(1.06);
+      opacity: 0.92;
+    }
+  }
+
+  .next__link:focus-visible {
+    outline: 2px solid var(--moon);
+    outline-offset: 4px;
+  }
+
+  @media (max-width: 39.99rem) {
+    .next__link {
+      min-height: 72svh;
+    }
+
+    .next__media {
+      width: 100%;
+      opacity: 0.75;
+      border-radius: inherit;
+      -webkit-mask-image: linear-gradient(to bottom, #000 30%, transparent 85%);
+      mask-image: linear-gradient(to bottom, #000 30%, transparent 85%);
+    }
+
+    .next__go :global(.icon) {
+      width: 2rem;
+      height: 2rem;
+    }
+  }
+</style>

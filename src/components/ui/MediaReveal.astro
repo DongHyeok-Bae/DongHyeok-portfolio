@@ -1,0 +1,121 @@
+---
+// 미디어 등장 (UI v2): the media inside is wiped in by a mask when it enters, with a gold seam running
+// along the edge. Owned by the design-system stream (U1). Script: src/scripts/ui/tiles.ts (marker
+// data-shown). Hidden only under html.js with motion allowed; otherwise simply there.
+//
+//   <MediaReveal><Photo src={p.src} alt={alt} ratio="16 / 10" /></MediaReveal>
+//   <MediaReveal dir="up" delay={0.15}><DeviceFrame … /></MediaReveal>
+//
+// Not for the first-screen (LCP) picture.
+interface Props {
+  /** Wipe direction: right (from the left edge, default) or up (from the bottom). */
+  dir?: 'right' | 'up';
+  /** Seconds before the wipe. */
+  delay?: number;
+  /** Corner of the clipped box (default 20px; 0 for none). */
+  radius?: string;
+  as?: 'div' | 'figure';
+  class?: string;
+  [key: `data-${string}`]: unknown;
+}
+
+const { dir = 'right', delay, radius, as: Tag = 'div', class: className, ...rest } = Astro.props;
+const style = [delay ? `--mr-delay:${delay}s` : '', radius ? `--mr-radius:${radius}` : ''].filter(Boolean).join(';');
+---
+
+<Tag class:list={['mreveal', className]} data-mreveal data-dir={dir} style={style || undefined} {...rest}>
+  <div class="mreveal__in"><slot /></div>
+  <span class="mreveal__seam" aria-hidden="true"></span>
+</Tag>
+
+<style is:global>
+  .mreveal {
+    position: relative;
+    overflow: hidden;
+    border-radius: var(--mr-radius, var(--r-tile));
+    isolation: isolate;
+  }
+
+  .mreveal__seam {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .mreveal__seam::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: -1px;
+    width: 2px;
+    background: var(--gold-core);
+    box-shadow:
+      0 0 14px 3px rgb(255 194 61 / 0.65),
+      0 0 36px 8px rgb(255 166 43 / 0.22);
+  }
+
+  .mreveal[data-dir='up'] .mreveal__seam::before {
+    inset: auto 0 -1px 0;
+    width: auto;
+    height: 2px;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .js:not(.ui-static) .mreveal:not([data-shown]) .mreveal__in {
+      clip-path: inset(0 100% 0 0);
+    }
+
+    .js:not(.ui-static) .mreveal[data-dir='up']:not([data-shown]) .mreveal__in {
+      clip-path: inset(100% 0 0 0);
+    }
+
+    .mreveal__in {
+      transition: clip-path 1100ms var(--ease-glide) var(--mr-delay, 0s);
+    }
+
+    .js:not(.ui-static) .mreveal[data-shown] .mreveal__seam {
+      animation: mr-seam 1100ms var(--ease-glide) var(--mr-delay, 0s) both;
+    }
+
+    .js:not(.ui-static) .mreveal[data-dir='up'][data-shown] .mreveal__seam {
+      animation-name: mr-seam-up;
+    }
+  }
+
+  @keyframes mr-seam {
+    0% {
+      opacity: 0;
+      translate: 0 0;
+    }
+
+    10%,
+    80% {
+      opacity: 1;
+    }
+
+    100% {
+      opacity: 0;
+      translate: 100% 0;
+    }
+  }
+
+  @keyframes mr-seam-up {
+    0% {
+      opacity: 0;
+      translate: 0 0;
+    }
+
+    10%,
+    80% {
+      opacity: 1;
+    }
+
+    100% {
+      opacity: 0;
+      translate: 0 -100%;
+    }
+  }
+</style>

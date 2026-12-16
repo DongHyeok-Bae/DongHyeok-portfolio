@@ -1,8 +1,26 @@
 /*
- * Base styles. Owned by the concept-system session.
- * Reset, the night sky, text defaults, focus, and a few text helpers
- * (.t-display, .t-h1 … .t-note). Components carry their own styles.
+ * Base styles — 「금빛 꿈모래로 쌓는 계단」, UI v2 (2026-12-16). Owned by the design-system stream (U1).
+ *
+ * Reset, page defaults, the type system as utility classes, local veils over the 3D world,
+ * focus and selection, Lenis support, and the hidden "before" states of the entrance attributes.
+ * Components carry their own styles. Guide with examples: src/components/ui/README.md
+ *
+ * Uses the new token names only (--night --indigo --gold --ink --ink-2 …). The compatibility
+ * aliases in tokens.css (--star, --river, --sand …) are for the old sections until assembly.
+ *
+ * Type, in one breath (one big title per screen; large and sparse, nothing under 13px):
+ *   Hahmlet 800      .t-scene .t-display .t-h1 .t-h2 .t-h3/.t-tile   headlines, Korean and Latin
+ *   Hahmlet 200      .t-numeral .t-stat                  giant thin numerals and years, gold
+ *   Instrument Serif .t-en  (+ <em> / .t-en-em)          the English display line; one italic gold word
+ *   Geist Mono       .t-mono .t-kicker                   kickers and dates ONLY (never paragraphs)
+ *   Pretendard       body 18-19px, .t-lead 20-22px, .t-small, .t-caption (13px, captions/legal)
+ *   outline          .t-outline                          scene and detail titles
+ *
+ * Surfaces (UI v2): .glass = night glass with a hairline lit from the guide star (tiles, dock, sheets).
+ * Entrances: data-rise (tiles rise 24px and fade in, in batches; src/scripts/ui/tiles.ts).
  */
+
+/* ── reset ────────────────────────────────────────────────────────────── */
 
 *,
 *::before,
@@ -15,29 +33,37 @@ html {
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
   scroll-behavior: smooth;
-  scroll-padding-top: 5rem;
+  scroll-padding-top: 5.5rem;
+  scroll-padding-bottom: var(--dock-clear);
+  /* No background here: the body's background must propagate to the canvas, or the body would
+     paint over the 3D world (a fixed layer at z-index -1). */
 }
 
 body {
   margin: 0;
   min-height: 100vh;
   background-color: var(--night);
-  /* A sparse, still star field: two tiles of different size so the repeat does not show.
-     It scrolls with the page (no fixed attachment: cheap on slow machines). */
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='760' height='760'%3E%3Ccircle cx='328.5' cy='339.7' r='0.5' fill='%23d5e0ff' fill-opacity='0.75'/%3E%3Ccircle cx='700.3' cy='604.1' r='0.5' fill='%23d5e0ff' fill-opacity='0.4'/%3E%3Ccircle cx='738' cy='194.2' r='0.75' fill='%23d5e0ff' fill-opacity='0.75'/%3E%3Ccircle cx='350.9' cy='37.5' r='0.6' fill='%23d5e0ff' fill-opacity='0.28'/%3E%3Ccircle cx='555.6' cy='309.6' r='1' fill='%23d5e0ff' fill-opacity='0.75'/%3E%3Ccircle cx='405.1' cy='588.1' r='0.6' fill='%23d5e0ff' fill-opacity='0.55'/%3E%3Ccircle cx='134.4' cy='713.6' r='0.6' fill='%23d5e0ff' fill-opacity='0.55'/%3E%3Ccircle cx='102.8' cy='415.3' r='1' fill='%23d5e0ff' fill-opacity='0.28'/%3E%3Ccircle cx='9.3' cy='57.7' r='0.5' fill='%23d5e0ff' fill-opacity='0.75'/%3E%3Ccircle cx='594.9' cy='98' r='0.6' fill='%23d5e0ff' fill-opacity='0.28'/%3E%3Ccircle cx='566.8' cy='465.7' r='0.75' fill='%23d5e0ff' fill-opacity='0.75'/%3E%3Ccircle cx='122.7' cy='223.3' r='0.6' fill='%23d5e0ff' fill-opacity='0.75'/%3E%3Ccircle cx='251.5' cy='149.5' r='0.6' fill='%23d5e0ff' fill-opacity='0.4'/%3E%3Ccircle cx='93.7' cy='567.5' r='0.75' fill='%23d5e0ff' fill-opacity='0.55'/%3E%3Ccircle cx='698.8' cy='406.4' r='0.6' fill='%23d5e0ff' fill-opacity='0.55'/%3E%3Ccircle cx='544.5' cy='646.3' r='0.75' fill='%23d5e0ff' fill-opacity='0.75'/%3E%3Ccircle cx='134.8' cy='63.6' r='0.6' fill='%23d5e0ff' fill-opacity='0.4'/%3E%3Ccircle cx='479.4' cy='166.5' r='1' fill='%23d5e0ff' fill-opacity='0.55'/%3E%3Ccircle cx='445.6' cy='417.4' r='0.6' fill='%23d5e0ff' fill-opacity='0.28'/%3E%3Ccircle cx='261' cy='454' r='0.5' fill='%23d5e0ff' fill-opacity='0.55'/%3E%3C/svg%3E"),
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='530' height='530'%3E%3Ccircle cx='365.6' cy='409.6' r='1' fill='%23d5e0ff' fill-opacity='0.75'/%3E%3Ccircle cx='132.1' cy='92.9' r='0.5' fill='%23d5e0ff' fill-opacity='0.55'/%3E%3Ccircle cx='441.8' cy='147.8' r='0.5' fill='%23d5e0ff' fill-opacity='0.4'/%3E%3Ccircle cx='173' cy='372.5' r='0.75' fill='%23d5e0ff' fill-opacity='0.75'/%3E%3Ccircle cx='340.9' cy='240' r='0.5' fill='%23d5e0ff' fill-opacity='0.28'/%3E%3Ccircle cx='22.3' cy='411.9' r='0.75' fill='%23d5e0ff' fill-opacity='0.75'/%3E%3Ccircle cx='262.9' cy='33.3' r='0.75' fill='%23d5e0ff' fill-opacity='0.75'/%3E%3Ccircle cx='57.1' cy='258' r='1' fill='%23d5e0ff' fill-opacity='0.55'/%3E%3C/svg%3E");
+  /* A sparse, still star field for pages and moments without the 3D world (it sits behind the world).
+     Two tiles of different size so the repeat does not show; it scrolls with the page. */
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='760' height='760'%3E%3Cg fill='%23eef3ff'%3E%3Ccircle cx='328.5' cy='339.7' r='.5' fill-opacity='.7'/%3E%3Ccircle cx='700.3' cy='604.1' r='.5' fill-opacity='.4'/%3E%3Ccircle cx='738' cy='194.2' r='.75' fill-opacity='.7'/%3E%3Ccircle cx='350.9' cy='37.5' r='.6' fill-opacity='.3'/%3E%3Ccircle cx='555.6' cy='309.6' r='1' fill-opacity='.7'/%3E%3Ccircle cx='405.1' cy='588.1' r='.6' fill-opacity='.5'/%3E%3Ccircle cx='134.4' cy='713.6' r='.6' fill-opacity='.5'/%3E%3Ccircle cx='102.8' cy='415.3' r='1' fill-opacity='.3'/%3E%3Ccircle cx='9.3' cy='57.7' r='.5' fill-opacity='.7'/%3E%3Ccircle cx='594.9' cy='98' r='.6' fill-opacity='.3'/%3E%3Ccircle cx='566.8' cy='465.7' r='.75' fill-opacity='.7'/%3E%3Ccircle cx='122.7' cy='223.3' r='.6' fill-opacity='.7'/%3E%3Ccircle cx='251.5' cy='149.5' r='.6' fill-opacity='.4'/%3E%3Ccircle cx='93.7' cy='567.5' r='.75' fill-opacity='.5'/%3E%3Ccircle cx='698.8' cy='406.4' r='.6' fill-opacity='.5'/%3E%3Ccircle cx='134.8' cy='63.6' r='.6' fill-opacity='.4'/%3E%3Ccircle cx='445.6' cy='417.4' r='.6' fill-opacity='.3'/%3E%3Ccircle cx='261' cy='454' r='.5' fill-opacity='.5'/%3E%3C/g%3E%3Ccircle cx='544.5' cy='646.3' r='.9' fill='%23ffe39a' fill-opacity='.8'/%3E%3Ccircle cx='479.4' cy='166.5' r='1.1' fill='%23ffe39a' fill-opacity='.6'/%3E%3C/svg%3E"),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='530' height='530'%3E%3Cg fill='%23eef3ff'%3E%3Ccircle cx='365.6' cy='409.6' r='1' fill-opacity='.7'/%3E%3Ccircle cx='132.1' cy='92.9' r='.5' fill-opacity='.5'/%3E%3Ccircle cx='441.8' cy='147.8' r='.5' fill-opacity='.4'/%3E%3Ccircle cx='173' cy='372.5' r='.75' fill-opacity='.7'/%3E%3Ccircle cx='340.9' cy='240' r='.5' fill-opacity='.3'/%3E%3Ccircle cx='22.3' cy='411.9' r='.75' fill-opacity='.7'/%3E%3Ccircle cx='57.1' cy='258' r='1' fill-opacity='.5'/%3E%3C/g%3E%3Ccircle cx='262.9' cy='33.3' r='.8' fill='%23ffd36e' fill-opacity='.7'/%3E%3C/svg%3E"),
+    radial-gradient(120% 80% at 50% -10%, var(--indigo), transparent 70%);
   background-size:
     760px 760px,
-    530px 530px;
+    530px 530px,
+    100% 100vh;
   background-position:
     0 0,
-    170px 90px;
-  color: var(--star);
+    170px 90px,
+    0 0;
+  background-repeat: repeat, repeat, no-repeat;
+  color: var(--ink);
   font-family: var(--font-sans);
   font-size: var(--fs-body);
   font-weight: var(--fw-regular);
   line-height: var(--lh-body);
-  /* Veils, tilting photos and flowing strips may reach past the edge: never a sideways scrollbar. */
+  /* Veils, tilting frames and flowing strips may reach past the edge: never a sideways scrollbar. */
   overflow-x: clip;
   /* Hangul breaks between words, never inside one. */
   word-break: keep-all;
@@ -45,6 +71,7 @@ body {
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;
+  font-kerning: normal;
 }
 
 h1,
@@ -52,14 +79,21 @@ h2,
 h3,
 h4 {
   margin: 0;
+  font-family: var(--font-display);
   font-weight: var(--fw-bold);
   line-height: var(--lh-heading);
   letter-spacing: var(--ls-heading);
   text-wrap: balance;
 }
 
-p {
+p,
+dl,
+dd,
+blockquote {
   margin: 0;
+}
+
+p {
   text-wrap: pretty;
 }
 
@@ -77,6 +111,7 @@ figure {
 img,
 svg,
 video,
+canvas,
 picture {
   display: block;
   max-width: 100%;
@@ -90,7 +125,20 @@ video {
 a {
   color: inherit;
   text-decoration-thickness: var(--line-hair);
-  text-underline-offset: 0.22em;
+  text-underline-offset: 0.24em;
+  text-decoration-color: var(--line-20);
+  transition: text-decoration-color var(--dur) var(--ease);
+}
+
+a:hover {
+  text-decoration-color: currentColor;
+}
+
+/* links inside running text: the rare moon accent */
+.prose a,
+a.t-link {
+  color: var(--moon);
+  text-decoration-color: var(--moon-40);
 }
 
 button {
@@ -98,14 +146,32 @@ button {
   color: inherit;
 }
 
-::selection {
-  background: var(--star);
-  color: var(--night);
+strong,
+b {
+  font-weight: var(--fw-bold);
 }
 
+hr {
+  height: var(--line-hair);
+  margin: 0;
+  border: 0;
+  background: var(--line-10);
+}
+
+::selection {
+  background: var(--gold);
+  color: var(--night);
+  text-shadow: none;
+}
+
+/* Focus: the moon ring, never removed. Rounded parts get a matching radius from their own styles. */
 :focus-visible {
-  outline: 2px solid var(--river);
+  outline: 2px solid var(--moon);
   outline-offset: 3px;
+}
+
+:focus:not(:focus-visible) {
+  outline: none;
 }
 
 .skip-link {
@@ -115,21 +181,22 @@ button {
   z-index: var(--z-skip);
   transform: translateY(-120%);
   padding: var(--space-2) var(--space-4);
-  border-radius: var(--r-pill);
-  background: var(--star);
+  border-radius: var(--r-control);
+  background: var(--gold);
   color: var(--night);
-  font-weight: var(--fw-medium);
+  font-weight: var(--fw-bold);
   text-decoration: none;
 }
 
 .skip-link:focus {
-  transform: translateY(0.5rem);
+  transform: translateY(0.75rem);
 }
 
-/* ── text helpers ─────────────────────────────────────────────────────── */
+/* ── type ─────────────────────────────────────────────────────────────── */
 
-/* The name in the hero. One per page at most. */
+/* The name in the hero, a scene title. One per screen. */
 .t-display {
+  font-family: var(--font-display);
   font-size: var(--fs-display);
   font-weight: var(--fw-black);
   line-height: var(--lh-display);
@@ -137,47 +204,215 @@ button {
 }
 
 .t-h1 {
+  font-family: var(--font-display);
   font-size: var(--fs-h1);
   font-weight: var(--fw-black);
   line-height: 1.02;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.028em;
 }
 
 .t-h2 {
+  font-family: var(--font-display);
   font-size: var(--fs-h2);
-  font-weight: var(--fw-bold);
-  line-height: 1.08;
-  letter-spacing: -0.03em;
+  font-weight: var(--fw-black);
+  line-height: 1.06;
+  letter-spacing: -0.026em;
 }
 
 .t-h3 {
+  font-family: var(--font-display);
   font-size: var(--fs-h3);
   font-weight: var(--fw-bold);
-  line-height: 1.25;
-  letter-spacing: var(--ls-heading);
+  line-height: 1.14;
+  letter-spacing: -0.018em;
 }
 
-/* The single line under a title. */
+/* The giant chapter title of a scene opener (12-18vw). One per scene. */
+.t-scene {
+  font-family: var(--font-display);
+  font-size: var(--fs-scene);
+  font-weight: var(--fw-black);
+  line-height: 0.88;
+  letter-spacing: -0.045em;
+}
+
+/* Tile titles (28-36px). .t-h3 is the same size. */
+.t-tile {
+  font-family: var(--font-display);
+  font-size: var(--fs-tile);
+  font-weight: var(--fw-bold);
+  line-height: 1.14;
+  letter-spacing: -0.018em;
+  text-wrap: balance;
+}
+
+/* The single line under a title (20-22px). */
 .t-lead {
   font-size: var(--fs-lead);
-  line-height: 1.5;
-  color: var(--star-80);
+  line-height: var(--lh-lead);
+  color: var(--ink-2);
+}
+
+.t-body {
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+  color: var(--ink-2);
 }
 
 .t-small {
   font-size: var(--fs-small);
   line-height: 1.5;
-  color: var(--star-60);
+  color: var(--ink-3);
 }
 
-/* Drawing annotation: numbers, years, EL marks. Not for sentences. */
+/* The smallest text allowed (13px): photo captions, legal lines. */
+.t-caption {
+  font-size: var(--fs-min);
+  line-height: 1.45;
+  color: var(--ink-3);
+}
+
+/* The one giant number of a stat tile (Hahmlet 200, 96-160px). */
+.t-stat {
+  font-family: var(--font-display);
+  font-size: var(--fs-stat);
+  font-weight: var(--fw-thin);
+  line-height: 0.82;
+  letter-spacing: -0.055em;
+  font-variant-numeric: lining-nums tabular-nums;
+  color: var(--gold-hi);
+}
+
+/* Giant thin numerals and years: 1,822 · 2026 · 03. Gold by default (numbers are light). */
+.t-numeral {
+  font-family: var(--font-display);
+  font-size: var(--fs-numeral);
+  font-weight: var(--fw-thin);
+  line-height: 0.86;
+  letter-spacing: -0.045em;
+  font-variant-numeric: lining-nums tabular-nums;
+  color: var(--gold-hi);
+}
+
+/* English display line (Instrument Serif). On Korean pages it sits under the title as a quiet echo. */
+.t-en {
+  font-family: var(--font-serif-en);
+  font-size: clamp(1.5rem, 1rem + 1.8vw, 2.75rem);
+  font-weight: 400;
+  font-style: normal;
+  line-height: 1.06;
+  letter-spacing: -0.012em;
+  color: var(--ink-2);
+}
+
+/* the one italic gold word: <p class="t-en">Floor plans into <em>buildings</em></p> */
+.t-en em,
+.t-en-em {
+  font-family: var(--font-serif-en);
+  font-style: italic;
+  color: var(--gold-hi);
+}
+
+/* Tracked mono label: dates, roles, captions of figures. Hangul falls back to Pretendard. */
+.t-mono {
+  font-family: var(--font-mono);
+  font-size: var(--fs-note);
+  font-weight: 450;
+  line-height: var(--lh-note);
+  letter-spacing: var(--ls-note);
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-3);
+}
+
+/* Korean kickers and labels (U5): Hangul has no mono face (it fell back to Pretendard with wide
+   tracking, so '연 구  협 력' read as broken text). On Korean pages these labels are set in the sans,
+   medium weight, almost untracked; English keeps Geist Mono at 0.06em in its written case. */
+:lang(ko) :is(.t-mono, .t-kicker, .tile__kicker, .scene__kicker, .wk-kick) {
+  font-family: var(--font-sans);
+  font-weight: 500;
+  letter-spacing: 0.01em;
+}
+
+/* Numbered eyebrow (hnylytskyi / hubtown): "02 / Selected work". Markup (or <Kicker>):
+   <p class="t-kicker"><span class="t-kicker__no">02</span><span class="t-kicker__sep" aria-hidden="true">/</span><span>Selected work</span></p>
+   Add .t-kicker--rule for a hairline that runs to the right edge. */
+.t-kicker {
+  display: flex;
+  align-items: baseline;
+  gap: 0.7em;
+  font-family: var(--font-mono);
+  font-size: var(--fs-note);
+  font-weight: 450;
+  line-height: var(--lh-note);
+  letter-spacing: var(--ls-note);
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-2);
+}
+
+.t-kicker__no {
+  color: var(--gold-hi);
+}
+
+.t-kicker__sep {
+  color: var(--ink-4);
+}
+
+.t-kicker--rule::after {
+  content: '';
+  flex: 1;
+  min-width: 2rem;
+  height: var(--line-hair);
+  align-self: center;
+  background: linear-gradient(to right, var(--line-20), transparent);
+}
+
+/* Outlined display text: scene titles only (a giant echo behind or beside the real title).
+   Hahmlet is a variable font whose glyphs overlap inside, so a plain stroke shows inner lines.
+   Instead the stroke is painted first at twice the width and the glyph is filled on top with the
+   night colour: only the outer half of the stroke shows (1px). Set --outline-fill to change the fill. */
+.t-outline {
+  font-family: var(--font-display);
+  font-weight: var(--fw-black);
+  color: var(--outline-fill, var(--night));
+  -webkit-text-stroke: 2px var(--gold-glow);
+  paint-order: stroke fill;
+}
+
+@supports not (-webkit-text-stroke: 1px black) {
+  .t-outline {
+    color: var(--gold-20);
+  }
+}
+
+/* Vertical mono label, read bottom to top (chapter numbers along an edge). */
+.t-vertical {
+  font-family: var(--font-mono);
+  font-size: var(--fs-note);
+  font-weight: 450;
+  letter-spacing: var(--ls-note);
+  line-height: 1;
+  color: var(--ink-3);
+  writing-mode: vertical-rl;
+  text-orientation: sideways;
+  rotate: 180deg;
+  white-space: nowrap;
+}
+
+@supports (writing-mode: sideways-lr) {
+  .t-vertical {
+    writing-mode: sideways-lr;
+    rotate: none;
+  }
+}
+
+/* Drawing annotation (pre-overhaul name, kept): mono, not uppercase. Numbers, years, EL marks. */
 .t-note {
   font-family: var(--font-mono);
   font-size: var(--fs-note);
   line-height: var(--lh-note);
   letter-spacing: var(--ls-note);
   font-variant-numeric: tabular-nums;
-  color: var(--star-60);
+  color: var(--ink-3);
 }
 
 /* Numbers inside running text: mono figures without changing size. */
@@ -187,10 +422,29 @@ button {
   letter-spacing: 0;
 }
 
+.t-gold {
+  color: var(--gold-hi);
+}
+
+.t-dim {
+  color: var(--ink-3);
+}
+
+/* numbers that count up keep their width */
+[data-count] {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── layout helpers ───────────────────────────────────────────────────── */
+
 /* Page column: gutters + max width. */
 .wrap {
   width: min(100% - 2 * var(--gutter), var(--page-max));
   margin-inline: auto;
+}
+
+.measure {
+  max-width: var(--measure);
 }
 
 .visually-hidden {
@@ -203,29 +457,20 @@ button {
   white-space: nowrap;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  html {
-    scroll-behavior: auto;
-  }
-
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-  }
-}
-
-/* ── UI over the 3D world ─────────────────────────────────────────────────
- * The world is a fixed canvas behind the page. Anything that must be read sits on a veil:
- * a gradient of the night colour (never a blur). Put data-veil on a <section> or a block.
+/* ── veils over the 3D world ──────────────────────────────────────────────
+ * The world is a fixed canvas behind the page. Anything that must be read sits on a LOCAL veil:
+ * a gradient of the night colour right behind that block, so the world shows between blocks.
+ * Never a blur, never a whole-section film. Put data-veil on the block itself.
  *
- *   data-veil="rise"   the world fades into a reading floor as the section comes up   (chapters)
- *   data-veil="floor"  an even dark floor with soft top and bottom edges              (photo grids, lists)
- *   data-veil="glow"   a soft dark pool right behind one block of text                (hero name, a line set on the open world)
+ *   data-veil="pool"   soft round pool behind one block of text (a title, a line on the open world)
+ *   data-veil="plate"  feathered rectangle behind a block (a caption box, a list, a small table)
+ *   data-veil="side"   from the left edge to the middle: a text column on the left, world on the right
+ *   data-veil="foot"   from the bottom up: a scene title anchored at the bottom of the screen
+ *   data-veil="floor"  an even floor with soft top and bottom edges (photo grids, long lists)
+ *   data-veil="rise"   pre-overhaul chapter veil (world fades into a floor). Old sections only.
+ *   data-veil="glow"   pre-overhaul name for a small pool. Old sections only.
  *
- * With no veil the world shows through untouched: use that for the spaces between chapters.
+ * Text set straight on the world with no veil (very large titles only): class="on-world".
  */
 [data-veil] {
   position: relative;
@@ -240,30 +485,56 @@ button {
   pointer-events: none;
 }
 
-[data-veil='rise']::before {
-  background: linear-gradient(
-    to bottom,
-    transparent,
-    var(--night-80) 16rem,
-    var(--night-92) 30rem,
-    var(--night-92) calc(100% - 9rem),
-    transparent
-  );
-}
-
-[data-veil='floor']::before {
-  background: linear-gradient(
-    to bottom,
-    transparent,
-    var(--night-92) 9rem,
-    var(--night-92) calc(100% - 9rem),
-    transparent
-  );
+[data-veil='pool']::before {
+  inset: -4rem calc(var(--gutter) * -1.5);
+  background: radial-gradient(closest-side, var(--veil-85), var(--veil-70) 45%, var(--veil-40) 70%, transparent);
 }
 
 [data-veil='glow']::before {
   inset: -2.5rem calc(var(--gutter) * -1);
-  background: radial-gradient(closest-side, var(--night-80), var(--night-60) 55%, transparent);
+  background: radial-gradient(closest-side, var(--veil-85), var(--veil-70) 55%, transparent);
+}
+
+[data-veil='plate']::before {
+  inset: -2rem -2.5rem;
+  background: var(--veil-85);
+  -webkit-mask-image:
+    linear-gradient(to right, transparent, #000 2.5rem, #000 calc(100% - 2.5rem), transparent),
+    linear-gradient(to bottom, transparent, #000 2rem, #000 calc(100% - 2rem), transparent);
+  -webkit-mask-composite: source-in;
+  mask-image:
+    linear-gradient(to right, transparent, #000 2.5rem, #000 calc(100% - 2.5rem), transparent),
+    linear-gradient(to bottom, transparent, #000 2rem, #000 calc(100% - 2rem), transparent);
+  mask-composite: intersect;
+}
+
+/* reaches to the left edge of the screen (body clips the overflow) and fades out past the block */
+[data-veil='side']::before {
+  inset: -3rem -10rem -3rem -100vw;
+  background: linear-gradient(to left, transparent, var(--veil-70) 10rem, var(--veil-85) 18rem);
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 3rem, #000 calc(100% - 3rem), transparent);
+  mask-image: linear-gradient(to bottom, transparent, #000 3rem, #000 calc(100% - 3rem), transparent);
+}
+
+/* full screen width, from the bottom of the block up to a third of a screen above it */
+[data-veil='foot']::before {
+  inset: -33vh -100vw 0;
+  background: linear-gradient(to top, var(--veil-85), var(--veil-70) 35%, var(--veil-40) 65%, transparent);
+}
+
+[data-veil='floor']::before {
+  background: linear-gradient(to bottom, transparent, var(--veil-94) 9rem, var(--veil-94) calc(100% - 9rem), transparent);
+}
+
+[data-veil='rise']::before {
+  background: linear-gradient(
+    to bottom,
+    transparent,
+    var(--veil-85) 16rem,
+    var(--veil-94) 30rem,
+    var(--veil-94) calc(100% - 9rem),
+    transparent
+  );
 }
 
 /* Text set straight on the world, with no veil under it (large titles only). */
@@ -271,13 +542,31 @@ button {
   text-shadow: var(--text-halo);
 }
 
+/* Lenis (inertia scroll) and its CSS, the view-transition sweep and the sand cursor belong to the
+   motion stream: src/components/chrome/effects.css (loaded on every page by Base.astro). */
+
 /* ── entrance states ──────────────────────────────────────────────────────
- * Hidden only when scripts run (.js), motion is allowed, and the UI script has not failed
- * (.ui-static is set by src/scripts/ui/index.ts if it throws). Effects: see the README.
+ * Contract with the motion scripts (src/scripts/ui/*): an element carrying one of these attributes
+ * is hidden before its entrance ONLY when scripts run (.js), motion is allowed, and the UI script has
+ * not given up (.ui-static: set by Base.astro's 6 s safety timer or by the UI entry on error).
+ * The script marks the element when the entrance starts (or when it shows it without motion).
+ * Without script, with reduced motion, or after a failure, everything shows.
+ *
+ *   attribute                 hidden state (here)            marker set by the script
+ *   data-reveal="lines|level" visibility hidden              data-revealed   (reveal.ts)
+ *   data-reveal="rise"        opacity 0                      data-revealed
+ *   data-reveal="stagger"     children opacity 0             data-revealed
+ *   data-reveal="sand"        a plate of sand over the photo data-revealed   (pre-overhaul sweep, <Photo reveal>)
+ *
+ * The newer hooks keep their hidden states next to their scripts, in src/components/chrome/effects.css
+ * (motion stream; Base.astro loads it on every page, with or without the chrome), with these markers:
+ *   data-decode   (Latin/mono scramble; "hover" = no entrance)  → data-decoded   (decode.ts)
+ *   data-gather   (lines gather into place)                     → data-gathered  (gather.ts)
+ *   data-sand     (photo gathers out of sand)                   → data-sanded    (sand.ts)
+ *   data-draw     (<Icon draw>: strokes draw in)                → data-drawn     (src/icons/draw.ts, CSS in Icon.astro)
  */
 @media (prefers-reduced-motion: no-preference) {
-  .js:not(.ui-static) [data-reveal='lines']:not([data-revealed]),
-  .js:not(.ui-static) [data-reveal='level']:not([data-revealed]) {
+  .js:not(.ui-static) :is([data-reveal='lines'], [data-reveal='level']):not([data-revealed]) {
     visibility: hidden;
   }
 
@@ -286,7 +575,7 @@ button {
     opacity: 0;
   }
 
-  /* sand reveal: the picture starts under a plate of sand; the script sweeps it off */
+  /* sand reveal (pre-overhaul): the picture starts under a plate of sand; the script sweeps it off */
   .js:not(.ui-static) [data-reveal='sand']:not([data-revealed]) {
     --sweep: 0;
     --grain: 1;
@@ -307,7 +596,7 @@ button {
   .js:not(.ui-static) [data-reveal='sand']:not([data-revealed])::after {
     background:
       var(--hatch-sand) 0 0 / 64px,
-      var(--night-deep);
+      var(--indigo);
     transform: translateX(calc(var(--sweep) * 1%)) skewX(-16deg);
   }
 
@@ -320,7 +609,7 @@ button {
   }
 }
 
-/* line masks made by the script for data-reveal="lines" */
+/* line masks made by the script for data-reveal="lines" (and data-gather, if it masks lines) */
 .rv-line {
   display: block;
   overflow: hidden;
@@ -332,4 +621,206 @@ button {
 .rv-line > span {
   display: block;
   will-change: transform;
+}
+
+/* ── reduced motion ───────────────────────────────────────────────────── */
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* ── night glass (UI v2) ──────────────────────────────────────────────────
+ * The one surface of the site: tiles, the dock, sheets, the segmented control. Never a whole
+ * section, never more than 40% of a screen (the brief's limit for backdrop blur).
+ *
+ *   <div class="glass">…</div>                 radius 20 (--r-tile); .glass--lg = 28, .glass--control = 12
+ *
+ * Fill: translucent night + backdrop blur on world tiers high/mid; a solid 92% plate on low/off
+ * (and where backdrop-filter is missing), so a slow GPU never blurs.
+ * Edge: a 1px hairline painted by ::before, gold on the side that faces the guide star and fading
+ * to almost nothing on the far side. src/scripts/ui/tiles.ts writes the direction per element:
+ *   --glass-a     angle from the element toward the star (CSS gradient angle, default 35deg)
+ *   --glass-x/-y  where the starlight falls inside the element (inner glow), in %
+ *   --glass-near  0..1, how close the star is
+ * and the world's --world-glow (0..1) sets the strength. --glass-boost (0..1) brightens it on hover.
+ * Inner light: ::after, a soft gold glow from the star side plus the thin top highlight (box-shadow).
+ * No drop shadow. */
+@property --glass-boost {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 0;
+}
+
+.glass {
+  --glass-a: 35deg;
+  --glass-x: 78%;
+  --glass-y: -12%;
+  --glass-near: 0.7;
+  --glass-lit: calc(var(--world-glow, 0.6) * (0.55 + 0.45 * var(--glass-near)));
+  position: relative;
+  isolation: isolate;
+  border-radius: var(--r-tile);
+  background: var(--glass-solid);
+  box-shadow: var(--glass-top);
+  transition: --glass-boost 600ms var(--ease-glide);
+}
+
+.glass--lg {
+  border-radius: var(--r-tile-lg);
+}
+
+.glass--control {
+  border-radius: var(--r-control);
+}
+
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  html:not([data-world-tier='low']):not([data-world-tier='off']) .glass {
+    background: var(--glass);
+    -webkit-backdrop-filter: var(--glass-blur);
+    backdrop-filter: var(--glass-blur);
+  }
+
+  html:not([data-world-tier='low']):not([data-world-tier='off']) .glass--strong {
+    background: var(--glass-strong);
+  }
+}
+
+/* the hairline, brightest toward the star */
+.glass::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  border-radius: inherit;
+  padding: 1px;
+  background: linear-gradient(
+    var(--glass-a),
+    rgb(238 243 255 / 0.06) 0%,
+    rgb(238 243 255 / 0.12) 30%,
+    rgb(255 194 61 / calc(0.2 + 0.35 * var(--glass-lit) + 0.25 * var(--glass-boost))) 62%,
+    rgb(255 227 154 / calc(0.5 + 0.5 * var(--glass-lit) + 0.3 * var(--glass-boost))) 88%
+  );
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+}
+
+/* the starlight falling inside */
+.glass::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: radial-gradient(
+    70% 90% at var(--glass-x) var(--glass-y),
+    rgb(255 194 61 / calc(0.07 + 0.14 * var(--glass-lit) + 0.1 * var(--glass-boost))),
+    transparent 70%
+  );
+  pointer-events: none;
+}
+
+.glass:is(:hover, :focus-within) {
+  --glass-boost: 1;
+}
+
+/* ── entrance: tiles rise (UI v2) ─────────────────────────────────────────
+ * data-rise on a tile (or any block): it rises 24px and fades in when it enters, in batches with a
+ * short stagger (src/scripts/ui/tiles.ts sets --rise-delay and the marker data-risen). Uses the
+ * individual `translate` property, so `transform` stays free for the hover tilt. Hidden only under
+ * html.js with motion allowed and the UI script alive. */
+[data-rise] {
+  transition:
+    opacity var(--dur-enter) var(--ease-glide) var(--rise-delay, 0s),
+    translate var(--dur-enter) var(--ease-glide) var(--rise-delay, 0s);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .js:not(.ui-static) [data-rise]:not([data-risen]) {
+    opacity: 0;
+    translate: 0 24px;
+  }
+}
+
+/* ── text link (UI v2 default control) ───────────────────────────────────
+ * A label and an arrow; the underline grows from the left and the arrow moves 4px.
+ * Markup (or <TextLink>): <a class="tlink" href="…"><span class="tlink__label">자세히</span> <svg class="tlink__arrow">…</svg></a> */
+.tlink {
+  --tl-color: var(--ink);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5em;
+  min-height: 2.75rem;
+  color: var(--tl-color);
+  font-weight: var(--fw-medium);
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.tlink__label {
+  position: relative;
+  padding-block: 0.15em;
+}
+
+.tlink__label::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 1px;
+  background: currentColor;
+  opacity: 0.35;
+  transform: scaleX(0.3);
+  transform-origin: left center;
+  transition:
+    transform 600ms var(--ease-glide),
+    opacity 600ms var(--ease-glide);
+}
+
+.tlink .tlink__arrow {
+  flex: none;
+  color: var(--gold-hi);
+  transition: transform 500ms var(--ease-glide);
+}
+
+.tlink:is(:hover, :focus-visible) .tlink__label::after {
+  opacity: 1;
+  transform: scaleX(1);
+}
+
+.tlink:is(:hover, :focus-visible) .tlink__arrow {
+  transform: translateX(4px);
+}
+
+.tlink[data-dir='up']:is(:hover, :focus-visible) .tlink__arrow {
+  transform: translate(3px, -3px);
+}
+
+/* inline tag text: "PyTorch · IFC 4 · Three.js" (no chips) */
+.t-tags {
+  font-family: var(--font-mono);
+  font-size: var(--fs-note);
+  letter-spacing: 0.06em;
+  line-height: 1.6;
+  color: var(--ink-3);
+}
+
+.t-tags__sep {
+  margin-inline: 0.55em;
+  color: var(--gold-40);
 }

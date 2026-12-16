@@ -1,0 +1,32 @@
+{
+  "id": "talksensei",
+  "label": {
+    "ko": "톡센세: 대화 캡처에서 답장 추천까지",
+    "en": "TalkSensei: from chat capture to replies"
+  },
+  "alt": {
+    "ko": "휴대폰 화면 속 톡센세 사용 장면. 대화 캡처 올리기, 상대 성별·언어·특징 입력, 답장 후보 추천, 손그림 스케치·와이어프레임·실제 화면, 인스타그램 릴스 세 편.",
+    "en": "TalkSensei on a phone: uploading a chat capture, entering the other person's gender, language and traits, suggested replies, then the hand sketch, wireframe and real screen, and three Instagram reels."
+  },
+  "seconds": 20,
+  "size": [
+    1920,
+    1080
+  ],
+  "poster": "/films/talksensei/poster.webp",
+  "sources": [
+    {
+      "src": "/films/talksensei/talksensei-1080.webm",
+      "type": "video/webm"
+    },
+    {
+      "src": "/films/talksensei/talksensei-720.mp4",
+      "type": "video/mp4",
+      "media": "(max-width: 760px)"
+    },
+    {
+      "src": "/films/talksensei/talksensei-1080.mp4",
+      "type": "video/mp4"
+    }
+  ]
+}

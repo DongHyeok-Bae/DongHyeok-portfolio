@@ -1,0 +1,74 @@
+---
+// 활동 종류 표시: the nature icon + its name. Owned by the design-system stream (B1).
+//
+//   <NatureTag nature="client" lang={lang} />
+//   <NatureTag nature="award" lang={lang} size="sm" />
+//   <NatureTag nature="research" lang={lang} iconOnly />      ← icon with an accessible name
+//
+// Not pressable (filters use <Chip>). Stopped attempts get a dashed outline.
+import { type Lang, t } from '../../i18n';
+import Icon from '../../icons/Icon.astro';
+import { natureIcon, type Nature } from '../../icons/icons';
+
+interface Props {
+  nature: Nature;
+  lang: Lang;
+  size?: 'md' | 'sm';
+  /** Only the icon (the name becomes its accessible label). */
+  iconOnly?: boolean;
+  /** Draw the icon in on enter. */
+  draw?: boolean;
+  class?: string;
+}
+
+const { nature, lang, size = 'md', iconOnly = false, draw = false, class: className } = Astro.props;
+const name = t(lang, `nature.${nature}`);
+---
+
+<span class:list={['nature', className]} data-nature={nature} data-size={size} data-icon-only={iconOnly ? '' : undefined}>
+  <Icon name={natureIcon(nature)} size={size === 'sm' ? 14 : 18} label={iconOnly ? name : undefined} draw={draw} />
+  {!iconOnly && <span class="nature__name">{name}</span>}
+</span>
+
+<style>
+  /* UI v2: an icon and a word, no box */
+  .nature {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 1.5rem;
+    color: var(--ink-2);
+    font-family: var(--font-mono);
+    font-size: var(--fs-note);
+    font-weight: 450;
+    letter-spacing: 0.06em;
+    line-height: 1;
+    white-space: nowrap;
+  }
+
+  .nature :global(.icon) {
+    color: var(--gold-hi);
+  }
+
+  .nature[data-size='sm'] {
+    gap: 0.4rem;
+    font-size: var(--fs-min);
+  }
+
+  .nature[data-icon-only] {
+    justify-content: center;
+  }
+
+  /* MAGNO's own work: the teal of the company mark */
+  .nature[data-nature='company'] :global(.icon) {
+    color: var(--magno-teal-light);
+  }
+
+  .nature[data-nature='stopped'] {
+    color: var(--ink-3);
+  }
+
+  .nature[data-nature='stopped'] :global(.icon) {
+    color: var(--ink-3);
+  }
+</style>
