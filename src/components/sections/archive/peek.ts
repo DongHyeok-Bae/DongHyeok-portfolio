@@ -1,6 +1,6 @@
-// The archive's hover preview: over a row, the activity's first photo floats beside the mouse and
-// follows it (transform only, eased); between rows the picture cross-fades. Keyboard focus on a row
-// shows the same picture beside the row, in the year column. UI v2 brief §7.
+// The archive's hover preview: over a row, the activity's first photo (./rows.ts peekPhoto) floats
+// beside the mouse and follows it (transform only, eased); between rows the picture cross-fades.
+// Keyboard focus on a row shows the same picture beside the row, in the year column. Brief §7.
 // Owned by the archive agent. Loaded by ./ArchivePeek.astro. Rows carry data-peek (src) and
 // data-peek-srcset (./ArchiveRow.astro); the picture is fetched the first time its row is hovered.
 //
@@ -83,28 +83,43 @@ function setup(list: HTMLElement) {
     const mine = ++token;
     const next = layers[1 - front];
     const prev = layers[front];
+    // the frame appears only once its first picture is in (never an empty frame)
     const swap = () => {
       if (mine !== token) return;
       next.classList.add('is-on');
       prev.classList.remove('is-on');
       front = 1 - front;
+      if (!shown) {
+        shown = true;
+        jump();
+        peek.classList.add('is-shown');
+      }
     };
     if (next.getAttribute('src') !== src) {
       next.classList.remove('is-on');
       if (row.dataset.peekSrcset) next.srcset = row.dataset.peekSrcset;
       next.style.objectPosition = row.dataset.peekPos ?? '';
       next.src = src;
-      if (next.complete && next.naturalWidth) swap();
-      else
-        next.decode().then(swap, () => {
-          if (mine === token) hide();
-        });
-    } else swap();
-    if (!shown) {
-      shown = true;
-      jump();
-      peek.classList.add('is-shown');
     }
+    if (next.complete && next.naturalWidth) swap();
+    else
+      next.decode().then(swap, () => {
+        if (mine === token) hide();
+      });
+  }
+
+  /** Fetch the pictures of the rows next to the hovered one, so moving on is instant. */
+  const fetched = new Set<string>();
+  function prefetch(el: Element | null) {
+    const row = el as HTMLElement | null;
+    const src = row?.dataset?.peek;
+    if (!row || !src || row.hidden || fetched.has(src)) return;
+    fetched.add(src);
+    const img = new Image();
+    img.decoding = 'async';
+    img.sizes = layers[0].sizes;
+    if (row.dataset.peekSrcset) img.srcset = row.dataset.peekSrcset;
+    img.src = src;
   }
 
   function hide() {
@@ -124,6 +139,11 @@ function setup(list: HTMLElement) {
     if (row && list.contains(row) && row.dataset.peek && !row.hidden) {
       anchored = false;
       aim(x, y);
+      if (row !== current) {
+        fetched.add(row.dataset.peek ?? '');
+        prefetch(row.previousElementSibling);
+        prefetch(row.nextElementSibling);
+      }
       show(row);
       kick();
     } else if (!anchored) hide();

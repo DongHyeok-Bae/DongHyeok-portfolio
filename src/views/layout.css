@@ -35,7 +35,8 @@
   width: 100%;
   max-width: calc(var(--page-max) + 2 * var(--gutter));
   margin-inline: auto;
-  padding-inline: var(--gutter);
+  /* viewport-fit=cover (Base.astro): a notch in landscape takes its own inset */
+  padding-inline: max(var(--gutter), env(safe-area-inset-left, 0px)) max(var(--gutter), env(safe-area-inset-right, 0px));
 }
 
 .shell--wide {
@@ -51,9 +52,11 @@
   padding-bottom: clamp(6rem, 16vh, 12rem);
 }
 
+/* One beat between the blocks of a chapter (a spread, a row of numbers, a secondary row), the same in
+   every chapter, so the page keeps one rhythm; the world shows in the gaps. Sections do not override it. */
 .chapter__body {
   display: grid;
-  gap: clamp(3.5rem, 9vh, 7rem);
+  gap: clamp(5rem, 14vh, 9rem);
 }
 
 /* World-only stretches between chapters: the camera crosses the dreamsand flow (river) and reaches

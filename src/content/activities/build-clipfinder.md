@@ -1,5 +1,5 @@
 ---
-nature: build
+nature: product
 weight: minor
 order: 7
 start: '2026.03'
@@ -10,8 +10,8 @@ title:
   ko: 'ClipFinder 서비스 기획·수요 검증'
   en: 'ClipFinder: service plan and demand test'
 line:
-  ko: '긴 방송 VOD에서 장면을 말로 찾아 쇼츠로 만드는 서비스 기획, 랜딩 페이지 수요 검증(방문 84·이메일 23·전환율 27%).'
-  en: 'Planned a service that finds scenes in long stream VODs by plain-language search and cuts shorts; a landing-page test drew 84 visits, 23 e-mails, 27% conversion.'
+  ko: '방송 VOD 장면을 말로 찾아 쇼츠로 만드는 서비스 기획과 랜딩 페이지 수요 검증.'
+  en: 'Plan for a service that finds scenes in stream VODs by plain-language search and cuts shorts, with a landing-page demand test.'
 role:
   ko: 'PMF 검증 전략·MVP 설계 근거'
   en: 'PMF test strategy, MVP rationale'

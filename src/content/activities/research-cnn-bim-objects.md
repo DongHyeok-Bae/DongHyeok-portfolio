@@ -22,8 +22,8 @@ role:
 facts:
   - value: '0.9230'
     label:
-      ko: 'DH1 구조 채널 검증 IoU(71 epoch)'
-      en: 'DH1 structure validation IoU (epoch 71)'
+      ko: 'DH1 구조 채널 검증 IoU'
+      en: 'DH1 structure validation IoU'
     source: 'V/40_학습/대학/경희대학교/2026/학부연구생/2026_학부연구생_연구활동보고서_MAGNO_배동혁.pdf'
 photos:
   - src: '../../assets/photos/research/gb1-vs-dh1-namsan-1f.webp'

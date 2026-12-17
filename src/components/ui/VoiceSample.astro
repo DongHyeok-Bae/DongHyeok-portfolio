@@ -1,0 +1,250 @@
+---
+// 음성 표본: a row of short audio samples, played only when pressed (owner, 2026-12-17: the BUD
+// speech-synthesis research shows real recordings beside the trained model's output).
+//
+//   <VoiceSample lang={lang} samples={[{ src: '/audio/bud/self-real-01', label, kind: 'real', seconds: 4 }, …]} />
+//
+// Each sample is two files at `src` + '.ogg' (Opus) and '.m4a' (AAC). Nothing loads before the
+// button is pressed (preload="none"); one sample plays at a time; a thin gold line shows progress.
+// The kind tag says plainly whether it is the recorded voice or the model's synthesis, and it is part
+// of the button's name. The button is a plain button whose name says what it does ('… 듣기' / '… 멈춤');
+// no aria-pressed (one model, not two). Without scripts the buttons are hidden and each <audio> shows
+// the browser's own controls (the script removes `controls`). The site is otherwise silent: sound only
+// ever starts from this button.
+import Icon from '../../icons/Icon.astro';
+import { t, type Lang } from '../../i18n';
+
+export interface Sample {
+  /** Public path without extension, e.g. '/audio/bud/self-real-01'. */
+  src: string;
+  /** What is said or which speaker, in the page's language. */
+  label: string;
+  /** Short tag in the page's language: '원음' / 'AI 합성' … */
+  tag: string;
+  kind: 'real' | 'synth';
+  seconds: number;
+}
+
+interface Props {
+  lang: Lang;
+  samples: Sample[];
+  /** Accessible name of the list. */
+  label: string;
+  class?: string;
+}
+
+const { lang, samples, label, class: className } = Astro.props;
+---
+
+<ul class:list={['voice', className]} aria-label={label} data-voice>
+  {
+    samples.map((s) => (
+      <li class="voice__item" data-kind={s.kind}>
+        <button
+          class="voice__btn"
+          type="button"
+          data-voice-btn
+          aria-label={t(lang, 'voice.play', { label: `${s.tag}: ${s.label}` })}
+          data-label-play={t(lang, 'voice.play', { label: `${s.tag}: ${s.label}` })}
+          data-label-stop={t(lang, 'voice.stop', { label: `${s.tag}: ${s.label}` })}
+        >
+          <Icon name="play" size={18} class="voice__icon voice__icon--play" />
+          <Icon name="pause" size={18} class="voice__icon voice__icon--stop" />
+        </button>
+        <span class="voice__words">
+          <span class="voice__tag">{s.tag}</span>
+          <span class="voice__label">{s.label}</span>
+        </span>
+        <span class="voice__sec">{t(lang, 'film.seconds', { s: s.seconds })}</span>
+        <span class="voice__bar" aria-hidden="true"><span class="voice__fill" /></span>
+        <audio preload="none" controls data-voice-audio>
+          <source src={`${s.src}.ogg`} type="audio/ogg; codecs=opus" />
+          <source src={`${s.src}.m4a`} type="audio/mp4" />
+        </audio>
+      </li>
+    ))
+  }
+</ul>
+
+<script>
+  // one sample at a time; the button shows play or stop; progress as a scaleX on the gold line
+  const items = Array.from(document.querySelectorAll<HTMLElement>('[data-voice] .voice__item'));
+  const all: HTMLAudioElement[] = [];
+  for (const item of items) {
+    if (item.dataset.wired !== undefined) continue;
+    item.dataset.wired = '';
+    const btn = item.querySelector<HTMLButtonElement>('[data-voice-btn]');
+    const audio = item.querySelector<HTMLAudioElement>('[data-voice-audio]');
+    const fill = item.querySelector<HTMLElement>('.voice__fill');
+    if (!btn || !audio) continue;
+    // the button plays it now: the browser's own controls are only the no-script fallback
+    audio.removeAttribute('controls');
+    all.push(audio);
+    const set = (on: boolean) => {
+      btn.setAttribute('aria-label', (on ? btn.dataset.labelStop : btn.dataset.labelPlay) ?? '');
+      item.toggleAttribute('data-playing', on);
+    };
+    const reset = () => {
+      if (fill) fill.style.transform = 'scaleX(0)';
+    };
+    btn.addEventListener('click', () => {
+      if (!audio.paused) {
+        audio.pause();
+        return;
+      }
+      for (const other of all) if (other !== audio && !other.paused) other.pause();
+      audio.currentTime = 0;
+      void audio.play().catch(() => set(false));
+    });
+    audio.addEventListener('play', () => set(true));
+    // stopped or ended: the progress line goes back to empty (a stop starts over from 0 next time)
+    audio.addEventListener('pause', () => {
+      set(false);
+      reset();
+    });
+    audio.addEventListener('ended', () => {
+      set(false);
+      reset();
+    });
+    audio.addEventListener('timeupdate', () => {
+      if (fill && audio.duration) fill.style.transform = `scaleX(${Math.min(1, audio.currentTime / audio.duration)})`;
+    });
+  }
+  // hidden tab: stop
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) for (const a of all) a.pause();
+  });
+</script>
+
+<style>
+  .voice {
+    display: grid;
+    gap: var(--space-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .voice__item {
+    position: relative;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: var(--space-4);
+    padding: var(--space-3) var(--space-4) var(--space-3) var(--space-3);
+    border: var(--line) solid var(--line-10);
+    border-radius: var(--r-control);
+    background: var(--veil-85);
+  }
+
+  .voice__item[data-playing] {
+    border-color: var(--gold-40);
+  }
+
+  .voice__btn {
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    padding: 0;
+    border: var(--line) solid var(--line-20);
+    border-radius: var(--r-control);
+    background: var(--indigo);
+    color: var(--ink);
+    cursor: pointer;
+    transition:
+      border-color var(--dur) var(--ease),
+      background-color var(--dur) var(--ease);
+  }
+
+  .voice__btn:hover,
+  .voice__item[data-playing] .voice__btn {
+    border-color: var(--gold-hi);
+  }
+
+  .voice :global(.voice__icon--stop) {
+    display: none;
+  }
+
+  .voice__item[data-playing] :global(.voice__icon--stop) {
+    display: block;
+  }
+
+  .voice__item[data-playing] :global(.voice__icon--play) {
+    display: none;
+  }
+
+  .voice__words {
+    display: grid;
+    gap: 0.15rem;
+    min-width: 0;
+  }
+
+  .voice__tag {
+    font-family: var(--font-mono);
+    font-size: var(--fs-note);
+    letter-spacing: var(--ls-note);
+    color: var(--ink-3);
+    word-break: keep-all;
+  }
+
+  .voice__item[data-kind='synth'] .voice__tag {
+    color: var(--gold-hi);
+  }
+
+  .voice__label {
+    font-size: var(--fs-small);
+    line-height: 1.45;
+    color: var(--ink);
+    word-break: keep-all;
+    text-wrap: pretty;
+  }
+
+  .voice__sec {
+    font-family: var(--font-mono);
+    font-size: var(--fs-note);
+    color: var(--ink-3);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .voice__bar {
+    position: absolute;
+    left: var(--space-3);
+    right: var(--space-3);
+    bottom: 0.3rem;
+    height: 1px;
+    overflow: hidden;
+  }
+
+  .voice__fill {
+    display: block;
+    height: 100%;
+    background: var(--gold);
+    transform: scaleX(0);
+    transform-origin: left;
+  }
+
+  /* with scripts, the button plays the sample: the native player never shows (no flash before the
+     script removes `controls`) */
+  :global(html.js) .voice audio {
+    display: none;
+  }
+
+  /* without scripts: no dead buttons; the browser's own player under the words, full width */
+  :global(html:not(.js)) .voice__item {
+    grid-template-columns: minmax(0, 1fr) auto;
+    row-gap: var(--space-2);
+    padding-inline-start: var(--space-4);
+  }
+
+  :global(html:not(.js)) .voice__btn,
+  :global(html:not(.js)) .voice__bar {
+    display: none;
+  }
+
+  :global(html:not(.js)) .voice audio {
+    grid-column: 1 / -1;
+    width: 100%;
+    height: 2.5rem;
+  }
+</style>

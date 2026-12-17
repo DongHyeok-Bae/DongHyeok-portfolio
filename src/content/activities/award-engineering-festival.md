@@ -7,14 +7,14 @@ start: '2026.11.19'
 sort: 20261119
 status: done
 title:
-  ko: '2026 창의적종합설계경진대회 전국 본선'
-  en: '2026 Creative Capstone Design Competition, National Finals'
+  ko: '2026 창의적종합설계 경진대회 전국 본선'
+  en: '2026 Creative Comprehensive Design Competition, National Finals'
 line:
   ko: 'MAGNO 출품작 「종이 건축 도면 기반 입체 공간 변환 도구 및 피난 계획 연동 서비스」. 본선 13개 작품 대면 발표 심사.'
   en: 'MAGNO entry: a tool that turns paper floor plans into 3D space, linked to evacuation planning. One of 13 works judged in person at the finals.'
 grade:
   ko: '최우수상 · 산업통상부장관상'
-  en: 'Top Prize · Minister of Trade and Industry Award'
+  en: 'Top Excellence Award · Minister of Trade and Industry Award'
 host:
   ko: '한국산업기술진흥원(KIAT) · 2026 공학페스티벌'
   en: 'KIAT (Korea Institute for Advancement of Technology), 2026 Engineering Festival'
@@ -31,6 +31,33 @@ facts:
       en: 'works judged at the finals'
     source: 'V/40_학습/대외학습/2026-11_창의적종합설계 경진대회/2026_컨소시엄_창의적종합설계_전국경진대회/2026_공학페스티벌(전국본선)/안내/「2026 창의적종합설계경진대회」 본선대회 사전안내_261109.pdf'
 photos:
+  - src: '../../assets/photos/awards/festa-finals-broadcast.webp'
+    alt:
+      ko: '전국 본선 생중계 화면. 경희대학교 매그노 자막 아래 설계·시공·유지관리 장표와 마이크를 들고 발표하는 배동혁'
+      en: 'National finals livestream: the caption Kyung Hee University, MAGNO, a design-construction-operation slide and DongHyeok Bae presenting with a microphone'
+    caption:
+      ko: '2026.11.13 전국 본선 MAGNO 발표'
+      en: 'Nov 13, 2026 · MAGNO talk at the national finals'
+    kind: photo
+    credit:
+      ko: '본선 생중계 화면'
+      en: 'Finals livestream'
+  - src: '../../assets/photos/awards/festa-ceremony-stage.webp'
+    alt:
+      ko: '청년뉴턴 2026 시상식 무대에서 상장과 꽃다발을 들고 시상자 옆에 선 배동혁'
+      en: 'DongHyeok Bae on the NEW:TURN 2026 stage with his certificate and flowers, standing beside the presenter'
+    caption:
+      ko: '2026.11.19 청년뉴턴 2026 시상식, 산업통상부장관상'
+      en: 'Nov 19, 2026 · NEW:TURN 2026 ceremony, Minister of Trade and Industry Award'
+    kind: photo
+  - src: '../../assets/photos/awards/festa-national-booth.webp'
+    alt:
+      ko: '청년뉴턴 2026 전시장의 MAGNO 부스. 매그노 작품 패널과 MAGNO 소개 화면 옆에 선 배동혁'
+      en: 'The MAGNO booth at the NEW:TURN 2026 exhibition: the MAGNO panel, the MAGNO intro screen and DongHyeok Bae'
+    caption:
+      ko: '2026.11.19 청년뉴턴 2026 본선작 전시, MAGNO 부스'
+      en: 'Nov 19, 2026 · Finalist exhibition at NEW:TURN 2026, MAGNO booth'
+    kind: photo
   - src: '../../assets/photos/awards/festa-ceremony-handover.webp'
     alt:
       ko: '청년뉴턴 2026 시상식 무대. 상장 수여자 앞에 선 배동혁과 뒤에 선 다른 수상자들'

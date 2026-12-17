@@ -21,13 +21,13 @@ team:
 facts:
   - value: '40.7%'
     label:
-      ko: '열대 대안 냉방 전력 감소'
-      en: 'Cooling electricity cut, tropical case'
+      ko: '열대 기후 대안의 냉방 전력 감소'
+      en: 'Cut in cooling electricity, tropical alternative'
     source: 'V/40_학습/대학/경희대학교/2024/2학기/AI기반친환경건축계획/내_산출물/eQuest 기말고사 대체 과제 (팀)/eQuest 기말고사 대체 과제 기록.md'
-  - value: '31,100 → 18,430'
+  - value: '31,100 → 18,430 kWh'
     label:
-      ko: '열대 대안 냉방 전력(kWh)'
-      en: 'Cooling electricity, tropical case (kWh)'
+      ko: '기준안과 열대 기후 대안의 냉방 전력'
+      en: 'Cooling electricity, base case and tropical alternative'
     source: 'V/40_학습/대학/경희대학교/2024/2학기/AI기반친환경건축계획/내_산출물/eQuest 기말고사 대체 과제 (팀)/eQuest 기말고사 대체 과제 기록.md'
 photos:
   - src: '../../assets/photos/energy-sim/equest-container-3d.webp'

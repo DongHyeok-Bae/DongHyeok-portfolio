@@ -1,0 +1,11 @@
+{
+  "id": "loop-ax-guide",
+  "label": {
+    "ko": "AX 자율안전점검: 안내선 촬영",
+    "en": "AX inspection: shooting along the guide"
+  },
+  "alt": {
+    "ko": "휴대폰 화면 실제 녹화. 소화기 몸체 안내선이 흰색에서 초록으로 바뀌고, 흔들리면 빨간 안내와 \"안정되게 들어주세요\", 다시 맞추면 2·1 카운트 뒤 자동 촬영과 촬영 완료 화면.",
+    "en": "A real phone screen recording: the extinguisher outline turns from white to green, goes red with a hold-steady prompt when the phone shakes, and after a 2-1 countdown the photo is taken automatically and shown."
+  }
+}

@@ -140,12 +140,9 @@ const label = home ? t(lang, 'dock.chapters') : t(lang, 'dock.pages');
       {
         hidden.length > 0 && (
           <li class="dock__item dock__item--more" data-dock-item="more" data-compact>
-            <button class="dock__link" type="button" popovertarget="dock-more" data-dock-more aria-haspopup="true">
+            <button class="dock__link" type="button" popovertarget="dock-more" aria-controls="dock-more" data-dock-more>
               <span class="dock__icon">
                 <Icon name="menu" size={ICON_SIZE} />
-                <svg class="dock__ring" viewBox="0 0 48 48" aria-hidden="true">
-                  <circle cx="24" cy="24" r="23" pathLength="1" data-dock-ring-more />
-                </svg>
               </span>
               <span class="dock__label">
                 <span class="dock__text">{t(lang, 'dock.more')}</span>
@@ -159,8 +156,8 @@ const label = home ? t(lang, 'dock.chapters') : t(lang, 'dock.pages');
 
   {
     hidden.length > 0 && (
-      <div class="dock__sheet glass glass--strong glass--lg" id="dock-more" popover data-dock-sheet data-lenis-prevent>
-        <p class="dock__sheet-title">{t(lang, 'dock.all')}</p>
+      <div class="dock__sheet glass glass--strong glass--lg" id="dock-more" popover role="dialog" aria-labelledby="dock-more-title" data-dock-sheet data-lenis-prevent>
+        <p class="dock__sheet-title" id="dock-more-title">{t(lang, 'dock.all')}</p>
         <ol class="dock__sheet-list">
           {items.map((item) => (
             <li>
@@ -361,10 +358,6 @@ const label = home ? t(lang, 'dock.chapters') : t(lang, 'dock.pages');
     display: none;
   }
 
-  .dock__link[data-more-current] {
-    color: var(--gold-hi);
-  }
-
   .dock__sheet {
     position: fixed;
     inset: auto;
@@ -379,6 +372,9 @@ const label = home ? t(lang, 'dock.chapters') : t(lang, 'dock.pages');
     border: 0;
     color: var(--ink);
     translate: -50% 0;
+    /* .dock passes pointers through (pointer-events: none); the sheet is a child of .dock, so it
+       must take its own taps back, or every tap on a row falls through to the page underneath */
+    pointer-events: auto;
   }
 
   .dock__sheet:popover-open {
@@ -444,7 +440,8 @@ const label = home ? t(lang, 'dock.chapters') : t(lang, 'dock.pages');
     color: var(--ink-3);
   }
 
-  @media (max-width: 47.99rem) {
+  /* phones, and short landscape screens (a phone turned sideways): the compact bar */
+  @media (max-width: 47.99rem), (max-height: 30rem) {
     .dock__item:not([data-compact]) {
       display: none;
     }
@@ -453,18 +450,22 @@ const label = home ? t(lang, 'dock.chapters') : t(lang, 'dock.pages');
       display: block;
     }
 
-    /* no room for the unfolded label: the gold icon and the ring say where you are */
-    .dock__link[aria-current] .dock__label {
+    /* no room for labels: the gold icon and the ring say where you are. Every label stays in the
+       accessibility tree (visually hidden, never display: none), so each link keeps its name */
+    .dock__link .dock__label,
+    .dock__link:not([aria-current]) .dock__label,
+    .dock__link:not([aria-current]):is(:hover, :focus-visible) .dock__label {
       position: absolute;
+      left: auto;
+      bottom: auto;
       width: 1px;
       height: 1px;
       padding: 0;
       overflow: hidden;
       clip-path: inset(50%);
-    }
-
-    .dock__link:not([aria-current]) .dock__label {
-      display: none;
+      white-space: nowrap;
+      opacity: 1;
+      transform: none;
     }
   }
 

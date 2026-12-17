@@ -1,0 +1,105 @@
+<template>
+  <style>
+    #root {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+    }
+    #av-phone {
+      left: 60px;
+      top: 83px;
+      --phone-w: 600px;
+      --phone-ar: 600 / 1115;
+    }
+    .av-status {
+      flex: none;
+      height: 34px;
+    }
+    .av-board {
+      --ar: 1080 / 1998;
+    }
+    /* the extinguisher result page: sticky header, then the stitched scroll (captures 028-1 · 028-2 · 028-3) */
+    #av-head {
+      --ar: 1080 / 182;
+      z-index: 2;
+    }
+    #av-view {
+      position: relative;
+      flex: 1 1 auto;
+      overflow: hidden;
+    }
+    #av-band {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 100%;
+      --ar: 1080 / 4787;
+    }
+  </style>
+
+  <div id="root" data-composition-id="loop" data-width="720" data-height="1280">
+    <div class="kit-ground" id="av-ground" style="--glow-x: 50%; --glow-y: 50%"></div>
+    <div class="kit-dust" id="av-dust"></div>
+    <div class="kit-phone" id="av-phone" data-layout-allow-overflow>
+      <div class="kit-phone__screen">
+        <div class="kit-screen" id="av-board" style="--screen-bg: #fafafa">
+          <div class="av-status"></div>
+          <div class="kit-shot av-board">
+            <img src="assets/v-board.webp" alt="" />
+            <div class="kit-ring" id="av-ring-card" style="--x: 5.56; --y: 26.2; --w: 42.2; --h: 22.5; --r: 17"></div>
+            <div class="kit-tap" id="av-tap-card" style="--x: 26.6; --y: 37.5"></div>
+          </div>
+        </div>
+        <div class="kit-screen" id="av-result" style="--screen-bg: #f2f3f5">
+          <div class="av-status"></div>
+          <div class="kit-shot" id="av-head"><img src="assets/v-head.webp" alt="" /></div>
+          <div id="av-view">
+            <div class="kit-shot" id="av-band" data-layout-allow-overflow>
+              <img src="assets/v-band.webp" alt="" />
+              <div class="kit-ring" id="av-ring-score" style="--x: 27.8; --y: 5.43; --w: 44.4; --h: 15.46; --r: 24"></div>
+              <div class="kit-ring" id="av-ring-unit" style="--x: 4.26; --y: 45.87; --w: 91.3; --h: 9.48; --r: 14"></div>
+              <div class="kit-ring" id="av-ring-guide" style="--x: 4.63; --y: 81.76; --w: 90.7; --h: 6.27; --r: 12"></div>
+            </div>
+          </div>
+        </div>
+        <div class="kit-screen" id="av-board2" style="--screen-bg: #fafafa">
+          <div class="av-status"></div>
+          <div class="kit-shot av-board" style="background: url(assets/v-board.webp) 0 0 / 100% 100% no-repeat"></div>
+        </div>
+        <div class="kit-phone__home"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      // 7.6 s: the extinguisher card reads 37/40 안전 → tap → the item result: 93/100 · 안전 · 37/40 →
+      // scroll to the photos and per-criterion scores (10/10 …) → scroll to the action guide → back to the board.
+      const D = 7.6;
+      const S = 564 / 1080; // capture px → screen px
+      const tl = gsap.timeline({ paused: true });
+      LOOP.dust(tl, "#av-dust", { duration: D, seed: 19, count: 30 });
+
+      tl.set("#av-result", { xPercent: 100, immediateRender: true }, 0);
+      tl.set("#av-board2", { xPercent: -100, immediateRender: true }, 0);
+
+      KIT.ring(tl, "#av-ring-card", { at: 0.25, draw: 0.45, hold: 0.25, out: 0.2 });
+      const press = KIT.tap(tl, "#av-tap-card", { at: 0.6, settle: 0.3, hold: 0.2, out: 0.2 });
+      KIT.screenSwap(tl, "#av-board", "#av-result", { at: press + 0.1, duration: 0.55, dir: "left" });
+
+      // the board under the result is no longer needed; hide it so the back swap reads cleanly
+      tl.set("#av-board", { autoAlpha: 0 }, press + 0.7);
+
+      KIT.ring(tl, "#av-ring-score", { at: 1.6, draw: 0.45, hold: 0.55, out: 0.2 });
+      KIT.scroll(tl, "#av-band", { at: 2.75, duration: 0.9, y: -Math.round(1431 * S) });
+      KIT.ring(tl, "#av-ring-unit", { at: 3.7, draw: 0.45, hold: 0.5, out: 0.2 });
+      tl.to("#av-band", { y: -Math.round(2968 * S), duration: 0.85, ease: "power2.inOut" }, 4.8);
+      KIT.ring(tl, "#av-ring-guide", { at: 5.7, draw: 0.45, hold: 0.5, out: 0.2 });
+
+      // back to the board (a second copy slides in from the left, as the app's back navigation)
+      KIT.screenSwap(tl, "#av-result", "#av-board2", { at: 6.85, duration: 0.55, dir: "right" });
+
+      window.__timelines["loop"] = tl;
+    })();
+  </script>
+</template>

@@ -101,9 +101,11 @@ const unreachedPeriod = unreached ? formatPeriod(unreached.data.start, unreached
 
 <style>
   /* ── before: the Air Force tile ── */
+  /* sized to its words (no empty night between the icon and the words) */
   .pf-earlier :global(.pf-before) {
     gap: 1.5rem;
-    min-height: clamp(16rem, 12rem + 6vw, 20rem);
+    min-height: 0;
+    align-self: start;
   }
 
   .pf-earlier :global(.pf-before__icon) {

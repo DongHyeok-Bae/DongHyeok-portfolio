@@ -15,11 +15,13 @@ interface Props {
   title: string;
   line?: string;
   film?: FilmId;
+  /** What the film shows, in words, set under it (its own numerals carry no label). */
+  filmWords?: string;
   lang: Lang;
   class?: string;
 }
 
-const { kicker, title, line, film, lang, class: className } = Astro.props;
+const { kicker, title, line, film, filmWords, lang, class: className } = Astro.props;
 ---
 
 <Tile span="full" as="article" kind="text" class:list={['fo', className]} data-has-film={film ? '' : undefined}>
@@ -32,6 +34,7 @@ const { kicker, title, line, film, lang, class: className } = Astro.props;
     film && (
       <div class="fo__film">
         <Film id={film} lang={lang} caption={false} />
+        {filmWords && <p class="fo__film-words">{filmWords}</p>}
       </div>
     )
   }
@@ -60,6 +63,20 @@ const { kicker, title, line, film, lang, class: className } = Astro.props;
   .fo__words {
     margin-top: 0;
     min-width: 0;
+  }
+
+  .fo__film-words {
+    margin: 0.85rem var(--tile-pad) 0;
+    font-size: 1.0625rem;
+    font-weight: 500;
+    line-height: 1.4;
+    color: var(--ink);
+  }
+
+  @media (min-width: 64rem) {
+    .fo__film-words {
+      margin-inline: 0;
+    }
   }
 
   .fo__title {

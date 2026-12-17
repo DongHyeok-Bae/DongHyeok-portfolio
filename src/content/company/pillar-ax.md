@@ -1,12 +1,12 @@
 ---
 kind: pillar
-order: 2
+order: 1
 title:
-  ko: 'AX · 고객 업무 자동화'
-  en: 'AX: AI for client work'
+  ko: '고객 AX · 컨설팅과 솔루션'
+  en: 'Client AX: consulting and solutions'
 oneLiner:
-  ko: '고객사 업무를 AI 서비스로 설계·개발하고 배포 뒤 운영과 유지관리까지 담당.'
-  en: 'Client work turned into AI services: designed, built, deployed, then run and maintained.'
+  ko: '업무와 현장을 보고 AX 방식 제안, 서비스 개발, 배포 뒤 운영·유지관리까지 담당.'
+  en: 'MAGNO looks at the work and the site, proposes how AX should fit, builds the service, then runs and maintains it.'
 works: ['ax-safety', 'p2200']
 photos:
   - src: ../../assets/photos/ax-safety/cover-final-report.webp

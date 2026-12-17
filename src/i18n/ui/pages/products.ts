@@ -13,6 +13,13 @@ export const products = {
   'products.users.unit': { ko: '명', en: '' },
   /** The state of the service, on the world under the count. {date} = the end of development. */
   'products.talksensei.status': { ko: '{date} 개발 종료 · 서비스 유지', en: 'Development ended {date} · still online' },
+  /** The service's promotional tagline, quoted (owner's reference copy, 2026-12-17). Credited to the
+      promotion, not the start screen: the start screen's own wording differs. */
+  'products.talksensei.slogan': { ko: '언제까지 알림창을 훔쳐볼꺼야?!', en: 'How long will you keep peeking at the notification?!' },
+  'products.talksensei.sloganBy': { ko: '톡센세 홍보 문구', en: "TalkSensei's tagline" },
+  /** Accessible name of the row of phone screens; the title over the reels. */
+  'products.talksensei.screens': { ko: '톡센세 실제 사용 화면', en: 'TalkSensei in use' },
+  'products.talksensei.reels': { ko: '홍보용으로 만든 인스타그램 릴스', en: 'Instagram reels made to promote it' },
   /** Who built it, short enough for one kicker line next to the period. */
   'products.talksensei.who': { ko: '1인 기획·개발·운영', en: 'Built solo' },
 

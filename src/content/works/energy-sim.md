@@ -27,23 +27,23 @@ result:
 facts:
   - value: '40.7%'
     label:
-      ko: '열대 대안 냉방 전력 감소'
-      en: 'Cooling electricity cut, tropical case'
+      ko: '열대 기후 대안의 냉방 전력 감소'
+      en: 'Cut in cooling electricity, tropical alternative'
     source: 'V/40_학습/대학/경희대학교/2024/2학기/AI기반친환경건축계획/내_산출물/eQuest 기말고사 대체 과제 (팀)/eQuest 기말고사 대체 과제 기록.md'
-  - value: '31,100 → 18,430'
+  - value: '31,100 → 18,430 kWh'
     label:
-      ko: '열대 대안 냉방 전력(kWh)'
-      en: 'Cooling electricity, tropical case (kWh)'
+      ko: '기준안과 열대 기후 대안의 냉방 전력'
+      en: 'Cooling electricity, base case and tropical alternative'
     source: 'V/40_학습/대학/경희대학교/2024/2학기/AI기반친환경건축계획/내_산출물/eQuest 기말고사 대체 과제 (팀)/eQuest 기말고사 대체 과제 기록.md'
   - value: '95.4%'
     label:
-      ko: '한대 대안 가스 사용 감소(전기는 증가)'
-      en: 'Gas cut, cold case (electricity rose)'
+      ko: '한대 기후 대안에서 줄어든 가스 사용'
+      en: 'Cut in gas use, cold-climate alternative'
     source: 'V/40_학습/대학/경희대학교/2024/2학기/AI기반친환경건축계획/내_산출물/eQuest 기말고사 대체 과제 (팀)/eQuest 기말고사 대체 과제 기록.md'
   - value: '8'
     label:
-      ko: 'eQUEST 실행 프로젝트'
-      en: 'eQUEST project runs'
+      ko: 'eQUEST로 돌린 시뮬레이션 프로젝트'
+      en: 'Simulation projects run in eQUEST'
     source: 'V/40_학습/대학/경희대학교/2024/2학기/AI기반친환경건축계획/내_산출물/eQuest 기말고사 대체 과제 (팀)/eQuest 기말고사 대체 과제 기록.md'
 stack: []
 tools: ['eQUEST', 'AutoCAD', 'Excel']

@@ -6,26 +6,21 @@
       overflow: hidden;
     }
     #mt-ground {
-      --glow-x: 60%;
+      --glow-x: 50%;
       --glow-y: 50%;
     }
-    #mt-left {
-      position: absolute;
-      left: 0;
-      top: 0;
-      width: 600px;
-      height: 1080px;
-    }
+    /* left: the giant step numeral */
     #mt-index {
       position: absolute;
-      left: 100px;
-      top: 150px;
+      left: 336px;
+      top: 418px;
       font-size: 236px;
     }
+    /* right: four steps with drawn icons */
     #mt-steps {
-      left: 120px;
-      top: 470px;
-      --steps-h: 300px;
+      left: 1300px;
+      top: 372px;
+      --steps-h: 336px;
     }
     #mt-steps .kit-step {
       gap: 20px;
@@ -45,190 +40,137 @@
       color: #8f9ccb;
       flex: none;
     }
-    .mt-ico *,
-    .mt-arrow * {
+    .mt-ico * {
       fill: none;
       stroke: currentColor;
       stroke-width: 1.6;
       stroke-linecap: round;
       stroke-linejoin: round;
     }
-    /* main phone (app flow), later the "real screen" of the making, then the centre reel */
+    /* the phone, centred */
     #mt-phone {
-      left: 1000px;
+      left: 760px;
       top: 107px;
       --phone-w: 400px;
     }
-    .mt-app {
-      --screen-bg: #fdf1f2;
+    #mt-l0,
+    #mt-l6 {
+      --screen-bg: #fdecf2;
     }
-    .mt-reel {
-      --screen-bg: #fbf5ee;
+    #mt-l1,
+    #mt-l4 {
+      --screen-bg: #ffffff;
+    }
+    #mt-l2 {
+      --screen-bg: linear-gradient(#bfadac 0 50%, #bcaeac 50% 100%);
+    }
+    #mt-l3 {
+      --screen-bg: linear-gradient(#bdb0ad 0 50%, #b4a5a1 50% 100%);
+    }
+    #mt-l5 {
+      --screen-bg: #fcf8f0;
       justify-content: center;
     }
-    /* the making: sketch → wireframe → screen */
-    #mt-sketch {
+    /* panels in the chat's own colour over the suggestion area; they lift after the tap */
+    .mt-cover {
       position: absolute;
-      left: 280px;
-      top: 330px;
-      width: 560px;
-      height: 419px;
-      border-radius: 4px;
-      overflow: hidden;
-      background: #f3f1ec;
-      box-shadow:
-        0 0 0 1.5px rgb(255 211 110 / 0.35),
-        0 40px 80px -30px rgb(2 5 20 / 0.95);
-      opacity: 0;
-    }
-    #mt-wire {
-      position: absolute;
-      left: 960px;
-      top: 302px;
-      width: 250px;
-      height: 477px;
-      border-radius: 18px;
-      overflow: hidden;
-      background: #fff;
-      box-shadow:
-        0 0 0 1.5px rgb(255 211 110 / 0.35),
-        0 40px 80px -30px rgb(2 5 20 / 0.95);
-      opacity: 0;
-    }
-    #mt-sketch > img,
-    #mt-wire > img {
-      position: absolute;
-      inset: 0;
+      left: 0;
       width: 100%;
-      height: 100%;
-      object-fit: cover;
-      display: block;
+      background: #fff9f6;
     }
-    .mt-arrow {
-      position: absolute;
-      width: 56px;
-      height: 56px;
-      color: var(--gold-hi);
-      opacity: 0;
+    #mt-cover-a {
+      top: 55.8%;
+      height: 15.6%;
     }
-    #mt-arrow-1 {
-      left: 872px;
-      top: 512px;
-    }
-    #mt-arrow-2 {
-      left: 1245px;
-      top: 512px;
-    }
-    /* side reels */
-    #mt-reel-l {
-      left: 406px;
-      top: 228px;
-      --phone-w: 288px;
-    }
-    #mt-reel-r {
-      left: 1226px;
-      top: 228px;
-      --phone-w: 288px;
+    #mt-cover-b {
+      top: 71.4%;
+      height: 12.3%;
     }
   </style>
 
   <div id="root" data-composition-id="talk" data-width="1920" data-height="1080">
     <svg width="0" height="0" style="position: absolute" aria-hidden="true">
       <defs>
-        <symbol id="mt-i-up" viewBox="0 0 32 32"><rect x="5" y="6" width="22" height="18" rx="2" /><path d="m5 20 6-6 5 5 3-3 8 8" /><circle cx="21" cy="11.5" r="2" /></symbol>
+        <symbol id="mt-i-start" viewBox="0 0 32 32"><rect x="9" y="3.5" width="14" height="25" rx="2.6" /><path d="M14 25h4" /><path d="M16 9.5c-1.6-1.6-4.2-.4-4 1.7.2 1.6 2.4 3.2 4 4.3 1.6-1.1 3.8-2.7 4-4.3.2-2.1-2.4-3.3-4-1.7Z" /></symbol>
         <symbol id="mt-i-tag" viewBox="0 0 32 32"><circle cx="13" cy="10" r="4" /><path d="M5.5 26a7.5 7.5 0 0 1 15 0" /><path d="M21 15h7M21 20h5M21 25h6" /></symbol>
         <symbol id="mt-i-reply" viewBox="0 0 32 32"><path d="M5 7h17a3 3 0 0 1 3 3v8a3 3 0 0 1-3 3H13l-5 4v-4H5Z" /><path d="m26.5 3 .9 2.2 2.2.9-2.2.9-.9 2.2-.9-2.2-2.2-.9 2.2-.9Z" /></symbol>
-        <symbol id="mt-i-arrow" viewBox="0 0 32 32"><path d="M5 16h21" /><path d="m19 9 7 7-7 7" /></symbol>
+        <symbol id="mt-i-reel" viewBox="0 0 32 32"><rect x="7" y="4" width="18" height="24" rx="3" /><path d="m14 12.5 6 3.5-6 3.5Z" /></symbol>
       </defs>
     </svg>
 
     <div class="kit-ground" id="mt-ground"></div>
     <div class="kit-dust" id="mt-dust"></div>
 
-    <div id="mt-left">
-      <div class="kit-numeral kit-roll" id="mt-index">01</div>
+    <div class="kit-cam" id="mt-cam" data-layout-allow-overflow>
+      <div class="kit-numeral kit-roll" id="mt-index" data-layout-allow-overlap>01</div>
       <div class="kit-steps kit-steps--vertical" id="mt-steps">
         <div class="kit-steps__track"><div class="kit-steps__fill"></div></div>
-        <div class="kit-step"><span class="kit-step__dot"></span><span class="kit-step__n">01</span><svg class="mt-ico" id="mt-ico-1"><use href="#mt-i-up" /></svg></div>
+        <div class="kit-step"><span class="kit-step__dot"></span><span class="kit-step__n">01</span><svg class="mt-ico" id="mt-ico-1"><use href="#mt-i-start" /></svg></div>
         <div class="kit-step"><span class="kit-step__dot"></span><span class="kit-step__n">02</span><svg class="mt-ico" id="mt-ico-2"><use href="#mt-i-tag" /></svg></div>
         <div class="kit-step"><span class="kit-step__dot"></span><span class="kit-step__n">03</span><svg class="mt-ico" id="mt-ico-3"><use href="#mt-i-reply" /></svg></div>
-      </div>
-    </div>
-
-    <!-- the making, left of the phone -->
-    <div id="mt-sketch"><img src="assets/w-sketch.webp" alt="" /></div>
-    <svg class="mt-arrow" id="mt-arrow-1"><use href="#mt-i-arrow" /></svg>
-    <div id="mt-wire"><img src="assets/w-wire.webp" alt="" /></div>
-    <svg class="mt-arrow" id="mt-arrow-2"><use href="#mt-i-arrow" /></svg>
-
-    <div class="kit-cam" id="mt-cam">
-      <div class="kit-phone" id="mt-reel-l">
-        <div class="kit-phone__screen">
-          <div class="kit-screen mt-reel">
-            <div class="kit-shot" style="--ar: 540 / 960">
-              <video id="mt-reel-5" class="clip" src="assets/reel-5.mp4" muted playsinline data-start="14.95" data-duration="5.05" data-playback-rate="0.75" data-track-index="3" data-hf-media-start-basis="local"></video>
-            </div>
-          </div>
-          <div class="kit-phone__home"></div>
-        </div>
-      </div>
-      <div class="kit-phone" id="mt-reel-r">
-        <div class="kit-phone__screen">
-          <div class="kit-screen mt-reel">
-            <div class="kit-shot" style="--ar: 540 / 960">
-              <video id="mt-reel-1" class="clip" src="assets/reel-1.mp4" muted playsinline data-start="15.05" data-duration="4.95" data-playback-rate="0.75" data-track-index="4" data-hf-media-start-basis="local"></video>
-            </div>
-          </div>
-          <div class="kit-phone__home"></div>
-        </div>
+        <div class="kit-step"><span class="kit-step__dot"></span><span class="kit-step__n">04</span><svg class="mt-ico" id="mt-ico-4"><use href="#mt-i-reel" /></svg></div>
       </div>
 
       <div class="kit-phone" id="mt-phone">
         <div class="kit-phone__screen">
-          <!-- 01 start: upload a chat screenshot -->
-          <div class="kit-screen mt-app" id="mt-s1">
-            <div class="kit-status"></div>
-            <div class="kit-shot" style="--ar: 786 / 1600">
-              <img src="assets/s-upload.webp" alt="" />
-              <div class="kit-ring" id="mt-ring-up" style="--x: 18; --y: 7; --w: 63.7; --h: 5.3; --r: 8; --gap: 6px"></div>
-              <div class="kit-tap" id="mt-tap-up" style="--x: 49.8; --y: 9.7"></div>
+          <!-- 01 the start screen (2026-02): its own line, sign-in; couple photos and testimonial blurred -->
+          <div class="kit-screen" id="mt-l0">
+            <div class="kit-shot" style="--ar: 361 / 800">
+              <img src="assets/n-landing.webp" alt="" />
+              <div class="kit-ring" id="mt-ring-line" style="--x: 8.5; --y: 44.4; --w: 83; --h: 10.8; --r: 14"></div>
+              <div class="kit-ring" id="mt-ring-go" style="--x: 5.5; --y: 88.6; --w: 89; --h: 6.9; --r: 10; --gap: 5px"></div>
+              <div class="kit-tap" id="mt-tap-go" style="--x: 50; --y: 91.9"></div>
             </div>
           </div>
-          <!-- 02 partner: gender, language, traits (name blurred) -->
-          <div class="kit-screen mt-app" id="mt-s2">
+          <!-- main screen: "tell me about them" + upload -->
+          <div class="kit-screen" id="mt-l1">
+            <div class="kit-status"></div>
+            <div class="kit-shot" style="--ar: 789 / 1600">
+              <img src="assets/n-main.webp" alt="" />
+              <div class="kit-ring" id="mt-ring-head" style="--x: 19; --y: 0.3; --w: 59; --h: 5.2; --r: 20; --gap: 5px"></div>
+              <div class="kit-tap" id="mt-tap-head" style="--x: 45; --y: 2.9"></div>
+            </div>
+          </div>
+          <!-- 02 choose who you are talking to (names blurred) -->
+          <div class="kit-screen" id="mt-l2">
+            <div class="kit-status"></div>
+            <div class="kit-shot" style="--ar: 784 / 1600">
+              <img src="assets/n-pick.webp" alt="" />
+              <div class="kit-ring" id="mt-ring-add" style="--x: 7; --y: 62.8; --w: 86; --h: 5.9; --r: 12; --gap: 5px"></div>
+              <div class="kit-tap" id="mt-tap-add" style="--x: 50; --y: 65.7"></div>
+            </div>
+          </div>
+          <!-- their details: gender, language, traits (name blurred) -->
+          <div class="kit-screen" id="mt-l3">
             <div class="kit-status"></div>
             <div class="kit-shot" style="--ar: 794 / 1600">
-              <img src="assets/s-partner.webp" alt="" />
-              <div class="kit-ring" id="mt-ring-who" style="--x: 5; --y: 33.4; --w: 56; --h: 21.4; --r: 12"></div>
-              <div class="kit-ring" id="mt-ring-tag" style="--x: 8.5; --y: 69.8; --w: 66; --h: 8.4; --r: 14"></div>
+              <img src="assets/n-partner.webp" alt="" />
+              <div class="kit-ring" id="mt-ring-who" style="--x: 6; --y: 31; --w: 54.5; --h: 23; --r: 12"></div>
+              <div class="kit-ring" id="mt-ring-tag" style="--x: 6.5; --y: 68.5; --w: 87; --h: 10.6; --r: 14"></div>
             </div>
           </div>
-          <!-- 03 the chat, ask for a reply, replies arrive (real recording, name blurred) -->
-          <div class="kit-screen mt-app" id="mt-s3">
+          <!-- 03 ask; the suggestions arrive (header name blurred) -->
+          <div class="kit-screen" id="mt-l4">
             <div class="kit-status"></div>
-            <div class="kit-shot" style="--ar: 1080 / 2198">
-              <video id="mt-chat" class="clip" src="assets/chat-tap.mp4" muted playsinline data-start="5.9" data-duration="2.3" data-track-index="2" data-hf-media-start-basis="local"></video>
-              <div class="kit-ring" id="mt-ring-ask" style="--x: 2.5; --y: 92.6; --w: 95; --h: 6; --r: 10; --gap: 5px"></div>
-              <div class="kit-tap" id="mt-tap-ask" style="--x: 50; --y: 95.6"></div>
+            <div class="kit-shot" style="--ar: 793 / 1600">
+              <img src="assets/n-replies.webp" alt="" />
+              <div class="mt-cover" id="mt-cover-a"></div>
+              <div class="mt-cover" id="mt-cover-b"></div>
+              <div class="kit-ring" id="mt-ring-ask" style="--x: 3; --y: 93; --w: 94; --h: 6.6; --r: 12; --gap: 5px"></div>
+              <div class="kit-tap" id="mt-tap-ask" style="--x: 50; --y: 96.3"></div>
+              <div class="kit-ring" id="mt-ring-rep" style="--x: 2; --y: 61.5; --w: 96.5; --h: 21; --r: 14"></div>
+              <div class="kit-sparkles" id="mt-spark" style="left: 22%; top: 60%; width: 70%; height: 22%"></div>
             </div>
           </div>
-          <div class="kit-screen mt-app" id="mt-s4">
-            <div class="kit-status"></div>
-            <div class="kit-shot" style="--ar: 1080 / 2198">
-              <video id="mt-replies" class="clip" src="assets/replies.mp4" muted playsinline data-start="8.1" data-duration="2.75" data-playback-rate="1.4" data-track-index="2" data-hf-media-start-basis="local"></video>
-              <div class="kit-ring" id="mt-ring-rep" style="--x: 2; --y: 58; --w: 96; --h: 25; --r: 12"></div>
-            </div>
-          </div>
-          <!-- the real screen (several replies) for the making -->
-          <div class="kit-screen mt-app" id="mt-s5">
-            <div class="kit-status"></div>
-            <div class="kit-shot" style="--ar: 736 / 1600"><img src="assets/s-real.webp" alt="" /></div>
-          </div>
-          <!-- centre reel -->
-          <div class="kit-screen mt-reel" id="mt-s6">
+          <!-- 04 the service's own reel (ver.8) -->
+          <div class="kit-screen" id="mt-l5">
             <div class="kit-shot" style="--ar: 540 / 960">
-              <video id="mt-reel-7" class="clip" src="assets/reel-7.mp4" muted playsinline data-start="15.0" data-duration="5.0" data-playback-rate="0.75" data-track-index="5" data-hf-media-start-basis="local"></video>
+              <video id="mt-reel" class="clip" src="assets/reel-ver8.mp4" muted playsinline data-start="12.0" data-duration="8.3" data-track-index="2" data-hf-media-start-basis="local"></video>
             </div>
+          </div>
+          <!-- back to the start screen: same picture as frame 0, on top of everything -->
+          <div class="kit-screen" id="mt-l6">
+            <div class="kit-shot" style="--ar: 361 / 800"><img src="assets/n-landing-end.webp" alt="" /></div>
           </div>
           <div class="kit-phone__home"></div>
         </div>
@@ -238,54 +180,66 @@
 
   <script>
     (function () {
-      const D = 20;
+      const D = 22;
       const tl = gsap.timeline({ paused: true });
       KIT.dust(tl, "#mt-dust", { duration: D, count: 44, seed: 51 });
 
-      // frame 0: the phone, 01 and the steps already on screen
-      KIT.deviceIn(tl, "#mt-phone", { at: 0, from: "bottom", distance: 90, duration: 1.3, tilt: 6, fade: false, blur: 0 });
-      const T = [0.35, 2.6, 5.6];
+      // steps and the numeral; frame 0 already shows phone, 01 and the steps
+      const T = [0.35, 3.2, 8.0, 11.9];
+      const RESET = 20.5;
       KIT.steps(tl, "#mt-steps", T);
-      KIT.roll(tl, "#mt-index", ["01", "02", "03"], T.slice(1));
+      KIT.roll(tl, "#mt-index", ["01", "02", "03", "04", "01"], [...T.slice(1), RESET]);
+      const ICON_OFF = "#8f9ccb", ICON_ON = "#ffd36e", ICON_DONE = "#c3cef0";
       T.forEach((t, i) => {
-        tl.to("#mt-ico-" + (i + 1), { color: "#ffd36e", duration: 0.3, ease: "power2.out" }, t);
-        if (i > 0) tl.to("#mt-ico-" + i, { color: "#c3cef0", duration: 0.3, ease: "power2.out" }, t);
+        tl.fromTo("#mt-ico-" + (i + 1), { color: ICON_OFF }, { color: ICON_ON, duration: 0.3, ease: "power2.out", immediateRender: false }, t);
+        if (i > 0) tl.fromTo("#mt-ico-" + i, { color: ICON_ON }, { color: ICON_DONE, duration: 0.3, ease: "power2.out", immediateRender: false }, t);
       });
 
-      // 01 · upload a chat screenshot
-      KIT.ring(tl, "#mt-ring-up", { at: 1.2, draw: 0.5, hold: 0.35, out: 0.2 });
-      const p1 = KIT.tap(tl, "#mt-tap-up", { at: 1.4, hold: 0.15 });
-      KIT.screenSwap(tl, "#mt-s1", "#mt-s2", { at: p1 + 0.25, duration: 0.55, dir: "up" });
+      // 01 · the start screen: its line, then "use without signing in"
+      KIT.ring(tl, "#mt-ring-line", { at: 0.7, draw: 0.5, hold: 0.5, out: 0.25 });
+      KIT.ring(tl, "#mt-ring-go", { at: 1.95, draw: 0.4, hold: 0.3, out: 0.2 });
+      const p0 = KIT.tap(tl, "#mt-tap-go", { at: 2.05, hold: 0.15 });
+      KIT.screenSwap(tl, "#mt-l0", "#mt-l1", { at: p0 + 0.25, duration: 0.6, dir: "left" });
 
-      // 02 · who the partner is: gender and language, then traits
-      KIT.ring(tl, "#mt-ring-who", { at: 2.95, draw: 0.55, hold: 0.7, out: 0.2 });
-      KIT.ring(tl, "#mt-ring-tag", { at: 4.25, draw: 0.5, hold: 0.6, out: 0.2 });
-      KIT.screenSwap(tl, "#mt-s2", "#mt-s3", { at: 5.45, duration: 0.45, dir: "fade" });
+      // 02 · who you are talking to
+      KIT.ring(tl, "#mt-ring-head", { at: 3.3, draw: 0.4, hold: 0.25, out: 0.2 });
+      const p1 = KIT.tap(tl, "#mt-tap-head", { at: 3.45, hold: 0.12 });
+      KIT.screenSwap(tl, "#mt-l1", "#mt-l2", { at: p1 + 0.2, duration: 0.35, dir: "fade" });
+      KIT.ring(tl, "#mt-ring-add", { at: 4.5, draw: 0.4, hold: 0.25, out: 0.2 });
+      const p2 = KIT.tap(tl, "#mt-tap-add", { at: 4.65, hold: 0.12 });
+      KIT.screenSwap(tl, "#mt-l2", "#mt-l3", { at: p2 + 0.2, duration: 0.55, dir: "up" });
+      KIT.ring(tl, "#mt-ring-who", { at: 5.9, draw: 0.45, hold: 0.45, out: 0.2 });
+      KIT.ring(tl, "#mt-ring-tag", { at: 7.05, draw: 0.4, hold: 0.35, out: 0.2 });
 
-      // 03 · ask for a reply; suggestions arrive one by one
-      KIT.ring(tl, "#mt-ring-ask", { at: 6.85, draw: 0.45, hold: 0.35, out: 0.2 });
-      KIT.tap(tl, "#mt-tap-ask", { at: 7.2, hold: 0.15 });
-      KIT.screenSwap(tl, "#mt-s3", "#mt-s4", { at: 8.0, duration: 0.25, dir: "fade" });
-      KIT.ring(tl, "#mt-ring-rep", { at: 9.55, draw: 0.55, hold: 0.5, out: 0.2 });
+      // 03 · ask; the suggestions arrive one after the other
+      KIT.screenSwap(tl, "#mt-l3", "#mt-l4", { at: 8.0, duration: 0.35, dir: "fade" });
+      KIT.ring(tl, "#mt-ring-ask", { at: 8.5, draw: 0.4, hold: 0.25, out: 0.2 });
+      const p3 = KIT.tap(tl, "#mt-tap-ask", { at: 8.65, hold: 0.12 });
+      tl.fromTo("#mt-cover-a", { opacity: 1 }, { opacity: 0, duration: 0.35, ease: "power2.out", immediateRender: false }, p3 + 0.3);
+      tl.fromTo("#mt-cover-b", { opacity: 1 }, { opacity: 0, duration: 0.35, ease: "power2.out", immediateRender: false }, p3 + 0.65);
+      KIT.sparkle(tl, "#mt-spark", { at: p3 + 0.35, count: 6, seed: 17, life: 0.8, spread: 0.7 });
+      KIT.ring(tl, "#mt-ring-rep", { at: 10.1, draw: 0.55, hold: 0.7, out: 0.25 });
 
-      // the making: sketch → wireframe → this screen
-      tl.to("#mt-left", { opacity: 0, filter: "blur(6px)", duration: 0.3, ease: "power2.in" }, 10.75);
-      KIT.screenSwap(tl, "#mt-s4", "#mt-s5", { at: 10.85, duration: 0.35, dir: "fade" });
-      tl.fromTo("#mt-phone", { scale: 1, x: 0 }, { scale: 0.72, x: 274, duration: 0.9, ease: "power3.inOut", immediateRender: false }, 10.85);
-      tl.fromTo("#mt-sketch", { opacity: 0, x: -60, filter: "blur(10px)" }, { opacity: 1, x: 0, filter: "blur(0px)", duration: 0.8, ease: "expo.out" }, 11.4);
-      tl.fromTo("#mt-arrow-1", { opacity: 0, x: -16 }, { opacity: 1, x: 0, duration: 0.45, ease: "expo.out" }, 12.0);
-      tl.fromTo("#mt-wire", { opacity: 0, x: -40, filter: "blur(10px)" }, { opacity: 1, x: 0, filter: "blur(0px)", duration: 0.8, ease: "expo.out" }, 12.25);
-      tl.fromTo("#mt-arrow-2", { opacity: 0, x: -16 }, { opacity: 1, x: 0, duration: 0.45, ease: "expo.out" }, 12.85);
+      // 04 · the service's own reel in the same phone; slow push in, then out
+      KIT.screenSwap(tl, "#mt-l4", "#mt-l5", { at: 11.9, duration: 0.35, dir: "fade" });
+      KIT.push(tl, "#mt-cam", { at: 11.9, duration: 1.8, from: { scale: 1 }, to: { scale: 1.05 } });
+      KIT.push(tl, "#mt-cam", { at: 19.3, duration: 1.6, from: { scale: 1.05 }, to: { scale: 1 } });
 
-      // three reels in phones, side by side
-      const out = 14.6;
-      ["#mt-sketch", "#mt-wire", "#mt-arrow-1", "#mt-arrow-2"].forEach((el, i) => {
-        tl.to(el, { opacity: 0, filter: "blur(8px)", duration: 0.25, ease: "power2.in" }, out + i * 0.03);
+      // back to the start screen; steps clear and 01 returns, so the last frame meets frame 0
+      KIT.screenSwap(tl, "#mt-l5", "#mt-l6", { at: 19.9, duration: 0.35, dir: "fade" });
+      const OFF = "inset 0 0 0 2px rgba(143,156,203,1), 0 0 0px 0px rgba(255,194,61,0)";
+      const ON = "inset 0 0 0 2px rgba(255,194,61,1), 0 0 18px 3px rgba(255,194,61,0.55)";
+      const DONE = "inset 0 0 0 2px rgba(184,134,46,1), 0 0 0px 0px rgba(255,194,61,0)";
+      const items = document.querySelectorAll("#mt-steps .kit-step");
+      items.forEach((it, i) => {
+        const last = i === items.length - 1;
+        tl.fromTo(it.querySelector(".kit-step__dot"),
+          { boxShadow: last ? ON : DONE, backgroundColor: last ? "#ffc23d" : "#b8862e" },
+          { boxShadow: OFF, backgroundColor: "#071235", duration: 0.45, ease: "power2.inOut", immediateRender: false }, RESET);
+        tl.fromTo(it.querySelector(".kit-step__n"), { color: last ? "#ffd36e" : "#c3cef0" }, { color: "#8f9ccb", duration: 0.45, ease: "power2.inOut", immediateRender: false }, RESET);
+        tl.fromTo("#mt-ico-" + (i + 1), { color: last ? ICON_ON : ICON_DONE }, { color: ICON_OFF, duration: 0.45, ease: "power2.inOut", immediateRender: false }, RESET);
       });
-      tl.to("#mt-phone", { x: -240, duration: 0.8, ease: "power3.inOut" }, out + 0.05);
-      KIT.screenSwap(tl, "#mt-s5", "#mt-s6", { at: out + 0.4, duration: 0.4, dir: "fade" });
-      KIT.deviceIn(tl, "#mt-reel-l", { at: out + 0.3, from: "left", distance: 700, duration: 1.1, tilt: 10, blur: 8 });
-      KIT.deviceIn(tl, "#mt-reel-r", { at: out + 0.4, from: "right", distance: 700, duration: 1.1, tilt: 10, blur: 8 });
+      tl.fromTo("#mt-steps .kit-steps__fill", { scaleY: 1 }, { scaleY: 0, duration: 0.5, ease: "power2.inOut", immediateRender: false }, RESET);
 
       window.__timelines["talk"] = tl;
     })();

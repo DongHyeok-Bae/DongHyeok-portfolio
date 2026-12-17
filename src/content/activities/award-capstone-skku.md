@@ -8,7 +8,7 @@ sort: 20261102
 status: done
 title:
   ko: '2026 성균관대 컨소시엄 창의적 종합설계 경진대회'
-  en: '2026 SKKU Consortium Creative Capstone Design Competition'
+  en: '2026 SKKU Consortium Creative Comprehensive Design Competition'
 line:
   ko: 'MAGNO 출품. 28팀 중 대상 1팀, 전국 본선 진출.'
   en: 'MAGNO entry. Grand Prize among 28 teams; advanced to the national finals.'
@@ -31,6 +31,14 @@ facts:
       en: 'teams judged'
     source: 'V/30_생활/지원·수상·자격/수상·수료·자격/2026-11_창의적종합설계 경진대회/성균관대 컨소시엄 대상/수상_증빙/261103(화)_성균관대_예선_심사결과표.pdf'
 photos:
+  - src: '../../assets/photos/awards/skku-stage-wide.webp'
+    alt:
+      ko: '성균관대 컨소시엄 경진대회 무대. 대형 화면에 MAGNO 「2D 건축 도면을 3D로」 장표가 뜨고, 오른쪽에서 마이크를 들고 발표하는 배동혁과 심사석'
+      en: 'SKKU consortium competition stage: the MAGNO slide "2D drawings into 3D" on the big screen, DongHyeok Bae presenting on the right, judges at the tables'
+    caption:
+      ko: '2026 성균관대 컨소시엄 본선 MAGNO 발표'
+      en: 'MAGNO talk, 2026 SKKU consortium finals'
+    kind: photo
   - src: '../../assets/photos/awards/skku-stage-talk.webp'
     alt:
       ko: '경희대학교 MAGNO 장표와 남은 시간 04:27이 뜬 대형 화면 옆에서 마이크를 들고 발표하는 배동혁, 앞쪽에 심사석'

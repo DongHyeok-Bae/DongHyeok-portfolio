@@ -11,8 +11,8 @@ title:
   ko: '평면도 구조요소 추출 연구 원고 2편'
   en: 'Two manuscripts on floor-plan element extraction'
 line:
-  ko: '「전이학습과 그래프 기반 벡터화를 이용한 건축 평면도 구조요소 추출」, 「MAGNO를 이용한 래스터 건축 평면도의 구조요소 추출과 다층 3차원 모델 생성」 원고.'
-  en: 'Manuscripts on element extraction from floor plans with transfer learning and graph vectorisation, and on multi-storey 3D models from raster plans with MAGNO.'
+  ko: '평면도 구조요소 추출, 래스터 평면도에서 다층 3D 모델 생성을 다룬 원고 2편.'
+  en: 'Two manuscripts: structural elements from floor plans, and multi-storey 3D models from raster plans.'
 host:
   ko: 'AiAEL(경희대 인공지능 기반 건축공학 연구실)과 MAGNO 연구 협력'
   en: 'MAGNO research collaboration with AiAEL, Kyung Hee University'

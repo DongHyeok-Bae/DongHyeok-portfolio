@@ -21,9 +21,9 @@
   position: relative;
   background:
     radial-gradient(120% 90% at 78% 0%, rgb(13 27 54 / 0.9), transparent 62%),
-    var(--night-92);
+    var(--veil-94);
   box-shadow:
-    inset 0 0 0 var(--line-hair) var(--star-10),
+    inset 0 0 0 var(--line-hair) var(--line-10),
     var(--shadow-lift);
 }
 
@@ -60,10 +60,10 @@
   inline-size: 2.75rem;
   block-size: 2.75rem;
   padding: 0;
-  border: var(--line-hair) solid var(--star-20);
+  border: var(--line-hair) solid var(--line-20);
   border-radius: var(--r-pill);
-  background: var(--night-80);
-  color: var(--star);
+  background: var(--veil-85);
+  color: var(--ink);
   cursor: pointer;
   transition:
     border-color var(--dur-fast) var(--ease),
@@ -75,7 +75,7 @@
 }
 
 .svc__toggle:hover {
-  border-color: var(--star-60);
+  border-color: rgb(238 243 255 / 0.62);
 }
 
 .svc__toggle:active {
@@ -83,7 +83,7 @@
 }
 
 .svc__toggle:focus-visible {
-  outline: 2px solid var(--river);
+  outline: 2px solid var(--gold);
   outline-offset: 2px;
 }
 
@@ -106,18 +106,18 @@
 }
 
 .svc__svg .g-chain {
-  stroke: var(--star-20);
+  stroke: var(--line-20);
   stroke-width: var(--line-hair);
   stroke-dasharray: 7 3 1 3;
 }
 
 .svc__svg .g-star {
-  fill: var(--star);
+  fill: var(--ink);
 }
 
 /* ── slabs: moonlit sand. top bright, left-front in half shade, right-front dark ── */
 .svc__svg .st-ghost {
-  stroke: var(--star-20);
+  stroke: var(--line-20);
   stroke-width: var(--line-hair);
   stroke-linejoin: round;
 }
@@ -129,7 +129,7 @@
 }
 
 .svc__svg .s-top {
-  fill: var(--sand);
+  fill: var(--sand-lit);
 }
 
 .svc__svg .s-left {
@@ -147,8 +147,8 @@
 
 /* ── objects: night-coloured bodies ── */
 .svc__svg .b-face {
-  fill: var(--night-deep);
-  stroke: var(--star-40);
+  fill: var(--indigo);
+  stroke: rgb(238 243 255 / 0.4);
   stroke-width: var(--line-hair);
   stroke-linejoin: round;
 }
@@ -173,21 +173,21 @@
 
 /* lines drawn on objects */
 .svc__svg .ln {
-  stroke: var(--star);
+  stroke: var(--ink);
   stroke-width: var(--line);
   stroke-linecap: round;
   stroke-linejoin: round;
 }
 
 .svc__svg .ln-soft {
-  stroke: var(--star-40);
+  stroke: rgb(238 243 255 / 0.4);
   stroke-width: var(--line);
   stroke-linecap: round;
   stroke-linejoin: round;
 }
 
 .svc__svg .ln-dash {
-  stroke: var(--star);
+  stroke: var(--ink);
   stroke-width: var(--line);
   stroke-linecap: round;
   stroke-linejoin: round;
@@ -195,21 +195,21 @@
 }
 
 .svc__svg .ln-sand {
-  stroke: var(--sand);
+  stroke: var(--sand-lit);
   stroke-width: var(--line);
   stroke-linecap: round;
   stroke-linejoin: round;
 }
 
 .svc__svg .ln-riv {
-  stroke: var(--river);
+  stroke: var(--gold);
   stroke-width: var(--line);
   stroke-linecap: round;
   stroke-linejoin: round;
 }
 
 .svc__svg .ln-night {
-  stroke: var(--night-deep);
+  stroke: var(--indigo);
   stroke-width: var(--line);
   stroke-linecap: round;
   stroke-linejoin: round;
@@ -217,12 +217,12 @@
 
 /* gauges drawn with a dash (score ring) */
 .svc__svg .ring-track {
-  stroke: var(--star-20);
+  stroke: var(--line-20);
   stroke-width: 3.2;
 }
 
 .svc__svg .ring-arc {
-  stroke: var(--sand);
+  stroke: var(--sand-lit);
   stroke-width: 3.2;
   stroke-linecap: round;
 }
@@ -233,42 +233,42 @@
 }
 
 .svc__svg .f-star {
-  fill: var(--star);
+  fill: var(--ink);
 }
 
 .svc__svg .f-soft {
-  fill: var(--star-20);
+  fill: var(--line-20);
 }
 
 .svc__svg .f-sand {
-  fill: var(--sand);
+  fill: var(--sand-lit);
 }
 
 .svc__svg .f-sand-60 {
-  fill: var(--sand-60);
+  fill: rgb(233 194 122 / 0.6);
 }
 
 .svc__svg .f-sand-30 {
-  fill: var(--sand-30);
+  fill: rgb(233 194 122 / 0.3);
 }
 
 .svc__svg .f-riv {
-  fill: var(--river);
+  fill: var(--gold);
 }
 
 .svc__svg .f-night {
-  fill: var(--night-deep);
+  fill: var(--indigo);
 }
 
 .svc__svg .num {
-  fill: var(--star);
+  fill: var(--ink);
   font-family: var(--font-mono);
   font-weight: 700;
 }
 
 /* ── annotations: flat, like notes on a drawing ── */
 .svc__svg .lb {
-  fill: var(--star);
+  fill: var(--ink);
   font-family: var(--font-sans);
   font-weight: var(--fw-bold);
   letter-spacing: -0.01em;
@@ -279,39 +279,39 @@
 }
 
 .svc__svg .lb-n {
-  fill: var(--star-60);
+  fill: rgb(238 243 255 / 0.62);
   font-family: var(--font-mono);
   font-weight: 400;
 }
 
 .svc__svg .lb-mark {
-  fill: var(--sand);
+  fill: var(--sand-lit);
 }
 
 .svc__svg .lb-lead {
-  stroke: var(--star-40);
+  stroke: rgb(238 243 255 / 0.4);
   stroke-width: var(--line-hair);
 }
 
 /* ── the travelling mark: where the work is right now ── */
 .svc__svg .pk-core {
-  fill: var(--river);
+  fill: var(--gold);
 }
 
 /* ── marks and bubbles shared by 2200 and 톡센세 ── */
 .svc__svg .pin-h {
-  fill: var(--night-deep);
-  stroke: var(--star);
+  fill: var(--indigo);
+  stroke: var(--ink);
   stroke-width: var(--line);
 }
 
 .svc__svg .pin-h.is-sand {
-  stroke: var(--sand);
+  stroke: var(--sand-lit);
 }
 
 .svc__svg .pin-h.is-first {
-  fill: var(--sand);
-  stroke: var(--night-deep);
+  fill: var(--sand-lit);
+  stroke: var(--indigo);
 }
 
 /* the page edge of a closed book */
@@ -324,28 +324,28 @@
 /* a suggested reply: dashed outline, as in the product */
 .svc__svg .bub {
   fill: #1b2338;
-  stroke: var(--sand);
+  stroke: var(--sand-lit);
   stroke-width: var(--line);
   stroke-dasharray: 4 2.5;
 }
 
 .svc__svg .bub-in {
-  fill: var(--night-rise);
-  stroke: var(--star-40);
+  fill: var(--royal);
+  stroke: rgb(238 243 255 / 0.4);
   stroke-width: var(--line-hair);
 }
 
 .svc__svg .bub-me {
-  fill: var(--sand-60);
+  fill: rgb(233 194 122 / 0.6);
 }
 
 /* the reply that gets sent */
 .svc__svg .bub-pick {
-  fill: var(--sand);
+  fill: var(--sand-lit);
 }
 
 .svc__svg .ln-dot {
-  stroke: var(--sand);
+  stroke: var(--sand-lit);
   stroke-width: 1.8px;
   stroke-linecap: round;
   stroke-dasharray: 0.01 3.2;

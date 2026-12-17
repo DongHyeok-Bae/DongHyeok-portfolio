@@ -11,8 +11,8 @@ role:
   ko: '1인 기획 · 개발 · 운영'
   en: 'Solo: planning, development, operations'
 oneLiner:
-  ko: '대화 캡처를 올리면 상대 정보를 반영해 답장 후보 5개를 추천하는 웹 서비스.'
-  en: 'Upload a chat screenshot and get five reply suggestions tuned to the other person.'
+  ko: '썸에서 연인으로 가는 대화를 돕는 카톡·DM 답장 추천 서비스. 대화 캡처와 상대 정보로 답장 후보 5개 추천.'
+  en: 'KakaoTalk and DM reply suggestions, from crush to couple: five replies from a chat screenshot, tuned to the other person.'
 problem:
   ko: '연애 초기 메신저 대화에서 답장을 고르는 고민.'
   en: 'Deciding how to reply in early-stage dating chats.'
@@ -25,8 +25,8 @@ result:
 facts:
   - value: '1,822'
     label:
-      ko: '누적 사용자(2025.12 관리자 통계)'
-      en: 'Total users (admin stats, Dec 2025)'
+      ko: '2025.12 관리자 통계 기준 누적 사용자'
+      en: 'Total users in the Dec 2025 admin stats'
     source: 'V/50_프로젝트/톡센세/project_TalkSensei/TalkSensei/talksensei_ver1/PROJECT_TALKSENSEI_OVERVIEW.md; V/30_생활/지원·수상·자격/포트폴리오 사진/톡센세/관리자 페이지_사용량 통계 ver after 251208.png'
   - value: '31,297,615'
     label:
@@ -40,8 +40,8 @@ facts:
     source: 'V/50_프로젝트/톡센세/project_TalkSensei/TalkSensei/talksensei_ver1/PROJECT_TALKSENSEI_OVERVIEW.md (개인화된 답변 5개)'
   - value: '3'
     label:
-      ko: '판본(시범판 → ver0 → ver1)'
-      en: 'Versions: pilot, ver0, ver1'
+      ko: '시범판부터 ver1까지 판본'
+      en: 'Versions from the pilot to ver1'
     source: 'V/50_프로젝트/톡센세/톡센세 프로젝트 개요.md (판본 연혁)'
 versions:
   - name: '시범판'
@@ -68,7 +68,7 @@ versions:
     date: '2025.10'
     note:
       ko: 'PortOne 결제 연동'
-      en: 'Payments moved to PortOne'
+      en: 'Payments added through PortOne'
   - name: '관리자 통계'
     date: '2025.12.08'
     note:
@@ -91,6 +91,75 @@ coverAlt:
   ko: '휴대폰 화면에 대화와 추천 답장이 함께 보이는 톡센세 목업'
   en: 'TalkSensei phone mockup showing a chat and suggested replies'
 gallery:
+  - src: ../../assets/photos/talksensei/landing-slogan.webp
+    alt:
+      ko: '톡센세 첫 화면. 「언제까지 썸남,썸녀 답장을 알림창으로 훔쳐볼꺼야?!」 문구, 카카오·구글·이메일 로그인 버튼, 흐리게 처리한 사진 세 장'
+      en: 'TalkSensei start screen with the line "How long will you peek at their reply in the notification bar?!", Kakao, Google and e-mail sign-in buttons, and three blurred photos'
+    caption:
+      ko: '첫 화면(2026.02)'
+      en: 'Start screen (Feb 2026)'
+    kind: screen
+    device: phone
+  - src: ../../assets/photos/talksensei/extra-info.webp
+    alt:
+      ko: '「딱 한 단계만 더!」 가입 뒤 이름·생년월일·성별을 받는 추가 정보 화면. 이름 칸은 흐리게 처리'
+      en: '"Just one more step!" screen asking for name, date of birth and gender after sign-up; the name field is blurred'
+    caption:
+      ko: '가입 뒤 추가 정보 입력'
+      en: 'Extra details after sign-up'
+    kind: screen
+  - src: ../../assets/photos/talksensei/main-start.webp
+    alt:
+      ko: '「썸남,썸녀 정보를 입력해줘」 머리말과 메신저 대화 캡처 올리기 버튼, 위쪽 화살표가 있는 메인 화면'
+      en: 'Main screen headed "Tell me about your crush", with an upload-chat-screenshot button and an upward arrow'
+    caption:
+      ko: '상대 정보와 대화 캡처로 시작'
+      en: 'Start with the other person and a chat screenshot'
+    kind: screen
+    device: phone
+  - src: ../../assets/photos/talksensei/partner-pick.webp
+    alt:
+      ko: '저장한 대화 상대 두 명 가운데 하나를 고르는 「대화 상대 선택」 창과 「새 상대 추가하기」 버튼. 이름은 흐리게 처리'
+      en: '"Choose who you are talking to" dialog with two saved people and an "Add someone new" button; names blurred'
+    caption:
+      ko: '대화 상대 선택'
+      en: 'Choosing who you are talking to'
+    kind: screen
+    device: phone
+  - src: ../../assets/photos/talksensei/partner-settings.webp
+    alt:
+      ko: '대화 상대의 이름, 성별, 언어(한·영·일), 특징 해시태그를 적는 「정보 수정」 창. 이름은 흐리게 처리'
+      en: '"Edit details" dialog for the other person: name, gender, language (KO/EN/JA) and trait hashtags; name blurred'
+    caption:
+      ko: '상대의 성별·언어·특징 입력'
+      en: 'Their gender, language and traits'
+    kind: screen
+    device: phone
+  - src: ../../assets/photos/talksensei/replies-suggested.webp
+    alt:
+      ko: '상대 메시지 아래 「톡센세의 답변 추천」으로 답장 후보가 나온 대화 화면과 「답변을 추천해줘!」 버튼'
+      en: 'Chat screen with reply options under "TalkSensei suggests" and the "Suggest a reply!" button'
+    caption:
+      ko: '대화 아래 답장 후보 추천'
+      en: 'Reply options under the chat'
+    kind: screen
+    device: phone
+  - src: ../../assets/photos/talksensei/banner-slogan.webp
+    alt:
+      ko: '「언제까지 썸녀 답장 알림창으로 훔쳐볼꺼야?!」 문구, 휴대폰 화면 두 개, 톡센세 로고와 서비스 소개가 든 가로 배너'
+      en: 'Wide banner with the line "How long will you peek at her reply in the notification bar?!", two phone screens, the TalkSensei logo and a one-line description'
+    caption:
+      ko: '서비스 소개 배너'
+      en: 'Service banner'
+    kind: render
+  - src: ../../assets/photos/talksensei/insta-feed-ver8.webp
+    alt:
+      ko: '「썸남 카톡 알림 뜰 때 나만 이러는 거 아니지...?」 문구와 알림 센터 화면이 든 인스타그램 카드뉴스 첫 장'
+      en: 'First card of an Instagram post: "Is it just me when his KakaoTalk alert pops up...?" over a notification-centre screen'
+    caption:
+      ko: '인스타그램 카드뉴스(2025.09)'
+      en: 'Instagram card (Sep 2025)'
+    kind: render
   - src: ../../assets/photos/talksensei/sketch-ver250201.webp
     alt:
       ko: '종이에 연필로 그린 첫 화면 스케치. 상대 메시지·내 메시지 입력칸과 버튼 배치, 「Ver.250201.1」 표기'
@@ -194,21 +263,14 @@ gallery:
       ko: '서비스 로고'
       en: 'Service logo'
     kind: render
-clips:
-  - src: /clips/talksensei/onboarding-flow.mp4
-    poster: ../../assets/photos/talksensei/onboarding-flow-poster.webp
-    label:
-      ko: '시작 화면에서 캡처 올리기까지'
-      en: 'From start screen to upload'
-    alt:
-      ko: '휴대폰에서 톡센세 시작 화면, 사용법 안내 창, 대화 캡처 올리기 화면으로 차례로 넘어가는 녹화'
-      en: 'Phone recording moving from the start screen to the how-to dialog to the upload screen'
-    seconds: 8.5
-films: ['talksensei']
+films: ['talksensei', 'talksensei-reel-1', 'talksensei-reel-2', 'talksensei-reel-3']
 motion: talksensei
-source: 'V/50_프로젝트/톡센세/톡센세 프로젝트 개요.md; V/50_프로젝트/톡센세/project_TalkSensei/TalkSensei/talksensei_ver1/PROJECT_TALKSENSEI_OVERVIEW.md; V/50_프로젝트/톡센세/project_TalkSensei/operation 톡센세.txt (2025-01-10 출범 메모); V/60_사업/2_톡센세/운영/마케팅/톡센세 블로그/streamlit 구현/톡센세 화면 손그림 스케치.jpg; V/50_프로젝트/톡센세/talksensei_ver0/제작과정사진/최종 ui 250510.png'
+source: 'V/50_프로젝트/톡센세/톡센세 프로젝트 개요.md; V/50_프로젝트/톡센세/project_TalkSensei/TalkSensei/talksensei_ver1/PROJECT_TALKSENSEI_OVERVIEW.md; V/50_프로젝트/톡센세/project_TalkSensei/operation 톡센세.txt (2025-01-10 출범 메모); V/60_사업/2_톡센세/운영/마케팅/톡센세 블로그/streamlit 구현/톡센세 화면 손그림 스케치.jpg; V/50_프로젝트/톡센세/talksensei_ver0/제작과정사진/최종 ui 250510.png; 2026-12-17 화면 추가: V/30_생활/지원·수상·자격/포트폴리오 사진/톡센세/talksensei_landingPage.png (2026-02-26), 2025-09-18 상대방 상세 설정.jpg, 2025-09-18 답변을 추천해줘 버튼 사용.jpg, talksensei_ver1 데모 영상.mp4 (2025-09-22, 33초 프레임); V/50_프로젝트/톡센세/project_TalkSensei/TalkSensei/talksensei_ver1/사진/추가정보입력페이지.JPG (2026-01-09); V/50_프로젝트/톡센세/발표자료모음/2025-09_AI·SW 융합 프로젝트페스티벌/판넬 제작(폼보드)/사진/메인페이지.jpg (2025-09-18); 같은 발표자료모음/2025-09_AI·SW 융합 프로젝트페스티벌/톡센세 대문 ver.AI.SW 융합 프로젝트 페스티벌.png; V/60_사업/2_톡센세/운영/마케팅/톡센세 인스타그램/톡센세 인스타 ver.8/피드_ver_8/001.png; 문구: ver1_frontend/src/pages/Onboarding.jsx (슬라이드 5)'
 needsConfirm:
   - '상태를 「운영 중」으로 두었습니다. talksensei.com은 2026-12-16에 응답했지만 코드는 2026-02-17 뒤로 바뀌지 않았습니다.'
   - '인스타그램 조회 505,080회·42만 회 캡처와 채택률 2.9%, 파인튜닝 「30만 자」 문구는 싣지 않았습니다.'
   - '관리자 토큰·비용 화면(사용자 이름·IP 표가 보일 수 있음)은 갤러리에서 뺐습니다.'
+  - '첫 화면 캡처(2026.02)의 커플 사진 세 장(상업용 이용 허락 사진)과 「틴더 매칭에서 1일차까지 (이*희 님)」 후기 문구는 흐리게 가렸습니다. 근거 없는 후기라 싣지 않습니다.'
+  - '대화 상대 이름(아영이·은별 등 시험용 별명)과 추가 정보 화면의 이름 칸은 흐리게 처리했습니다. 2025-09 캡처·데모의 대화 내용이 시험용인지 확인이 필요합니다.'
+  - '릴스 루프 3편(talksensei-reel-1~3)은 src/data/films/에 있으나 content.config.ts의 filmId 목록에 없어 films 칸에 넣지 못했습니다.'
 ---

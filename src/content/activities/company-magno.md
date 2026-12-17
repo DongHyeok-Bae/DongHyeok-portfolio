@@ -11,31 +11,31 @@ title:
   ko: '매그노(MAGNO)'
   en: 'MAGNO'
 line:
-  ko: '건축 도면 이미지를 3D 건물 데이터로 바꾸는 MAGNO BIM 운영과 고객사 업무의 AI 자동화(AX) 개발·운영.'
-  en: 'Runs MAGNO BIM, which turns floor-plan images into 3D building data, and builds and runs AI automation for client work (AX).'
+  ko: '기관·기업의 AI 전환(AX) 컨설팅·자문과 솔루션 개발·운영. 한국화재보험협회 AX 자율안전점검, 비욘드콘택트 2200, 자체 AX MAGNO BIM.'
+  en: 'AI transformation (AX) consulting, advisory and solutions: AX self-safety inspection for KFPA, 2200 for Beyond Contact, and MAGNO BIM in-house.'
 role:
   ko: '대표 · 개발 총괄'
   en: 'Founder, development lead'
 facts:
   - value: '2'
     label:
-      ko: '고객사 · 한국화재보험협회 · 비욘드콘택트'
+      ko: '고객사: 한국화재보험협회, 비욘드콘택트'
       en: 'Clients: KFPA and Beyond Contact'
     source: 'V/60_사업/4_MAGNO(매그노)/MAGNO 사업 개요.md (고객·파트너)'
   - value: '3'
     label:
-      ko: '고객 계약 · AX 원계약 · AX 후속 · 2200'
+      ko: '고객 계약: AX 원계약, AX 후속 계약, 2200'
       en: 'Client contracts: AX, AX follow-on, 2200'
     source: 'V/60_사업/4_MAGNO(매그노)/MAGNO 사업 개요.md 연표; V/50_프로젝트/AX 자율안전점검/AX 자율안전점검 프로젝트 개요.md; V/60_사업/4_MAGNO(매그노)/2200_출판마케팅AX_비욘드콘택트/00_한눈에보기.md'
   - value: '3'
     label:
-      ko: '운영 중인 서비스 · magno.kr · axsafe.kr · 2200'
+      ko: '운영 중인 서비스: magno.kr, axsafe.kr, 2200'
       en: 'Services running: magno.kr, axsafe.kr, 2200'
     source: '각 서비스 master PRD (magno_kr_ver0, AX_SafetyInspectionSystem, Project_2200)'
   - value: '3'
     label:
-      ko: '2026 창의적종합설계 수상 · MAGNO 출품'
-      en: '2026 capstone design awards, MAGNO entry'
+      ko: '2026 창의적종합설계 경진대회 수상, MAGNO 출품'
+      en: '2026 design competition awards, MAGNO entry'
     source: 'V/30_생활/지원·수상·자격/수상·수료·자격/2026-11_창의적종합설계 경진대회/2026-11_창의적종합설계 경진대회 성과 기록.md'
 photos:
   - src: ../../assets/photos/magno/landing-laptop.webp

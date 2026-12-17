@@ -5,16 +5,17 @@
       inset: 0;
       overflow: hidden;
     }
+    /* mirror-balanced: the group (laptop deck 99-1445 + right column 1460-1820) is centred on x = 960 */
     #me-ground {
-      --glow-x: 40%;
+      --glow-x: 50%;
       --glow-y: 52%;
     }
     #me-cam {
-      transform-origin: 730px 520px;
+      transform-origin: 960px 532px;
     }
     /* laptop: lid ratio fits a 1.87:1 capture plus the browser bar */
     #me-laptop {
-      left: 150px;
+      left: 182px;
       top: 168px;
       --laptop-w: 1180px;
     }
@@ -39,7 +40,7 @@
     }
     /* phone with the mobile start screen */
     #me-phone {
-      left: 1452px;
+      left: 1484px;
       top: 168px;
       --phone-w: 336px;
     }
@@ -47,10 +48,10 @@
       --screen-bg: #4b505a;
     }
 
-    /* right column: one row per setting, numbers from the run's own summary */
+    /* right column: one row per setting, numbers from the run's own summary; right edge = the phone's (x 1820) */
     #me-rows {
       position: absolute;
-      left: 1478px;
+      left: 1460px;
       top: 222px;
       width: 360px;
     }
@@ -93,6 +94,9 @@
       color: var(--ink);
       font-variant-numeric: lining-nums tabular-nums;
       white-space: nowrap;
+      flex: 1 1 auto;
+      text-align: right;
+      margin-right: 0.02em;
     }
     #me-n5 {
       color: var(--gold-hi);
@@ -201,30 +205,32 @@
 
   <script>
     (function () {
-      const D = 14;
+      const D = 15;
       const tl = gsap.timeline({ paused: true });
 
       KIT.dust(tl, "#me-dust", { duration: D, count: 40, seed: 31 });
+      // dust fades in after frame 0 and out before the end, so the loop seam is clean
+      tl.fromTo("#me-dust", { opacity: 0 }, { opacity: 1, duration: 1.0, ease: "power1.out" }, 0);
+      tl.to("#me-dust", { opacity: 0, duration: 0.8, ease: "power1.in" }, D - 0.9);
 
-      // frame 0: the converted model on the laptop and the add-on start screen on the phone
-      KIT.deviceIn(tl, "#me-laptop", { at: 0, from: "bottom", distance: 70, duration: 1.3, tilt: 5, fade: false, blur: 0 });
-      KIT.deviceIn(tl, "#me-phone", { at: 0, from: "right", distance: 90, duration: 1.3, tilt: 8, fade: false, blur: 0 });
+      // frame 0 (poster and loop seam): the converted model on the laptop and the add-on start screen on the phone, both at rest
 
       // BIM USE on the result page, then start on the phone
       KIT.ring(tl, "#me-ring-use", { at: 0.3, draw: 0.5, hold: 0.3, out: 0.2 });
       KIT.ring(tl, "#me-ring-start", { at: 1.2, draw: 0.45, hold: 0.25, out: 0.2 });
       const pStart = KIT.tap(tl, "#me-tap-start", { at: 1.35, hold: 0.15 });
-      KIT.deviceOut(tl, "#me-phone", { at: pStart + 0.25, to: "right", distance: 560, duration: 0.6 });
+      // the phone sinks out of its slot (vertical, so the right margin stays put); row 01 takes the same slot
+      KIT.deviceOut(tl, "#me-phone", { at: pStart + 0.25, to: "bottom", distance: 620, duration: 0.6 });
 
       // 01 fire point
       KIT.screenSwap(tl, "#me-e0", "#me-e1", { at: pStart + 0.2, duration: 0.6, dir: "left" });
       const rowIn = (row, at) => {
-        tl.fromTo(row, { opacity: 0, x: 24 }, { opacity: 1, x: 0, duration: 0.55, ease: "expo.out" }, at);
+        tl.fromTo(row, { opacity: 0, y: 18 }, { opacity: 1, y: 0, duration: 0.55, ease: "expo.out" }, at);
         tl.fromTo(row + " .kit-mono", { color: "#8f9ccb" }, { color: "#ffd36e", duration: 0.3, ease: "power2.out" }, at);
       };
       const rowDone = (row, at) => tl.to(row + " .kit-mono", { color: "#c3cef0", duration: 0.3, ease: "power2.out" }, at);
-      rowIn("#me-r1", 2.15);
-      KIT.count(tl, "#me-n1", { at: 2.25, from: 0, to: 39, duration: 1.2 });
+      rowIn("#me-r1", 2.42); // after the phone has left the slot
+      KIT.count(tl, "#me-n1", { at: 2.5, from: 0, to: 39, duration: 1.1 });
       KIT.ring(tl, "#me-ring-fire", { at: 2.45, draw: 0.55, hold: 0.9, out: 0.2 });
 
       // 02 exits
@@ -255,10 +261,27 @@
       KIT.screenSwap(tl, "#me-e5", "#me-e6", { at: pCalc + 0.2, duration: 0.6, dir: "left" });
       rowDone("#me-r4", 10.35);
       rowIn("#me-r5", 10.35);
-      KIT.count(tl, "#me-n5", { at: 10.45, from: 300, to: 1500, duration: 1.5, group: true });
+      KIT.count(tl, "#me-n5", { at: 10.45, from: 0, to: 1500, duration: 1.5, group: true });
       tl.fromTo("#me-e6-img", { scale: 1, xPercent: 0, yPercent: 0 }, { scale: 1.32, xPercent: -6, yPercent: -9, duration: 2.6, ease: "power2.inOut" }, 10.6);
       KIT.screenSwap(tl, "#me-e6", "#me-e8", { at: 12.45, duration: 0.4, dir: "fade" });
       tl.fromTo("#me-e8-img", { scale: 1.06 }, { scale: 1, duration: 1.5, ease: "power2.out" }, 12.45);
+
+      // screens not shown yet stay transparent: a layer waiting at xPercent 100 leaves a 1 px sliver on the screen's right edge
+      [["#me-e1", pStart + 0.2], ["#me-e2", 4.0], ["#me-e3", 6.0], ["#me-e6", pCalc + 0.2]].forEach(([s, t]) => {
+        tl.set(s, { opacity: 0, immediateRender: true }, 0);
+        tl.set(s, { opacity: 1, immediateRender: false }, t);
+      });
+
+      // loop seam (14.0-15.0): rows clear, the laptop returns to the result page, the phone rises back (= frame 0)
+      const R = 14.0;
+      tl.to("#me-rows", { opacity: 0, filter: "blur(6px)", duration: 0.35, ease: "power2.in" }, R);
+      tl.set(".me-row", { opacity: 0, immediateRender: false }, R + 0.4);
+      tl.set("#me-rows", { opacity: 1, filter: "blur(0px)", immediateRender: false }, R + 0.4);
+      tl.set(["#me-e1", "#me-e2", "#me-e3", "#me-e4", "#me-e5", "#me-e6"], { opacity: 0, immediateRender: false }, R);
+      tl.set("#me-e0", { xPercent: 0, opacity: 1, immediateRender: false }, R);
+      tl.fromTo("#me-e8", { opacity: 1, filter: "blur(0px)" }, { opacity: 0, filter: "blur(6px)", duration: 0.45, ease: "power2.inOut", immediateRender: false }, R + 0.05);
+      tl.fromTo("#me-phone", { y: 620, rotationX: 6, transformPerspective: 2400 }, { y: 0, rotationX: 0, transformPerspective: 2400, duration: 0.88, ease: "expo.out", immediateRender: false }, R + 0.12);
+      tl.fromTo("#me-phone", { opacity: 0 }, { opacity: 1, duration: 0.35, ease: "power2.out", immediateRender: false }, R + 0.12);
 
       window.__timelines["evac"] = tl;
     })();

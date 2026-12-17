@@ -11,6 +11,8 @@
 // Options
 //   --max <px>          long-edge limit (default 2400)
 //   --crop l,t,w,h      crop in source pixels before resizing (after rotation)
+//   --rotate <deg>      turn the picture (90, 180, 270) after EXIF rotation, for frames saved sideways.
+//                       Applied first: --blur and --crop coordinates refer to the turned picture.
 //   --blur l,t,w,h      hide a region (other people's faces, name tags, names on posters, account
 //                       names) with a heavy blur and a sand grain, in source pixels after rotation.
 //                       Repeatable. Applied before --crop / --trim, so coordinates refer to the source.
@@ -36,6 +38,7 @@ for (let i = 0; i < args.length; i += 1) {
   if (a === '--max') opt.max = Number(args[(i += 1)]);
   else if (a === '--crop') opt.crop = args[(i += 1)].split(',').map(Number);
   else if (a === '--blur') opt.blur.push(args[(i += 1)].split(',').map(Number));
+  else if (a === '--rotate') opt.rotate = Number(args[(i += 1)]);
   else if (a === '--trim-bottom') opt.trimBottom = Number(args[(i += 1)]);
   else if (a === '--trim-top') opt.trimTop = Number(args[(i += 1)]);
   else if (a === '--quality') opt.quality = Number(args[(i += 1)]);
@@ -69,6 +72,10 @@ if (existsSync(destAbs) && !opt.force) {
 
 // autoOrient() bakes in the EXIF orientation; sharp writes no metadata unless asked to.
 let img = sharp(source, { page: opt.page, limitInputPixels: false }).autoOrient();
+// Turn first and flatten, so every later step works on the upright picture.
+if (opt.rotate) {
+  img = sharp(await img.rotate(opt.rotate).png().toBuffer(), { limitInputPixels: false });
+}
 
 // Hidden regions: blur each one hard, lay a fine sand grain over it, composite back, and continue
 // from the flattened result (sharp applies composite after extract, so flatten first).
@@ -109,6 +116,7 @@ const meta = await sharp(source, { page: opt.page, limitInputPixels: false }).me
 const swapped = [5, 6, 7, 8].includes(meta.orientation ?? 1);
 let width = swapped ? meta.height : meta.width;
 let height = swapped ? meta.width : meta.height;
+if (opt.rotate && Math.abs(opt.rotate) % 180 === 90) [width, height] = [height, width];
 
 let region = null;
 if (opt.crop) {

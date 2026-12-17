@@ -1,22 +1,26 @@
 ---
-// Home chapter 04 · 연구 / Research (#research). UI v2 rollout. Owned by the research section agent.
+// Home chapter 04 · 연구 / Research (#research). UI v2 rollout, cut to one spread (2026-12-17 review).
+// Owned by the research section agent.
 //
-// Scene opener (SceneTitle: '연구', the chapter's period as the kicker), then:
+// Scene opener (SceneTitle: '연구', the chapter's span of years as the kicker), then:
 //
-//   1  the lab, once: pick(profile.lab) set as one large statement in the dark sky (no glass).
-//   2  the flagship (research-floorplan-to-bim), led by its figures:
-//        a heading on the world (period · team, title, one line, role),
-//        a mosaic of four figure plates in two columns that end on one line:
-//          left   the pipeline overview (big), the Gyeol-Track vectorisation, the link to the work page
-//          right  the DH1 segmentation overlay (cropped to its DH1 half), the multi-storey 3D scene
-//        then the DH2 validation IoU per class, three thin gold numbers straight on the world.
-//      Paper figures are shown as night prints (research/Plate.astro): inverted, hue turned back.
-//   3  a compact secondary row (bento): the LLM comparison (the in-house pipeline lost on element
-//      completeness, stated as such), the two manuscripts as titled documents (no publication
-//      claim), and the smaller studies as a list.
+//   1  the collaboration, once, in the dark sky: 'AiAEL × MAGNO 연구 협력' as one display line, the
+//      lab's full name under it at reading size (no brackets inside the display line).
+//   2  one composed spread for the flagship (research-floorplan-to-bim):
+//        ┌────────── the pipeline figure (night print) ──────────┐ ┌ period · team ───────┐
+//        │                                                       │ │ title / one line      │
+//        └───────────────────────────────────────────────────────┘ └ role ─────────────────┘
+//        0.88–0.92  structure, window, door segmentation (IoU)       → the whole study
+//      The number is set on the world (on-world pool), rounded, with one plain label and a small note.
+//      Phones: heading, figure, number, link.
+//   2b the speech-synthesis study (./research/Voice.astro, 2026-12-17): Glow-TTS and HiFi-GAN fine-tuned
+//      per speaker, its training curves, numbers and audio samples that play only when pressed.
+//   3  a compact list: the LLM comparison, the two manuscripts and the smaller studies, one row each
+//      (icon, title, year). Their figures and numbers live on /work/magno-research.
 //
-// Numbers come from the content entries (they carry `source`); labels lose their brackets
-// (../work/label.ts). IoU is called IoU, per class, never accuracy.
+// Numbers come from the content entries (they carry `source`), read by ./research/facts.ts. IoU is
+// called IoU, never accuracy. No 학부연구생, course or programme names: the lab appears as MAGNO's
+// research collaboration.
 import SceneTitle from '../../ui/SceneTitle.astro';
 import Bento from '../../ui/Bento.astro';
 import Tile from '../../ui/Tile.astro';
@@ -24,22 +28,11 @@ import LinkTile from '../../ui/LinkTile.astro';
 import ListTile from '../../ui/ListTile.astro';
 import Icon from '../../../icons/Icon.astro';
 import Plate from './research/Plate.astro';
-import { Picture } from 'astro:assets';
-import { formatDate, formatPeriod, pick, t, type Lang, type UiKey } from '../../../i18n';
-import { profile } from '../../../data/profile';
-import {
-  activitiesFor,
-  activityIcon,
-  chapterNo,
-  chapterTitleId,
-  periodOf,
-  work,
-  workHref,
-  type Activity,
-  type ContentPhoto,
-} from '../../../lib/content';
+import Voice from './research/Voice.astro';
+import { formatDate, formatPeriod, pick, t, type Lang } from '../../../i18n';
+import { activitiesFor, activityIcon, chapterNo, chapterTitleId, periodOf, work, workHref, type Activity, type ContentPhoto } from '../../../lib/content';
 import type { IconName } from '../../../icons/icons';
-import { aside, parts } from './research/facts';
+import { parts } from './research/facts';
 
 interface Props {
   lang: Lang;
@@ -52,118 +45,50 @@ const byId = (key: string) => items.find((e) => e.id === key);
 const flag = byId('research-floorplan-to-bim');
 const llm = byId('research-llm-comparison');
 const docs = byId('research-manuscripts');
-const cnn = byId('research-cnn-bim-objects');
 const minor = items.filter((e) => e.data.weight === 'minor');
 const study = flag?.data.work ? await work(flag.data.work) : undefined;
 
-// ── the chapter's span: first start to last end ──
+// ── the chapter's span in years, like the other chapters' kickers ('2025 – 2026') ──
 const starts = items.map((e) => e.data.start).sort();
 const ends = items.map((e) => e.data.end ?? e.data.start).sort();
-const span = starts.length ? formatPeriod(starts[0], ends[ends.length - 1], lang) : undefined;
+const span = starts.length ? formatPeriod(starts[0].slice(0, 4), ends[ends.length - 1].slice(0, 4), lang) : undefined;
 
-// ── the lab line, once: the bracketed (or trailing) part is set quieter ──
-const lab = pick(profile.lab, lang);
-const labMatch = lab.match(/^(.*?)\s?(\(.+?\))(.*)$/);
-const comma = lab.indexOf(', ');
-const [labLead, labAside, labTail] = labMatch
-  ? [labMatch[1], labMatch[2], labMatch[3]]
-  : comma > 0
-    ? [lab.slice(0, comma + 1), lab.slice(comma + 1), '']
-    : [lab, '', ''];
-// a particle glued to the bracket ('과 MAGNO …' → '과') stays on its line
-const labJoin = labTail.match(/^\S*/)?.[0] ?? '';
-const labRest = labTail.slice(labJoin.length);
-
-// ── helpers ──
 /** One kicker segment stays on one line ('Team of three' never splits): wraps fall at the dots. */
 const keep = (part: string) => part.replace(/ /g, '\u00a0');
 const photoOf = (entry: Activity | undefined, file: string): ContentPhoto | undefined =>
   entry?.data.photos.find((p) => p.src.src.includes(file));
 const caption = (p: ContentPhoto | undefined) => (p?.caption ? pick(p.caption, lang) : '');
-const factOf = (entry: Activity | undefined, test: RegExp) => entry?.data.facts.find((f) => test.test(f.label.en));
 
-// ── flagship figures ──
 const figPipeline = photoOf(flag, 'fig-pipeline-overview');
-const figVector = photoOf(flag, 'fig-gyeoltrack-decomposition');
-const fig3d = photoOf(flag, 'fig-3d-floors');
-const figSeg = photoOf(cnn, 'gb1-vs-dh1-namsan-1f');
 
-// kickers from the facts: 'IoU text value · note' and the floor links pairs
-const fidelity = factOf(flag, /reproduction/i);
-const fidelityKicker = fidelity
-  ? (() => {
-      const { text, aside: note } = aside(pick(fidelity.label, lang));
-      return [`${text} ${fidelity.value}`, note].filter(Boolean).join(' · ');
-    })()
-  : undefined;
-const links = factOf(flag, /floor links/i);
-const linksKicker = links
-  ? (() => {
-      const label = pick(links.label, lang);
-      const cut = label.indexOf(':');
-      const head = cut > 0 ? label.slice(0, cut) : '';
-      const parts = (cut > 0 ? label.slice(cut + 1) : label).split(/\s*\/\s*/);
-      const values = links.value.split(/\s*\/\s*/);
-      if (parts.length !== values.length) return `${label} ${links.value}`;
-      const pairs = parts.map((p, i) => `${p.trim()} ${values[i]}`).join(' · ');
-      return head ? `${head}: ${pairs}` : pairs;
-    })()
-  : undefined;
-const dh1 = factOf(cnn, /DH1.*IoU/i);
-const segKicker = dh1
-  ? (() => {
-      const { text, aside: note } = aside(pick(dh1.label, lang));
-      return [`${text} ${dh1.value}`, note].filter(Boolean).join(' · ');
-    })()
-  : undefined;
+// ── the segmentation result as one rounded range: the per-class validation IoU of the model
+//    ('0.9175 · 0.8841 · 0.8968' → '0.88–0.92'), no model names on the home page ──
+const iouValues = (flag?.data.facts ?? [])
+  .filter((f) => /validation IoU$/i.test(f.label.en))
+  .flatMap((f) => parts(f.value, '·').map(Number))
+  .filter((n) => Number.isFinite(n));
+const iouRange =
+  iouValues.length > 1
+    ? (() => {
+        const lo = Math.floor(Math.min(...iouValues) * 100) / 100;
+        const hi = Math.ceil(Math.max(...iouValues) * 100) / 100;
+        return lo === hi ? lo.toFixed(2) : `${lo.toFixed(2)}–${hi.toFixed(2)}`;
+      })()
+    : undefined;
 
-// ── DH2 validation IoU per class: 'DH2 structure-channel validation IoU', 'DH2 window · door validation IoU' ──
-const iou = (flag?.data.facts ?? []).flatMap((f) => {
-  const m = f.label.en.match(/^(\S+)\s+(.+?)(?:-channel)?\s+validation IoU$/i);
-  if (!m) return [];
-  const classes = parts(m[2], '·').map((c) => c.toLowerCase());
-  const values = parts(f.value, '·');
-  if (classes.length !== values.length) return [];
-  return classes.map((cls, i) => ({ model: m[1], cls, value: values[i] }));
-});
-const iouModel = iou[0]?.model ?? '';
-const iouKey = (cls: string) => `research.iou.${cls}` as UiKey;
-
-// ── LLM comparison: 'Visual completeness audit (LLM / in-house v1)' with '82.0 / 44.2' ──
-const audit = factOf(llm, /completeness/i);
-const auditLabel = audit ? aside(pick(audit.label, lang)) : undefined;
-const scores = (() => {
-  if (!audit) return [];
-  const values = parts(audit.value, '/');
-  // whose score is whose: the label's aside ('LLM / 자체 ver1'), else the order the value is written in
-  const named = auditLabel?.aside ? parts(auditLabel.aside, '/') : [];
-  const who = named.length === values.length ? named : [t(lang, 'research.llm.them'), t(lang, 'research.llm.us')];
-  return values.length === who.length ? values.map((value, i) => ({ who: who[i], value })) : [];
-})();
-const llmFigure = photoOf(llm, 'llm-compare-namsan-1f');
-
-// ── manuscripts: pages and figures · tables of manuscript 2 ──
-const pages = factOf(docs, /pages/i)?.value;
-const figTables = factOf(docs, /figures/i)?.value.split(/\s*·\s*/);
-const doc2Meta = [
-  pages ? t(lang, 'research.doc.pages', { n: pages }) : '',
-  figTables?.length === 2 ? t(lang, 'research.doc.figs', { f: figTables[0], t: figTables[1] }) : '',
-]
-  .filter(Boolean)
-  .join(' · ');
-const docDate = docs ? formatDate(docs.data.end ?? docs.data.start, lang) : '';
-
-// ── the smaller studies: one icon each, so the rows do not repeat one mark ──
+// ── the list: the comparison, the manuscripts, the smaller studies (one row each, at most five) ──
 const MINOR_ICON: Record<string, IconName> = {
   'research-evac-conversion': 'evac',
   'research-cnn-bim-objects': 'box3d',
   'research-floorplansegnet': 'plan',
 };
-const minorRows = minor.map((e) => ({
-  icon: MINOR_ICON[e.id] ?? activityIcon(e),
-  title: pick(e.data.title, lang),
-  year: formatDate(e.data.start, lang),
-}));
+const rows = [
+  llm && { icon: activityIcon(llm), title: pick(llm.data.title, lang), year: formatDate(llm.data.start, lang) },
+  docs && { icon: 'document' as IconName, title: t(lang, 'research.docs.row'), year: formatDate(docs.data.end ?? docs.data.start, lang) },
+  ...minor.map((e) => ({ icon: MINOR_ICON[e.id] ?? activityIcon(e), title: pick(e.data.title, lang), year: formatDate(e.data.start, lang) })),
+]
+  .filter((r): r is { icon: IconName; title: string; year: string } => Boolean(r))
+  .slice(0, 5);
 ---
 
 <section id={id} data-chapter={id} class="chapter rs" aria-labelledby={chapterTitleId(id)}>
@@ -177,194 +102,101 @@ const minorRows = minor.map((e) => ({
   />
 
   <div class="shell chapter__body rs-body">
-    <!-- 1 · the lab, once -->
+    <!-- 1 · the collaboration, once -->
     <p class="rs-lab" data-rise>
       <Icon name="lab" size={32} class="rs-lab__icon" draw />
-      <span class="rs-lab__lead">{labLead}</span>{labAside && <span class="rs-lab__keep"><span class="rs-lab__aside">{labAside}</span>{labJoin}</span>}{labRest && <span class="rs-lab__lead">{labRest}</span>}
+      <span class="rs-lab__lead">{t(lang, 'research.lab.title')}</span>
+      <span class="rs-lab__name">{t(lang, 'research.lab.name')}</span>
     </p>
 
-    <!-- 2 · the flagship, led by its figures -->
+    <!-- 2 · the flagship: one spread -->
     {
       flag && (
         <article class="rs-flag" aria-labelledby="rs-flag-title">
-
-          <div class="rs-mosaic" role="group" aria-label={t(lang, 'research.flag.label')}>
-            <div class="rs-col rs-col--wide">
-              <Tile as="div" span="custom" align="top" strong class="rs-head">
-                <p class="tile__kicker">{[periodOf(flag, lang), flag.data.team ? pick(flag.data.team, lang) : ''].filter(Boolean).map(keep).join(' · ')}</p>
-                <h3 class="rs-head__title" id="rs-flag-title">
-                  {pick(flag.data.title, lang)}
-                </h3>
-                <p class="rs-head__line">{pick(flag.data.line, lang)}</p>
-                {flag.data.role && (
-                  <p class="rs-head__role">
-                    <span class="rs-head__role-label">{t(lang, 'label.role')}</span>
-                    <span>{pick(flag.data.role, lang)}</span>
-                  </p>
-                )}
-              </Tile>
-              {figPipeline && (
-                <Plate
-                  class="rs-plate rs-plate--pipeline"
-                  src={figPipeline.src}
-                  alt={pick(figPipeline.alt, lang)}
-                  caption={caption(figPipeline)}
-                  sizes="(min-width: 64rem) 52vw, 100vw"
-                />
+          <div class="rs-spread">
+            <Tile as="div" span="custom" align="top" strong class="rs-head">
+              <p class="tile__kicker">{[periodOf(flag, lang), flag.data.team ? pick(flag.data.team, lang) : ''].filter(Boolean).map(keep).join(' · ')}</p>
+              <h3 class="rs-head__title" id="rs-flag-title">
+                {pick(flag.data.title, lang)}
+              </h3>
+              <p class="rs-head__line">{pick(flag.data.line, lang)}</p>
+              {flag.data.role && (
+                <p class="rs-head__role">
+                  <span class="rs-head__role-label">{t(lang, 'label.role')}</span>
+                  <span>{pick(flag.data.role, lang)}</span>
+                </p>
               )}
-              {figVector && (
-                <Plate
-                  class="rs-plate rs-plate--vector"
-                  src={figVector.src}
-                  alt={pick(figVector.alt, lang)}
-                  caption={caption(figVector)}
-                  kicker={fidelityKicker}
-                  sizes="(min-width: 64rem) 52vw, 100vw"
-                />
-              )}
-            </div>
-            <div class="rs-col rs-col--narrow">
-              {figSeg && (
-                <Plate
-                  class="rs-plate rs-plate--seg"
-                  src={figSeg.src}
-                  alt={pick(figSeg.alt, lang)}
-                  caption={t(lang, 'research.fig.seg')}
-                  kicker={segKicker}
-                  crop={[0.52, 0.0401, 0.4213, 0.9186]}
-                  sizes="(min-width: 64rem) 38vw, 100vw"
-                />
-              )}
-              {fig3d && (
-                <Plate
-                  class="rs-plate rs-plate--3d"
-                  src={fig3d.src}
-                  alt={pick(fig3d.alt, lang)}
-                  caption={caption(fig3d)}
-                  kicker={linksKicker}
-                  sizes="(min-width: 64rem) 38vw, 100vw"
-                />
-              )}
-              {study && (
-                <LinkTile
-                  class="rs-link"
-                  span="custom"
-                  href={workHref(lang, study.id)}
-                  icon="floorplan-3d"
-                  title={t(lang, 'research.flag.more')}
-                  line={t(lang, 'research.flag.moreLine', { figs: study.data.gallery.length + 1, versions: study.data.versions.length })}
-                  lang={lang}
-                />
-              )}
-            </div>
-          </div>
-
-          {
-            iou.length > 0 && (
-              <figure class="rs-iou" data-rise>
-                <figcaption class="rs-iou__label">{t(lang, 'research.iou.label', { model: iouModel })}</figcaption>
-                <dl class="rs-iou__list">
-                  {iou.map((n) => (
-                    <div class="rs-iou__item">
-                      <dt class="rs-iou__class">{t(lang, iouKey(n.cls))}</dt>
-                      <dd class="rs-iou__value">{n.value}</dd>
-                    </div>
-                  ))}
-                </dl>
+            </Tile>
+            {figPipeline && (
+              <Plate
+                class="rs-plate rs-plate--pipeline"
+                src={figPipeline.src}
+                alt={pick(figPipeline.alt, lang)}
+                caption={caption(figPipeline)}
+                sizes="(min-width: 64rem) 62vw, 100vw"
+              />
+            )}
+            {iouRange && (
+              <figure class="rs-iou on-world" data-rise>
+                <p class="rs-iou__value on-world-num">{iouRange}</p>
+                <figcaption class="rs-iou__label">
+                  {t(lang, 'research.iou.one')}
+                  <small class="rs-iou__note">{t(lang, 'research.iou.note')}</small>
+                </figcaption>
               </figure>
-            )
-          }
+            )}
+            {study && (
+              <LinkTile
+                class="rs-link"
+                span="custom"
+                href={workHref(lang, study.id)}
+                icon="floorplan-3d"
+                title={t(lang, 'research.flag.more')}
+                line={t(lang, 'research.flag.moreLine', { figs: study.data.gallery.length + 1, versions: study.data.versions.length })}
+                lang={lang}
+              />
+            )}
+          </div>
         </article>
       )
     }
 
-    <!-- 3 · the comparison, the manuscripts, the smaller studies -->
-    <Bento class="rs-more" label={t(lang, 'research.more.label')}>
-      {
-        llm && (
-          <Tile as="article" span="custom" cols={12} rows={2} colsMd={6} kind="text" flush class="rs-llm">
-            <div class="rs-llm__words">
-              <p class="tile__kicker">{keep(periodOf(llm, lang))}</p>
-              <h3 class="tile__title rs-llm__title">{pick(llm.data.title, lang)}</h3>
-              {scores.length === 2 && auditLabel && (
-                <div class="rs-score">
-                  <dl class="rs-score__pair">
-                    {scores.map((s, i) => (
-                      <div class="rs-score__item" data-lead={i === 0 ? '' : undefined}>
-                        <dt class="rs-score__who">{s.who}</dt>
-                        <dd class="rs-score__value">{s.value}</dd>
-                      </div>
-                    ))}
-                  </dl>
-                  <p class="rs-score__label">{auditLabel.text}</p>
-                </div>
-              )}
-              <p class="tile__line rs-llm__line">{pick(llm.data.line, lang)}</p>
-            </div>
-            {llmFigure && (
-              <figure class="rs-llm__fig">
-                <Picture
-                  src={llmFigure.src}
-                  alt={pick(llmFigure.alt, lang)}
-                  formats={['avif']}
-                  fallbackFormat="webp"
-                  widths={[800, 1200, 1600, 2400].filter((w) => w <= llmFigure.src.width)}
-                  sizes="(min-width: 64rem) 56vw, 100vw"
-                  loading="lazy"
-                  decoding="async"
-                />
-                {llmFigure.caption && <figcaption class="rs-llm__cap">{caption(llmFigure)}</figcaption>}
-              </figure>
-            )}
-          </Tile>
-        )
-      }
+    <!-- 2b · the speech-synthesis study: training curves, numbers, samples to press -->
+    <Voice lang={lang} />
 
-      {
-        docs && (
-          <>
-            <Tile as="article" span="custom" cols={3} colsMd={3} align="top" class="rs-doc">
-              <span class="rs-doc__fold" aria-hidden="true" />
-              <Icon name="document" size={28} class="rs-doc__icon" draw />
-              <p class="tile__kicker">{`${t(lang, 'research.doc1.kicker')} · ${docDate}`}</p>
-              <h3 class="rs-doc__title">{t(lang, 'research.doc1.title')}</h3>
-              <p class="rs-doc__meta">{t(lang, 'research.doc1.role')}</p>
-            </Tile>
-            <Tile as="article" span="custom" cols={3} colsMd={3} align="top" class="rs-doc">
-              <span class="rs-doc__fold" aria-hidden="true" />
-              <Icon name="document" size={28} class="rs-doc__icon" draw={0.12} />
-              <p class="tile__kicker">{`${t(lang, 'research.doc2.kicker')} · ${docDate}`}</p>
-              <h3 class="rs-doc__title">{t(lang, 'research.doc2.title')}</h3>
-              {doc2Meta && <p class="rs-doc__meta">{doc2Meta}</p>}
-            </Tile>
-          </>
-        )
-      }
-
-      {
-        minorRows.length > 0 && (
-          <ListTile span="custom" cols={6} class="rs-minor" title={t(lang, 'research.minor.title')} items={minorRows} lang={lang} />
-        )
-      }
-    </Bento>
+    <!-- 3 · the comparison, the manuscripts, the smaller studies: one list -->
+    {
+      rows.length > 0 && (
+        <Bento class="rs-more" label={t(lang, 'research.more.label')}>
+          <ListTile span="custom" cols={8} class="rs-minor" title={t(lang, 'research.minor.title')} items={rows} lang={lang} />
+        </Bento>
+      )
+    }
   </div>
 </section>
 
 <style>
-  .rs-body {
-    gap: clamp(4.5rem, 13vh, 9rem);
+  /* ── 1 · the collaboration, in the sky: one display line, the lab's name under it ── */
+  .rs-lab {
+    display: grid;
+    justify-items: start;
+    gap: 0.85rem;
+    max-width: 100%;
+    margin: 0;
   }
 
-  /* ── 1 · the lab statement, in the sky ─────────────────────────────── */
-  .rs-lab {
+  .rs-lab :global(.rs-lab__icon) {
     display: block;
-    max-width: min(100%, 15.5em);
-    margin: 0;
+    margin-bottom: clamp(0.25rem, 1.5vh, 0.75rem);
+    color: var(--gold-hi);
+  }
+
+  .rs-lab__lead {
     font-family: var(--font-display);
-    font-size: clamp(2rem, 1.15rem + 2.7vw, 3.75rem);
-    font-weight: var(--fw-light);
-    line-height: 1.22;
-    letter-spacing: -0.03em;
+    font-size: clamp(2.25rem, 1.2rem + 3.2vw, 4.5rem);
+    font-weight: var(--fw-bold);
+    line-height: 1.08;
+    letter-spacing: -0.035em;
     color: var(--ink);
     word-break: keep-all;
     text-wrap: balance;
@@ -373,69 +205,49 @@ const minorRows = minor.map((e) => ({
       0 0 26px rgb(5 11 36 / 0.55);
   }
 
-  :global(:lang(en)) .rs-lab {
-    max-width: 26ch;
+  :global(:lang(en)) .rs-lab__lead {
     font-family: var(--font-serif-en);
-    font-size: clamp(2.25rem, 1.3rem + 3vw, 4.25rem);
+    font-size: clamp(2.5rem, 1.4rem + 3.4vw, 5rem);
     font-weight: 400;
-    line-height: 1.08;
+    line-height: 1;
     letter-spacing: -0.015em;
   }
 
-  .rs-lab :global(.rs-lab__icon) {
-    display: block;
-    margin-bottom: clamp(1rem, 2.5vh, 1.5rem);
-    color: var(--gold-hi);
-  }
-
-  @media (min-width: 48rem) {
-    .rs-lab__keep {
-      white-space: nowrap;
-    }
-  }
-
-  /* the lab's full name in brackets (or the trailing clause in English): quieter and smaller */
-  .rs-lab__aside {
-    font-family: var(--font-sans);
-    font-size: 0.5em;
+  .rs-lab__name {
+    max-width: 40ch;
+    font-size: 1.125rem;
     font-weight: 500;
-    letter-spacing: -0.005em;
+    line-height: 1.45;
     color: var(--ink-2);
-    vertical-align: 0.18em;
-    /* smaller words on the open sky: a closer, darker halo */
+    text-wrap: balance;
     text-shadow:
       0 1px 2px rgb(5 11 36 / 0.95),
       0 0 10px rgb(5 11 36 / 0.85),
       0 0 22px rgb(5 11 36 / 0.6);
   }
 
-  :global(:lang(en)) .rs-lab__keep {
-    white-space: normal;
-  }
-
-  :global(:lang(en)) .rs-lab__aside {
-    font-family: var(--font-serif-en);
-    font-size: 1em;
-    vertical-align: baseline;
-    color: var(--ink-2);
-  }
-
-  /* ── 2 · the flagship ──────────────────────────────────────────────── */
+  /* ── 2 · the flagship: heading, figure, number, link ───────────────── */
   .rs-flag {
     display: grid;
-    gap: clamp(2rem, 5vh, 3.25rem);
   }
 
-  /* the flagship's heading: a glass tile at the top of the left column */
-  .rs-mosaic :global(.rs-head) {
+  .rs-spread {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--bento-gap);
+    align-items: start;
+  }
+
+  .rs-spread :global(.rs-head) {
     gap: 0;
+    min-height: 0;
     padding-block: clamp(1.5rem, 1rem + 1.4vw, 2.5rem);
   }
 
   .rs-head__title {
     margin: 0;
     font-family: var(--font-sans);
-    font-size: clamp(1.875rem, 1.3rem + 1.8vw, 3rem);
+    font-size: clamp(1.875rem, 1.3rem + 1.8vw, 2.75rem);
     font-weight: 650;
     line-height: 1.12;
     letter-spacing: -0.03em;
@@ -457,7 +269,7 @@ const minorRows = minor.map((e) => ({
     display: flex;
     flex-wrap: wrap;
     gap: 0.25rem 0.75rem;
-    margin: auto 0 0;
+    margin: 0;
     padding-top: 1.5rem;
     font-size: var(--fs-small);
     font-weight: 500;
@@ -469,335 +281,107 @@ const minorRows = minor.map((e) => ({
     color: var(--gold-hi);
   }
 
-  /* the mosaic: two columns that end on one line; the shorter column's plates grow */
-  .rs-mosaic {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: var(--bento-gap);
-  }
-
-  .rs-col {
-    display: flex;
-    flex-direction: column;
-    gap: var(--bento-gap);
-    min-width: 0;
-  }
-
-  /* tiles.css gives every tile min-height: 100% (of a grid area); in a column that would make each
-     plate as tall as the whole column */
-  .rs-col > :global(*) {
-    flex: 1 1 auto;
+  .rs-spread :global(.rs-plate--pipeline) {
     min-height: 0;
-  }
-
-  .rs-col > :global(.rs-head) {
-    flex: 0 0 auto;
-  }
-
-  .rs-mosaic :global(.rs-link) {
-    flex: 1 0 auto;
-    min-height: clamp(11rem, 8rem + 6vw, 14rem);
-    border-radius: var(--r-tile);
-  }
-
-  .rs-mosaic :global(.rs-plate--pipeline) {
     border-radius: var(--r-tile-lg);
   }
 
-  @media (min-width: 64rem) {
-    .rs-mosaic {
-      grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
-    }
+  .rs-spread :global(.rs-link) {
+    min-height: clamp(10rem, 7rem + 6vw, 13rem);
+    border-radius: var(--r-tile);
   }
 
-  /* phones and tablets: one column in reading order (pipeline, segmentation, vectorisation, 3D, link) */
-  @media (max-width: 63.99rem) {
-    .rs-col {
-      display: contents;
-    }
-
-    .rs-mosaic :global(.rs-plate--pipeline) {
-      order: 1;
-    }
-
-    .rs-mosaic :global(.rs-plate--seg) {
-      order: 2;
-    }
-
-    .rs-mosaic :global(.rs-plate--vector) {
-      order: 3;
-    }
-
-    .rs-mosaic :global(.rs-plate--3d) {
-      order: 4;
-    }
-
-    .rs-mosaic :global(.rs-link) {
-      order: 5;
-    }
-  }
-
-  /* DH2 validation IoU per class: three thin gold numbers on the world */
+  /* the segmentation result: one rounded range, thin gold, on the world */
   .rs-iou {
+    --on-world-inset: -1.5rem -4rem -1.5rem -3rem;
     display: grid;
-    gap: 1.25rem;
-    margin: clamp(1rem, 4vh, 2.5rem) 0 0;
-  }
-
-  .rs-iou__list {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, max-content));
-    gap: 0;
-    margin: 0;
-  }
-
-  .rs-iou__item {
-    display: flex;
-    flex-direction: column-reverse;
-    justify-content: flex-end;
     gap: 1rem;
-    padding-inline: clamp(1rem, 3vw, 3rem);
-  }
-
-  .rs-iou__item:first-child {
-    padding-left: 0;
-  }
-
-  .rs-iou__item + .rs-iou__item {
-    border-left: 1px solid rgb(255 194 61 / 0.4);
+    align-content: center;
+    margin: clamp(1rem, 4vh, 2rem) 0;
   }
 
   .rs-iou__value {
     margin: 0;
     font-family: var(--font-display);
-    font-size: clamp(2.75rem, 1.4rem + 4.6vw, 7.5rem);
-    font-weight: var(--fw-thin);
-    line-height: 0.82;
+    font-size: clamp(3.5rem, 1.6rem + 5.4vw, 7.5rem);
+    font-weight: var(--fw-light);
+    line-height: 0.85;
     letter-spacing: -0.05em;
     font-variant-numeric: lining-nums tabular-nums;
     white-space: nowrap;
     color: var(--gold-hi);
-    text-shadow:
-      0 1px 2px rgb(5 11 36 / 0.55),
-      0 0 0.35em rgb(255 194 61 / calc(0.1 + 0.18 * var(--world-glow, 0.6)));
   }
 
-  .rs-iou__class {
-    font-size: 1.125rem;
-    font-weight: 600;
-    line-height: 1.3;
+  .rs-iou__label {
+    display: grid;
+    gap: 0.35rem;
+    max-width: 30ch;
+    font-size: clamp(1.25rem, 1.12rem + 0.36vw, 1.5rem);
+    font-weight: 500;
+    line-height: 1.4;
     color: var(--ink);
     text-shadow:
       0 1px 2px rgb(5 11 36 / 0.9),
       0 0 12px rgb(5 11 36 / 0.8);
   }
 
-  .rs-iou__label {
-    max-width: 44ch;
-    font-size: clamp(1.25rem, 1.12rem + 0.36vw, 1.5rem);
-    font-weight: 500;
-    line-height: 1.45;
-    color: var(--ink);
-    text-shadow:
-      0 1px 2px rgb(5 11 36 / 0.9),
-      0 0 12px rgb(5 11 36 / 0.8),
-      0 0 24px rgb(5 11 36 / 0.55);
-  }
-
-  /* ── 3 · the secondary row ─────────────────────────────────────────── */
-  /* the comparison: words on the left, the figure (as it is: its own dark frame) on the right */
-  .rs-more :global(.rs-llm) {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    border-radius: var(--r-tile-lg);
-  }
-
-  .rs-llm__words {
-    position: relative;
-    z-index: 2;
-    display: flex;
-    flex-direction: column;
-    justify-content: flex-end;
-    min-width: 0;
-    padding: var(--tile-pad);
-  }
-
-  .rs-llm__title {
-    max-width: 18ch;
-    word-break: keep-all;
-  }
-
-  .rs-llm__line {
-    max-width: 38ch;
-  }
-
-  .rs-score {
-    display: grid;
-    gap: 0.6rem;
-    margin-top: clamp(1.25rem, 3vh, 2rem);
-  }
-
-  .rs-score__pair {
-    display: flex;
-    align-items: flex-end;
-    gap: clamp(1.25rem, 3vw, 2.5rem);
-    margin: 0;
-  }
-
-  .rs-score__item {
-    display: flex;
-    flex-direction: column-reverse;
-    gap: 0.5rem;
-  }
-
-  .rs-score__value {
-    margin: 0;
-    font-family: var(--font-display);
-    font-size: clamp(3rem, 2rem + 3vw, 5rem);
-    font-weight: var(--fw-thin);
-    line-height: 0.85;
-    letter-spacing: -0.045em;
-    font-variant-numeric: lining-nums tabular-nums;
-    color: var(--ink-2);
-  }
-
-  /* the higher score is the lit one */
-  .rs-score__item[data-lead] .rs-score__value {
-    color: var(--gold-hi);
-  }
-
-  .rs-score__who {
+  .rs-iou__note {
     font-family: var(--font-mono);
     font-size: var(--fs-note);
-    letter-spacing: 0.04em;
+    font-weight: 450;
+    letter-spacing: 0.03em;
     color: var(--ink-2);
   }
 
-  :global(:lang(ko)) .rs-score__who {
-    font-family: var(--font-sans);
-    font-weight: 500;
-    letter-spacing: 0.01em;
-  }
-
-  .rs-score__label {
-    margin: 0;
-    font-size: var(--fs-small);
-    font-weight: 500;
-    color: var(--ink);
-  }
-
-  .rs-llm__fig {
-    position: relative;
-    display: grid;
-    align-content: center;
-    gap: 0.75rem;
-    margin: 0;
-    padding: var(--tile-pad);
-  }
-
-  .rs-llm__fig :global(img) {
-    display: block;
-    width: 100%;
-    height: auto;
-    border-radius: var(--r-control);
-  }
-
-  .rs-llm__cap {
-    font-size: var(--fs-note);
-    line-height: 1.4;
-    color: var(--ink-2);
-  }
-
+  /* desktop: the figure wide on the left, the heading beside it; the number and the link under them */
   @media (min-width: 64rem) {
-    .rs-more :global(.rs-llm) {
-      grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    .rs-spread {
+      grid-template-columns: repeat(12, minmax(0, 1fr));
     }
 
-    .rs-llm__fig {
-      padding-left: 0;
+    .rs-spread :global(.rs-plate--pipeline) {
+      grid-column: 1 / span 8;
+      grid-row: 1;
+    }
+
+    .rs-spread :global(.rs-head) {
+      grid-column: 9 / span 4;
+      grid-row: 1;
+      align-self: stretch;
+    }
+
+    .rs-spread :global(.rs-head) .rs-head__role {
+      margin-top: auto;
+    }
+
+    .rs-iou {
+      grid-column: 1 / span 7;
+      grid-row: 2;
+    }
+
+    .rs-spread :global(.rs-link) {
+      grid-column: 9 / span 4;
+      grid-row: 2;
+      align-self: center;
     }
   }
 
-  /* the manuscripts: titled documents with a folded corner */
-  .rs-more :global(.rs-doc) {
-    gap: 0;
+  /* ── 3 · the list ──────────────────────────────────────────────────── */
+  .rs-more {
+    margin-top: clamp(1rem, 4vh, 2.5rem);
   }
 
-  .rs-doc__fold {
-    position: absolute;
-    top: 0;
-    right: 0;
-    width: 2.25rem;
-    height: 2.25rem;
-    background: linear-gradient(225deg, transparent 50%, rgb(255 227 154 / 0.16) 50%);
-    border-bottom-left-radius: 6px;
-    pointer-events: none;
-  }
-
-  .rs-more :global(.rs-doc__icon) {
-    margin-bottom: 1.25rem;
-    color: var(--gold-hi);
-  }
-
-  .rs-doc__title {
-    margin: 0;
-    font-family: var(--font-display);
-    font-size: clamp(1.25rem, 1.05rem + 0.6vw, 1.625rem);
-    font-weight: 500;
-    line-height: 1.38;
-    letter-spacing: -0.02em;
-    color: var(--ink);
-    word-break: keep-all;
-    text-wrap: balance;
-  }
-
-  :global(:lang(en)) .rs-doc__title {
-    font-family: var(--font-serif-en);
-    font-size: clamp(1.5rem, 1.2rem + 0.8vw, 2rem);
-    font-weight: 400;
-    line-height: 1.15;
-    letter-spacing: -0.01em;
-  }
-
-  .rs-doc__meta {
-    margin-top: auto;
-    padding-top: 1.5rem;
-    font-size: var(--fs-small);
-    font-weight: 500;
-    color: var(--gold-hi);
+  .rs-more :global(.rs-minor) {
+    min-height: 0;
   }
 
   .rs-more :global(.rs-minor .tile__title) {
     font-size: clamp(1.5rem, 1.2rem + 0.8vw, 2rem);
   }
 
-  /* phones: the comparison stacks (figure under the words), documents size to their words */
-  @media (max-width: 39.99rem) {
-    .rs-more :global(.rs-doc) {
-      min-height: 15rem;
-    }
-
-    /* phones: one class a row, the number first and its class beside it */
-    .rs-iou__list {
-      grid-template-columns: minmax(0, 1fr);
-      gap: 1.1rem;
-    }
-
-    .rs-iou__item {
-      flex-direction: row-reverse;
-      justify-content: flex-end;
-      align-items: baseline;
-      gap: 1rem;
-      padding: 0 0 1.1rem;
-      border-bottom: 1px solid rgb(255 194 61 / 0.3);
-    }
-
-    .rs-iou__item + .rs-iou__item {
-      border-left: 0;
-    }
-
-    .rs-iou__value {
-      font-size: min(17vw, 4rem);
+  @media (min-width: 40rem) and (max-width: 63.99rem) {
+    .rs-more :global(.rs-minor) {
+      grid-column: 1 / -1;
     }
   }
 </style>

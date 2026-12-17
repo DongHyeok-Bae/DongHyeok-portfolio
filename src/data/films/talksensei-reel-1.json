@@ -1,0 +1,32 @@
+{
+  "id": "talksensei-reel-1",
+  "label": {
+    "ko": "톡센세 릴스: 알림창으로 훔쳐보기",
+    "en": "TalkSensei reel: peeking at alerts"
+  },
+  "alt": {
+    "ko": "톡센세 인스타그램 릴스 일부. 썸남 카톡 알림을 알림창으로만 보는 고민, AI 답장 추천 화면, 톡센세 써 보기 안내.",
+    "en": "Part of a TalkSensei Instagram reel: only peeking at a crush’s message in the notification bar, the AI reply-suggestion screen, and a call to try TalkSensei."
+  },
+  "seconds": 11.5,
+  "size": [
+    720,
+    1280
+  ],
+  "poster": "/films/talksensei-reel-1/poster.webp",
+  "sources": [
+    {
+      "src": "/films/talksensei-reel-1/talksensei-reel-1-1080.webm",
+      "type": "video/webm"
+    },
+    {
+      "src": "/films/talksensei-reel-1/talksensei-reel-1-720.mp4",
+      "type": "video/mp4",
+      "media": "(max-width: 760px)"
+    },
+    {
+      "src": "/films/talksensei-reel-1/talksensei-reel-1-1080.mp4",
+      "type": "video/mp4"
+    }
+  ]
+}

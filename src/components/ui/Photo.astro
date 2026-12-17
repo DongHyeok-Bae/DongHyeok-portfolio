@@ -80,7 +80,7 @@ const {
 const usable = widths.filter((w) => w <= src.width);
 if (usable.length === 0 || usable[usable.length - 1] < Math.min(src.width, 1600)) usable.push(src.width);
 
-const large = zoom ? await getImage({ src, width: Math.min(src.width, 2400), format: 'webp' }) : null;
+const large = zoom ? await getImage({ src, width: Math.min(src.width, 1920), format: 'webp' }) : null;
 const Box = zoom ? 'a' : 'div';
 const Wrap = frame ? Frame : Fragment;
 const wrapProps = frame ? { gap: frame === 'sm' ? 'sm' : 'md', note } : {};

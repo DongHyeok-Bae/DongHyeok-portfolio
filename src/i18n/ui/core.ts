@@ -19,7 +19,7 @@ export const core = {
   // home chapters (ids in src/data/profile.ts)
   'chapter.top': { ko: '배동혁', en: 'DongHyeok Bae' },
   'chapter.magno': { ko: 'MAGNO', en: 'MAGNO' },
-  'chapter.clients': { ko: '고객 과업', en: 'Client work' },
+  'chapter.clients': { ko: 'AX 사례', en: 'AX work' },
   'chapter.products': { ko: '만든 서비스', en: 'Products' },
   'chapter.research': { ko: '연구', en: 'Research' },
   'chapter.build': { ko: '건축공학 프로젝트', en: 'Architectural engineering' },
@@ -56,6 +56,10 @@ export const core = {
   'label.tools': { ko: '도구', en: 'Tools' },
   'label.links': { ko: '링크', en: 'Links' },
   'label.versions': { ko: '판본', en: 'Versions' },
+  /** Client work: meetings, reports and releases in order (they are not versions). */
+  'label.timeline': { ko: '진행', en: 'Timeline' },
+  /** Research done with a lab or an institution. */
+  'label.collab': { ko: '협력', en: 'Collaboration' },
   'label.education': { ko: '학력', en: 'Education' },
   'label.research': { ko: '연구 협력', en: 'Research collaboration' },
   'label.email': { ko: '이메일', en: 'Email' },

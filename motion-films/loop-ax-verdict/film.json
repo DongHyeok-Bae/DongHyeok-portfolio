@@ -1,0 +1,11 @@
+{
+  "id": "loop-ax-verdict",
+  "label": {
+    "ko": "AX 자율안전점검: 항목별 AI 판정 결과",
+    "en": "AX inspection: the AI verdict per item"
+  },
+  "alt": {
+    "ko": "소화기 카드(37/40 안전)를 누르면 열리는 항목 결과 화면. 93/100 원형 점수와 안전 등급, 몸체·내용연수 사진, 압력지시계 10/10·안전핀 10/10·내용연수 9/10·노후도 8/10, 조치 가이드까지의 스크롤.",
+    "en": "Tapping the extinguisher card (37/40, safe) opens its result: a 93/100 score ring with the safe grade, the body and label photos, the criterion scores (pressure gauge 10/10, safety pin 10/10, service life 9/10, wear 8/10) and the action guide."
+  }
+}

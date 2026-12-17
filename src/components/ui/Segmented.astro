@@ -137,6 +137,16 @@ const links = items.every((i) => i.href);
     font-size: var(--fs-small);
   }
 
+  /* touch: at least 44 × 44 px to hit */
+  @media (pointer: coarse) {
+    .seg__item,
+    .seg[data-size='sm'] .seg__item {
+      min-width: 2.75rem;
+      min-height: 2.75rem;
+      justify-content: center;
+    }
+  }
+
   .seg[data-mono] .seg__item {
     font-family: var(--font-mono);
     font-size: var(--fs-note);

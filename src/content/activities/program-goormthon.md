@@ -11,8 +11,8 @@ title:
   ko: '구름톤 유니브 4기 수료'
   en: 'goormthon UNIV, 4th cohort'
 line:
-  ko: '6인 팀 PM. 동아리 기록·인수인계 서비스 「동아리음」 기획·백엔드, 지부 발표 시연.'
-  en: 'PM of a six-person team: planned "Dongari-eum", a club records and handover service, built its backend and demoed it at the chapter showcase.'
+  ko: '6인 팀 PM. 동아리 기록·인수인계 서비스 「동아리음」 기획·백엔드.'
+  en: 'PM of a six-person team: planned "Dongari-eum", a club records and handover service, and built its backend.'
 host:
   ko: '카카오 · 구름'
   en: 'Kakao × goorm'

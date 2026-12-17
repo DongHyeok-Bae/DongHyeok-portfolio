@@ -16,3 +16,13 @@ export function lead(text: string): string {
   head = head.replace(/\s*[(（][^()（）]*[)）]$/, '').trim();
   return `${head}.`;
 }
+
+/** A fact label without a trailing bracket: '누적 사용자(2025.12 관리자 통계)' → '누적 사용자'. */
+export const plainLabel = (label: string) => label.replace(/\s*[(（][^()（）]*[)）]\s*$/, '').trim();
+
+/** The first 'YYYY.MM' in any of the texts (the month a figure was counted), or undefined. */
+export const monthIn = (...texts: (string | undefined)[]) =>
+  texts.map((s) => s?.match(/\b\d{4}\.(0[1-9]|1[0-2])\b/)?.[0]).find(Boolean);
+
+/** The number of a fact value without a unit written on it: '1,822명' → '1,822', '1,822' → '1,822'. */
+export const numberOf = (value: string) => value.trim().match(/^[\d,.]+/)?.[0] ?? value.trim();

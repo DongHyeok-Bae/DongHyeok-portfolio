@@ -13,6 +13,11 @@ export const proof = {
       title already says 'Awards and talks', so the line says where the awards were won). */
   'proof.scene.en': { ko: 'Campus round to national *finals*', en: 'Campus round to national *finals*' },
 
+  // ── department-scholar spotlight (./proof/Scholar.astro; owner, 2026-12-17) ──
+  'proof.scholar.venue': { ko: '양재 엘타워 8층 엘가든홀', en: 'L Garden Hall, L Tower, Yangjae, Seoul' },
+  /** Accessible name of the three small proofs under the title. */
+  'proof.scholar.proofs': { ko: '발표 장표와 행사 순서표', en: 'Slides from the talk and the event programme' },
+
   // ── the 2026 award climb: campus → consortium → national finals ──
   'proof.climb.title': { ko: '2026 창의적종합설계 경진대회', en: '2026 Creative Comprehensive Design Competition' },
   /** First part of the line under the climb title: 'MAGNO 출품 · 3인 팀 · MAGNO 대표·개발 총괄'. */
@@ -20,21 +25,27 @@ export const proof = {
   /** Accessible name of the three steps. */
   'proof.climb.label': { ko: '교내, 컨소시엄, 전국 본선 순서의 수상', en: 'Awards from the campus round to the national finals' },
 
-  // the level of each step (set large), the award, and one fact ({n} comes from the activity's facts)
+  // the level of each step (set large; the top step's level is its national rank), the award, and one
+  // fact ({n} comes from the activity's facts)
   'proof.step.khu.level': { ko: '교내', en: 'Campus' },
   'proof.step.khu.award': { ko: '경희대학교 대상', en: 'Grand Prize, Kyung\u00a0Hee University' },
   'proof.step.khu.fact': { ko: '수상 {n}팀 중 1위', en: 'First of {n} winning teams' },
   'proof.step.skku.level': { ko: '컨소시엄', en: 'Consortium' },
   'proof.step.skku.award': { ko: '성균관대 컨소시엄 대상', en: 'Grand Prize, SKKU Consortium' },
   'proof.step.skku.fact': { ko: '{n}팀 심사, 전국 본선 진출', en: '{n} teams judged; went on to the national finals' },
-  'proof.step.festa.level': { ko: '전국 본선', en: 'National' },
-  'proof.step.festa.award': { ko: '최우수상 · 산업통상부장관상', en: 'Top Prize · Minister of Trade and Industry Award' },
-  'proof.step.festa.fact': { ko: '2026 공학페스티벌, 본선 {n}개 작품 대면 심사', en: 'National finals, 2026 Engineering Festival; {n} works judged in person' },
+  'proof.step.festa.level': { ko: '전국 2위', en: '2nd nationally' },
+  'proof.step.festa.award': { ko: '전국 본선 최우수상 · 산업통상부장관상', en: 'National finals: Top Excellence Award · Minister of Trade and Industry Award' },
+  /** {n} = 13, the finalist works (award-engineering-festival facts). The rank is as announced at the
+      ceremony (unofficial; KIAT's list orders the four 최우수상 teams by name). Owner, 2026-12-17. */
+  'proof.step.festa.fact': { ko: '시상식 발표 기준, 본선 {n}팀 중. {n}개 컨소시엄 추천작 대면 심사.', en: 'As announced at the ceremony, of {n} finalists; one work from each of {n} regional consortia, judged in person.' },
+
+  // ── the award night in sound (./proof/Cheer.astro, 2026-12-17) ──
+  'proof.cheer.kicker': { ko: '2026.11.19 · 청년뉴턴 2026 시상식', en: 'Nov 19, 2026 · NEW:TURN 2026 award ceremony' },
+  'proof.cheer.line': { ko: '창의적종합설계 전국 본선 최우수상 · 산업통상부장관상 시상 장면.', en: 'The national finals Top Excellence Award (Minister of Trade and Industry Award), handed over.' },
+  'proof.cheer.hint': { ko: '소리 켜기 버튼으로 현장 함성 듣기.', en: 'Turn the sound on to hear the hall.' },
 
   // ── talks ──
   'proof.talks.title': { ko: '발표', en: 'Talks' },
-  /** Accessible name of the talks grid (two photos and the list). */
-  'proof.talks.label': { ko: '발표 사진과 목록', en: 'Talk photos and list' },
 
   // ── before MAGNO, programs, contests without an award ──
   /** The award line of the Air Force tile: '2022 공군 창업경진대회 장려상, 237팀 중 수상 11팀'. */

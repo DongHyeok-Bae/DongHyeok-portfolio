@@ -11,16 +11,16 @@ title:
   ko: '톡센세'
   en: 'TalkSensei'
 line:
-  ko: '대화 캡처를 올리면 상대 정보(성별·언어·특징)를 반영해 답장 후보 5개를 추천하는 웹 서비스. 1인 개발, 2026.02 개발 종료 뒤 서비스 유지.'
-  en: 'Five reply suggestions from a chat screenshot, tuned to the other person''s gender, language and traits. Built solo; development ended Feb 2026, still online.'
+  ko: '썸에서 연인으로 가는 대화를 돕는 카톡·DM 답장 추천 서비스. 대화 캡처로 답장 후보 5개. 1인 개발, 서비스 유지.'
+  en: 'KakaoTalk and DM reply suggestions, from crush to couple: five replies from a chat screenshot. Built solo; still online.'
 role:
   ko: '1인 기획 · 개발 · 운영'
   en: 'Solo: planning, development, operations'
 facts:
   - value: '1,822'
     label:
-      ko: '누적 사용자(2025.12 관리자 통계)'
-      en: 'Total users (admin stats, Dec 2025)'
+      ko: '2025.12 관리자 통계 기준 누적 사용자'
+      en: 'Total users in the Dec 2025 admin stats'
     source: 'V/50_프로젝트/톡센세/project_TalkSensei/TalkSensei/talksensei_ver1/PROJECT_TALKSENSEI_OVERVIEW.md; V/30_생활/지원·수상·자격/포트폴리오 사진/톡센세/관리자 페이지_사용량 통계 ver after 251208.png'
   - value: '31,297,615'
     label:
@@ -28,6 +28,33 @@ facts:
       en: 'Tokens processed'
     source: 'V/50_프로젝트/톡센세/project_TalkSensei/TalkSensei/talksensei_ver1/PROJECT_TALKSENSEI_OVERVIEW.md'
 photos:
+  - src: ../../assets/photos/talksensei/landing-slogan.webp
+    alt:
+      ko: '톡센세 첫 화면. 「언제까지 썸남,썸녀 답장을 알림창으로 훔쳐볼꺼야?!」 문구와 로그인 버튼, 흐리게 처리한 사진 세 장'
+      en: 'TalkSensei start screen with the line "How long will you peek at their reply in the notification bar?!", sign-in buttons and three blurred photos'
+    caption:
+      ko: '첫 화면(2026.02)'
+      en: 'Start screen (Feb 2026)'
+    kind: screen
+    device: phone
+  - src: ../../assets/photos/talksensei/replies-suggested.webp
+    alt:
+      ko: '상대 메시지 아래 「톡센세의 답변 추천」으로 답장 후보가 나온 대화 화면'
+      en: 'Chat screen with reply options under "TalkSensei suggests"'
+    caption:
+      ko: '대화 아래 답장 후보 추천'
+      en: 'Reply options under the chat'
+    kind: screen
+    device: phone
+  - src: ../../assets/photos/talksensei/partner-settings.webp
+    alt:
+      ko: '대화 상대의 이름, 성별, 언어(한·영·일), 특징 해시태그를 적는 창. 이름은 흐리게 처리'
+      en: 'Dialog for the other person: name, gender, language (KO/EN/JA) and trait hashtags; name blurred'
+    caption:
+      ko: '상대의 성별·언어·특징 입력'
+      en: 'Their gender, language and traits'
+    kind: screen
+    device: phone
   - src: ../../assets/photos/talksensei/mockup-reply-screen.webp
     alt:
       ko: '휴대폰 화면에 대화와 추천 답장이 함께 보이는 톡센세 목업'
@@ -53,14 +80,14 @@ photos:
       en: 'Admin stats: 1,822 users'
     kind: screen
     device: browser
-films: ['talksensei']
+films: ['talksensei', 'talksensei-reel-1', 'talksensei-reel-2', 'talksensei-reel-3']
 work: talksensei
 links:
   - label:
       ko: 'talksensei.com'
       en: 'talksensei.com'
     href: 'https://talksensei.com'
-source: 'V/50_프로젝트/톡센세/톡센세 프로젝트 개요.md; V/50_프로젝트/톡센세/project_TalkSensei/TalkSensei/talksensei_ver1/PROJECT_TALKSENSEI_OVERVIEW.md; V/50_프로젝트/톡센세/project_TalkSensei/operation 톡센세.txt (2025-01-10 출범)'
+source: 'V/50_프로젝트/톡센세/톡센세 프로젝트 개요.md; V/50_프로젝트/톡센세/project_TalkSensei/TalkSensei/talksensei_ver1/PROJECT_TALKSENSEI_OVERVIEW.md; V/50_프로젝트/톡센세/project_TalkSensei/operation 톡센세.txt (2025-01-10 출범); 화면: V/30_생활/지원·수상·자격/포트폴리오 사진/톡센세/talksensei_landingPage.png (2026-02-26), 2025-09-18 답변을 추천해줘 버튼 사용.jpg, 2025-09-18 상대방 상세 설정.jpg; 문구: V/50_프로젝트/톡센세/project_TalkSensei/TalkSensei/talksensei_ver1/ver1_frontend/src/pages/Onboarding.jsx (슬라이드 5)'
 needsConfirm:
   - '상태를 「운영 중」으로 두었습니다(talksensei.com은 2026-12-16 응답, 코드는 2026-02-17 뒤 변경 없음).'
 ---

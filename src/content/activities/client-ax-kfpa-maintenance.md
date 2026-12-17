@@ -11,8 +11,8 @@ title:
   ko: 'AX 자율안전점검 유지관리·기능 고도화'
   en: 'AX inspection: maintenance and upgrades'
 line:
-  ko: '같은 협회와 맺은 후속 계약. 회차 비교 점검, 예비 AI 모델 자동 전환, 리포트 디자인 통일, 외부 모의해킹 지적 조치.'
-  en: 'Follow-on contract with the same client: round-to-round comparison, automatic switch to a backup AI model, one report design, fixes for penetration-test findings.'
+  ko: '같은 협회와 맺은 후속 계약. 회차 비교 점검, 예비 AI 모델 자동 전환, 리포트 디자인 통일, 보안 점검 대응.'
+  en: 'Follow-on contract with the same client: round-to-round comparison, automatic switch to a backup AI model, one report design, security review follow-up.'
 role:
   ko: '대표 · PM · 개발'
   en: 'Founder; project manager and developer'
@@ -24,15 +24,23 @@ client:
 facts:
   - value: '76 → 79'
     label:
-      ko: '회차 비교 리포트 예(실기기 시험)'
-      en: 'Round comparison example (device test)'
+      ko: '실기기 시험의 1차·2차 점검 점수'
+      en: 'Round 1 and round 2 scores in the device test'
     source: 'V/50_프로젝트/AX 자율안전점검/AX_SafetyInspectionSystem/문서/산출물/홍보발표_소재/261211_실기기E2E_캡처/목록.md (102-1 누적 비교 76→79점, 2026-12-11)'
   - value: '1,399'
     label:
-      ko: '통과한 서버 자동 시험(2026.12.12)'
-      en: 'Server tests passed (12 Dec 2026)'
+      ko: '2026.12.12 기준 통과한 서버 자동 시험'
+      en: 'Automated server tests passing on 12 Dec 2026'
     source: 'V/50_프로젝트/AX 자율안전점검/AX_SafetyInspectionSystem/문서/기획/작업별/261212_AI모델_Claude추가_자동전환/3_실행결과.md 검증 결과 표 보완 마지막 2026-12-12 15:21: 시험 1399 · 실패 0'
 photos:
+  - src: '../../assets/photos/ax-safety/kfpa-followon-contract.webp'
+    alt:
+      ko: '한국화재보험협회 로비의 KFPA 로고 앞에서 AX자율점검 시스템 유지 관리 및 기능고도화 계약서를 들고 웃는 배동혁'
+      en: 'DongHyeok Bae smiling in front of the KFPA logo in the association lobby, holding the AX inspection maintenance and upgrade contract'
+    caption:
+      ko: '2026.11.12 한국화재보험협회, 후속 계약서'
+      en: 'Nov 12, 2026 · Follow-on contract, Korean Fire Protection Association'
+    kind: photo
   - src: ../../assets/photos/ax-safety/e2e-report-compare-76-79.webp
     alt:
       ko: 'PDF 리포트의 누적 비교 쪽. 1차 76점에서 2차 79점으로 오른 추이와 항목별 득점률 비교 막대'

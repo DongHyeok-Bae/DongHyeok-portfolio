@@ -11,8 +11,8 @@ title:
   ko: '동아리음'
   en: 'Dongari-eum'
 line:
-  ko: '동아리 운영진의 기록·인수인계를 돕는 웹·안드로이드 서비스. 구름톤 유니브 4기에서 제작, FastAPI·SQLAlchemy·JWT 백엔드 담당.'
-  en: 'Web and Android service for club records and handover, made in goormthon UNIV (4th cohort); built the FastAPI, SQLAlchemy and JWT backend.'
+  ko: '동아리 운영진의 기록·인수인계를 돕는 웹·안드로이드 서비스. FastAPI·JWT 백엔드 담당.'
+  en: 'Web and Android service for club records and handover; built the FastAPI and JWT backend.'
 role:
   ko: '기획 · 백엔드 개발'
   en: 'Planning and backend development'
@@ -25,8 +25,8 @@ host:
 facts:
   - value: '17'
     label:
-      ko: '구현한 API(인증·동아리·부원·회계·기록)'
-      en: 'API endpoints built'
+      ko: '인증부터 회계·기록까지 구현한 API'
+      en: 'API endpoints built, from sign-in to accounting'
     source: 'V/50_프로젝트/동아리음/발표자료모음/2025-09_구름톤 유니브 4기/동아리음 지부 발표/경희대학교_동아리음_지부발표자료_최종.pdf p.26 (5개 묶음, 엔드포인트 17개)'
 photos:
   - src: ../../assets/photos/dongari-eum/monthly-calendar.webp

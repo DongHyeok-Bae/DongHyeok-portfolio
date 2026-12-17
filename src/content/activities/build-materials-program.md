@@ -11,8 +11,8 @@ title:
   ko: '재료 실험과 데이터 정리 프로그램'
   en: 'Materials tests and data scripts'
 line:
-  ko: '모르타르·콘크리트 압축, 철·구리·알루미늄 인장 실험. 시험기 원자료를 응력-변형률 곡선과 0.2% 오프셋 항복점으로 바꾸는 Python 프로그램.'
-  en: 'Compression tests on mortar and concrete, tension tests on three metals, and Python scripts that turn raw test data into stress–strain curves with 0.2% offset.'
+  ko: '모르타르·콘크리트 압축, 금속 3종 인장 실험과 응력-변형률 곡선을 그리는 Python 프로그램.'
+  en: 'Compression tests on mortar and concrete, tension tests on three metals, and a Python stress–strain program.'
 role:
   ko: '실험 보고서·데이터 정리 프로그램'
   en: 'Test reports, data scripts'

@@ -51,6 +51,7 @@ export const icons = {
     '<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M5.2 7.5h13.6M5.2 16.5h13.6"/><path d="M12 3.5c-2.4 2.3-3.5 5.2-3.5 8.5s1.1 6.2 3.5 8.5c2.4-2.3 3.5-5.2 3.5-8.5S14.4 5.8 12 3.5z"/>',
   /** Kept for completeness; the site has no sound. */
   'sound-off': '<path d="M4 9.5h3.5l4.5-4v13l-4.5-4H4z"/><path d="M15.5 9.5l5 5M20.5 9.5l-5 5"/>',
+  'sound-on': '<path d="M4 9.5h3.5l4.5-4v13l-4.5-4H4z"/><path d="M15.5 9a4.25 4.25 0 0 1 0 6M18 6.5a7.75 7.75 0 0 1 0 11"/>',
 
   // ── contact ──
   mail: '<path d="M4 6.5h16v11H4z"/><path d="M4.3 7 12 13.2 19.7 7"/>',
@@ -268,7 +269,7 @@ export const iconGroups: { name: string; icons: IconName[] }[] = [
   { name: 'proof', icons: ['trophy', 'mic', 'certificate', 'plane', 'award'] },
   { name: 'dreamsand', icons: ['star', 'moon', 'grain', 'ribbon', 'stairs', 'river', 'sand', 'attempt'] },
   { name: 'contact', icons: ['mail', 'site', 'kakao', 'github', 'repo', 'chat', 'location', 'clock', 'calendar', 'globe'] },
-  { name: 'controls', icons: ['arrow-out', 'arrow-right', 'arrow-left', 'arrow-down', 'arrow-up', 'external', 'close', 'home', 'menu', 'plus', 'play', 'pause', 'zoom', 'copy', 'check', 'filter', 'upload', 'download', 'cursor', 'sound-off'] },
+  { name: 'controls', icons: ['arrow-out', 'arrow-right', 'arrow-left', 'arrow-down', 'arrow-up', 'external', 'close', 'home', 'menu', 'plus', 'play', 'pause', 'zoom', 'copy', 'check', 'filter', 'upload', 'download', 'cursor', 'sound-off', 'sound-on'] },
   { name: 'drawing', icons: ['level', 'section', 'grid', 'dimension', 'north'] },
   { name: 'media', icons: ['photo', 'video', 'document'] },
   { name: 'facts', icons: ['period', 'role', 'team', 'stack', 'tool', 'live'] },

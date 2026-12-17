@@ -58,10 +58,24 @@ if (media.type === 'photo') {
   ratio = (src.width / src.height) * (device ? DEVICE_FACTOR[device] : 1);
   if (device === 'phone') ratio = (9 / 19.5) * DEVICE_FACTOR.phone;
 }
+// a film whose only device is one phone in the middle of a wide night frame (the phone filled about
+// a fifth of the stage) is cropped to the phone: a 3:5 window centred on it (the middle 30% of the
+// film's width, 89% of its height), which leaves out the step number and list on either side
+const PHONE_FILMS = new Set(['talksensei']);
+let filmCrop: 'phone' | undefined;
+// a portrait film (a reel, a phone loop) and the phone window are plates like the clips: a reel's
+// words run to its edges, so the stage's edge fade would eat them
+let portrait = false;
 if (media.type === 'film') {
   kind = 'film';
   const film = filmOf(media.id);
   if (film) ratio = film.size[0] / film.size[1];
+  portrait = Boolean(film && film.size[0] < film.size[1]);
+  if (PHONE_FILMS.has(media.id)) {
+    filmCrop = 'phone';
+    portrait = true;
+    ratio = 3 / 5;
+  }
 }
 if (media.type === 'clip') {
   kind = 'clip';
@@ -76,7 +90,7 @@ const cutout = plateSrc ? await isCutout(plateSrc) : false;
 const zoomSrc = media.type === 'cover' ? media.src : media.type === 'photo' ? media.photo.src : undefined;
 const zoomAlt = media.type === 'cover' ? media.alt : media.type === 'photo' ? pick(media.photo.alt, lang) : '';
 const zoomCaption = media.type === 'photo' && media.photo.caption ? pick(media.photo.caption, lang) : zoomAlt;
-const large = zoomSrc ? await getImage({ src: zoomSrc, width: Math.min(zoomSrc.width, 2400), format: 'webp' }) : null;
+const large = zoomSrc ? await getImage({ src: zoomSrc, width: Math.min(zoomSrc.width, 1920), format: 'webp' }) : null;
 const Box = large ? 'a' : 'div';
 const boxProps = large
   ? {
@@ -90,7 +104,15 @@ const boxProps = large
   : {};
 ---
 
-<Box class="wk-media" data-kind={kind} data-cutout={cutout ? '' : undefined} style={style} {...boxProps}>
+<Box
+  class="wk-media"
+  data-kind={kind}
+  data-film-crop={filmCrop}
+  data-portrait={portrait ? '' : undefined}
+  data-cutout={cutout ? '' : undefined}
+  style={style}
+  {...boxProps}
+>
   {
     media.type === 'cover' && (
       <Picture
@@ -158,7 +180,6 @@ const boxProps = large
           class="wk-clip__toggle"
           type="button"
           data-wk-clip-toggle
-          aria-pressed="false"
           data-label-play={t(lang, 'action.play')}
           data-label-pause={t(lang, 'action.pause')}
           aria-label={`${t(lang, 'action.play')}: ${pick(media.clip.label, lang)}`}
@@ -273,6 +294,40 @@ const boxProps = large
       linear-gradient(to right, transparent, #000 7%, #000 93%, transparent),
       linear-gradient(to bottom, transparent, #000 9%, #000 91%, transparent);
     mask-composite: intersect;
+  }
+
+  /* portrait films (reels, phone loops) and the phone window: no edge fade, the plate's corner and
+     shadow instead */
+  .wk-media[data-portrait] :global(.film__video) {
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+
+  .wk-media[data-portrait] :global(.film:not([data-framed]) .film__stage) {
+    border-radius: var(--r-tile-lg);
+    box-shadow:
+      0 0 0 1px rgb(255 227 154 / 0.14),
+      0 40px 80px -30px rgb(2 5 20 / 0.8);
+  }
+
+  /* the phone film: a 3:5 window on the phone (the film's phone stands in the middle, 40–60% across
+     and 10–90% down): the video is 1 / 0.3 of the window's width, centred */
+  .wk-media[data-film-crop='phone'] :global(.film__stage) {
+    aspect-ratio: 3 / 5 !important;
+  }
+
+  .wk-media[data-film-crop='phone'] :global(.film__video) {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 333.34%;
+    max-width: none;
+    height: auto;
+    aspect-ratio: 16 / 9;
+    translate: -50% -50%;
+    object-fit: cover !important;
+    -webkit-mask-image: none;
+    mask-image: none;
   }
 
   /* in the flow (no script, reduced motion) a film keeps the tile corners */

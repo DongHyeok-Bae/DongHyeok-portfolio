@@ -89,6 +89,10 @@ function periodOfRow(e: Activity, lang: Lang) {
 /** A trailing '(2022–2025)' repeats the period column: the title drops it. */
 const withoutYears = (title: string) => title.replace(/\s*[(（]\s*\d{4}(\s*[–—-]\s*\d{4})?\s*[)）]\s*$/, '').trim();
 
+/** English never says 'capstone' (owner, 2026-12-17: it reads as a student project); the competition
+ *  is the 'Creative Comprehensive Design Competition'. A guard until the content titles say so. */
+const plainEnglish = (title: string) => title.replace(/\bCapstone Design\b/g, 'Comprehensive Design').replace(/\bcapstone design\b/g, 'comprehensive design');
+
 /** The picture for the hover preview: a photo, render or screen before a phone capture, a
  *  phone capture before a document (certificates, report covers). */
 function peekPhoto(e: Activity): ContentPhoto | undefined {
@@ -128,7 +132,8 @@ export async function archiveData(lang: Lang): Promise<ArchiveData> {
         status = { word: t(lang, 'status.stopped'), tone: 'quiet' };
       }
 
-      // the hover preview: the activity's first photo, small (fetched only when a row is hovered)
+      // the hover preview: the activity's first photo (photos and screens before phone captures and
+      // documents), small; the page fetches it only when its row is hovered
       const photo = quiet ? undefined : peekPhoto(e);
       let peek: ArchivePeek | undefined;
       if (photo) {
@@ -152,7 +157,7 @@ export async function archiveData(lang: Lang): Promise<ArchiveData> {
         year,
         strong: d.weight === 'flagship' || d.weight === 'major',
         quiet,
-        title: withoutYears(pick(d.title, lang)),
+        title: plainEnglish(withoutYears(pick(d.title, lang))),
         grade: d.nature === 'award' ? pickOpt(d.grade, lang) : undefined,
         line: pickOpt(d.line, lang),
         period: periodOfRow(e, lang),

@@ -1,0 +1,32 @@
+{
+  "id": "festa-wink",
+  "label": {
+    "ko": "청년뉴턴 2026 시상식 생중계, 상장 수여",
+    "en": "NEW:TURN 2026 livestream: the handover"
+  },
+  "alt": {
+    "ko": "청년뉴턴 2026 시상식 생중계 화면. 무대 전경에 이어, 상장을 건네받으며 카메라를 보고 웃다가 윙크하는 배동혁.",
+    "en": "The NEW:TURN 2026 ceremony livestream: the full stage, then DongHyeok Bae receiving his certificate, smiling at the camera and winking."
+  },
+  "seconds": 4,
+  "size": [
+    1920,
+    1080
+  ],
+  "poster": "/films/festa-wink/poster.webp",
+  "sources": [
+    {
+      "src": "/films/festa-wink/festa-wink-1080.webm",
+      "type": "video/webm"
+    },
+    {
+      "src": "/films/festa-wink/festa-wink-720.mp4",
+      "type": "video/mp4",
+      "media": "(max-width: 760px)"
+    },
+    {
+      "src": "/films/festa-wink/festa-wink-1080.mp4",
+      "type": "video/mp4"
+    }
+  ]
+}

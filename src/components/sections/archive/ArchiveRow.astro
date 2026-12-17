@@ -63,7 +63,7 @@ const linkProps = row.href
   <p class="arc-row__meta">
     <span class="arc-row__period">{row.period}</span>
     <span class="arc-row__kind">
-      {row.natureLabel}
+      <span class="visually-hidden">{row.natureLabel}</span>
       {
         row.status && (
           <span class="arc-row__status" data-tone={row.status.tone}>
@@ -210,15 +210,21 @@ const linkProps = row.href
     transform: translateX(6px);
   }
 
+  /* one short line under the title; a long one stops at two lines (the work page has the rest) */
   .arc-row__line {
+    display: -webkit-box;
     max-width: 58ch;
     margin: 0;
-    font-size: var(--fs-body);
+    overflow: hidden;
+    font-size: 1rem;
     line-height: 1.6;
     color: var(--ink-2);
     word-break: keep-all;
     overflow-wrap: anywhere;
     text-wrap: pretty;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
   }
 
   :global(:lang(en)) .arc-row__line {
@@ -264,6 +270,11 @@ const linkProps = row.href
 
   .arc-row__status[data-tone='gold'] {
     color: var(--gold-hi);
+  }
+
+  /* the kind is said by the icon (and to screen readers): only the status shows, without a leading dot */
+  .arc-row__kind > .visually-hidden + .arc-row__status .arc-row__dot {
+    display: none;
   }
 
   .arc-row__dot {

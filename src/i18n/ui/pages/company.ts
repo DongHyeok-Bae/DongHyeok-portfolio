@@ -13,8 +13,20 @@ export const company = {
   'company.facts': { ko: '현황', en: 'At a glance' },
   /** Accessible name of the row of running services under the services number. */
   'company.services': { ko: '운영 중인 서비스 주소', en: 'Running services' },
-  /** The awards number's label on English pages ('capstone' is never used in English). */
-  'company.fact.awards': { ko: '2026 창의적종합설계 수상', en: '2026 design competition awards' },
+  /** The facts as one statement; {a} clients, {b} client contracts, {c} services running. */
+  'company.statement': {
+    ko: '고객사 {a}곳, 고객 계약 {b}건(같은 고객 후속 계약 포함), 운영 중인 AX 서비스 {c}개, 창의적종합설계 전국 본선 13팀 중 2위.',
+    en: '{a} clients and {b} client contracts, including a follow-on with the same client; {c} AX services running; 2nd of 13 national finalists in the 2026 Creative Comprehensive Design Competition.',
+  },
+  /** The list tile beside the two pillars. */
+  'company.more': { ko: '이어진 작업', en: 'Related work' },
+  /** The 2026 climb: one line per milestone (activity id → words). */
+  'company.climb.product-magno-ver0': { ko: 'MAGNO BIM 엔진 ver0', en: 'MAGNO BIM engine ver0' },
+  'company.climb.client-ax-kfpa-final': { ko: 'AX 자율안전점검 최종검수 통과', en: 'AX inspection system accepted' },
+  'company.climb.client-p2200-contract': { ko: '비욘드콘택트와 3년 기술 파트너십 계약', en: 'Three-year technology partnership with Beyond Contact' },
+  'company.climb.product-magno-vera2': { ko: 'MAGNO BIM 엔진 verA2, 피난 시뮬레이션 연결', en: 'MAGNO BIM engine verA2, linked to evacuation runs' },
+  'company.climb.client-ax-kfpa-maintenance': { ko: 'AX 후속 계약: 유지관리·기능 고도화', en: 'AX follow-on contract: maintenance and upgrades' },
+  'company.climb.award-engineering-festival': { ko: '공학페스티벌 전국 본선 최우수상', en: 'Engineering Festival national finals: Top Excellence Award' },
 
   // ── what MAGNO does ──
   'company.pillars': { ko: '하는 일', en: 'What MAGNO does' },
@@ -47,10 +59,10 @@ export const company = {
   'company.short.client-ax-kfpa-maintenance': { ko: '후속 계약', en: 'Follow-on contract' },
   'company.short.client-p2200-contract': { ko: '파트너십 계약', en: 'Partnership contract' },
   'company.short.talk-kict-seminar': { ko: 'KICT 세미나', en: 'KICT seminar' },
-  'company.short.talk-miseokjeon': { ko: '미석전 발표', en: 'Miseokjeon talk' },
+  'company.short.talk-miseokjeon': { ko: '미석전 대상', en: 'Miseokjeon Grand Prize' },
   'company.short.award-capstone-khu': { ko: '교내 대상', en: 'KHU Grand Prize' },
   'company.short.award-capstone-skku': { ko: '컨소시엄 대상', en: 'SKKU Grand Prize' },
-  'company.short.award-engineering-festival': { ko: '전국 최우수상', en: 'National Top Prize' },
+  'company.short.award-engineering-festival': { ko: '전국 최우수상', en: 'National Top Excellence Award' },
   'company.short.talk-alumni-night': { ko: '동문회 발표', en: 'Alumni talk' },
 
   // ── contact ──

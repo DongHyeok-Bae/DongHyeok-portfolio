@@ -1,0 +1,32 @@
+{
+  "id": "ax-judge",
+  "label": {
+    "ko": "AX 자율안전점검 한 항목의 AI 판정",
+    "en": "How AX judges one inspection item"
+  },
+  "alt": {
+    "ko": "소화기·가스배관·콘센트·배기후드의 항목별 촬영 안내선과 배기후드 한 항목의 판정 과정. 촬영과 제출, AI 사진 확인, 24/40점 위험 판정, 세부 기준 0/10·4/10, 조치 가이드와 관련 법규, 관리자 포털의 판정 근거와 리스크맵까지 이어지는 실제 화면.",
+    "en": "Camera guides for four inspection items, then one kitchen hood judged in detail: capture and submit, the AI photo check, 24/40 (risk), criterion scores of 0/10 and 4/10, the action guide and related law, and the same result with its reasons in the admin portal and on the risk map."
+  },
+  "seconds": 26.5,
+  "size": [
+    1920,
+    1080
+  ],
+  "poster": "/films/ax-judge/poster.webp",
+  "sources": [
+    {
+      "src": "/films/ax-judge/ax-judge-1080.webm",
+      "type": "video/webm"
+    },
+    {
+      "src": "/films/ax-judge/ax-judge-720.mp4",
+      "type": "video/mp4",
+      "media": "(max-width: 760px)"
+    },
+    {
+      "src": "/films/ax-judge/ax-judge-1080.mp4",
+      "type": "video/mp4"
+    }
+  ]
+}

@@ -27,8 +27,8 @@ facts:
     source: 'V/40_학습/대학/경희대학교/2024/2학기/기초공학설계/내_산출물/창의적인 보 설계/창의적인 보 설계 기록.md'
   - value: '7 / 7'
     label:
-      ko: '균열 없이 거친 진동 단계(보강 구조물)'
-      en: 'Shake levels passed without cracks (reinforced)'
+      ko: '보강 구조물이 균열 없이 거친 진동 단계'
+      en: 'Shake levels the reinforced tower passed without cracks'
     source: 'V/40_학습/대학/경희대학교/2024/2학기/기초공학설계/내_산출물/진동 내진 설계 (Save your Space)/진동 내진 설계 (Save your Space) 기록.md'
   - value: '74.5 g'
     label:
@@ -37,10 +37,21 @@ facts:
     source: 'V/40_학습/대학/경희대학교/2024/2학기/기초공학설계/내_산출물/스파게티면 구조물 설계/스파게티면 구조물 설계 기록.md'
   - value: '42 · 24'
     label:
-      ko: '트러스 교량 부재 · 핀 수'
-      en: 'Truss bridge members · pins'
+      ko: '트러스 교량의 부재 수와 핀 수'
+      en: 'Truss bridge members and pins'
     source: 'V/40_학습/대학/경희대학교/2024/2학기/기초공학설계/내_산출물/트러스 구조물 설계/트러스 구조물 설계 기록.md'
 photos:
+  - src: '../../assets/photos/structure-lab/seismic-shake-table.webp'
+    alt:
+      ko: '진동대 위에 고정한 4층 MDF 내진 구조물'
+      en: 'Four-storey MDF tower fixed on the shake table'
+    caption:
+      ko: '2차 실험: 진동대 위의 4층 MDF 구조물'
+      en: 'Test 2: four-storey MDF tower on the shake table'
+    kind: photo
+    credit:
+      ko: '7인 팀 작업'
+      en: 'Team of seven'
   - src: '../../assets/photos/structure-lab/seismic-tower-annotated.webp'
     alt:
       ko: '기둥·가새·면줄·기초에 이름표를 단 4층 MDF 내진 구조물 사진'

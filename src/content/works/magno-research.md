@@ -23,28 +23,28 @@ approach:
   ko: '분할 모델 3종 학습, 결트랙분해법 벽 벡터화, 치수 기반 축척 복원, 창 호스팅, 계단실 기준 층간 연결.'
   en: 'Three segmentation models, Gyeol-Track wall vectorisation, scale from dimension text, window hosting and floor links through stairwells.'
 result:
-  ko: 'DH2 검증 IoU 구조 0.9175·창 0.8841·문 0.8968. 반복 5층 연결 12개, 실제 2개 층은 계단 미검출. 보고서 39쪽.'
-  en: 'DH2 validation IoU: structure 0.9175, window 0.8841, door 0.8968. 12 links on a repeated five-floor test; no stair found on a real two-floor pair. 39-page report.'
+  ko: '검증 IoU 구조 0.92·창 0.88·문 0.90. 같은 평면 5층 복제 시험 층간 연결 12개, 실제 2개 층 도면은 계단 미검출.'
+  en: 'Validation IoU: structure 0.92, window 0.88, door 0.90. Five copies of one plan gave 12 floor links; on real two-floor drawings no stair was found.'
 facts:
-  - value: '0.9175'
+  - value: '0.92'
     label:
-      ko: 'DH2 구조 채널 검증 IoU'
-      en: 'DH2 structure-channel validation IoU'
+      ko: '구조 분할 검증 IoU'
+      en: 'Structure segmentation, validation IoU'
     source: 'V/40_학습/대학/경희대학교/2026/학부연구생/2026_학부연구생_연구활동보고서_MAGNO_배동혁.pdf'
-  - value: '0.8841 · 0.8968'
+  - value: '0.88 · 0.90'
     label:
-      ko: 'DH2 창 · 문 채널 검증 IoU'
-      en: 'DH2 window · door validation IoU'
+      ko: '창 · 문 분할 검증 IoU'
+      en: 'Window and door segmentation, validation IoU'
     source: 'V/40_학습/대학/경희대학교/2026/학부연구생/2026_학부연구생_연구활동보고서_MAGNO_배동혁.pdf'
   - value: '0.916–0.957'
     label:
-      ko: '결트랙분해 입력 마스크 재현 IoU(4장)'
-      en: 'Gyeol-Track mask reproduction IoU (4 plans)'
+      ko: '도면 4장의 결트랙분해 마스크 재현 IoU'
+      en: 'Gyeol-Track mask reproduction IoU on four plans'
     source: 'V/40_학습/대학/경희대학교/2026/학부연구생/2026_학부연구생_연구활동보고서_MAGNO_배동혁.pdf'
-  - value: '12 / 0'
+  - value: '1.39%'
     label:
-      ko: '층간 연결: 반복 5층 시험 / 실제 2개 층'
-      en: 'Floor links: repeated 5 floors / real 2-floor pair'
+      ko: '치수 6곳으로 복원한 축척의 변동계수'
+      en: 'Scale variation (CV) from six dimension matches'
     source: 'V/40_학습/대학/경희대학교/2026/학부연구생/2026_학부연구생_연구활동보고서_MAGNO_배동혁.pdf'
 versions:
   - name: 'ver1'

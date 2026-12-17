@@ -4,15 +4,15 @@ weight: flagship
 chapter: clients
 order: 1
 start: '2026.02'
-end: '2026.08.24'
+end: now
 sort: 20260201
 status: live
 title:
   ko: 'AX 자율안전점검 시스템'
   en: 'AX Self-Safety Inspection System'
 line:
-  ko: '음식점 대표가 휴대폰으로 소방·가스·전기 시설 6종을 찍으면 AI가 판정해 점수·등급·조치 방법·PDF 리포트를 주는 서비스와 협회용 관리자 포털.'
-  en: 'Restaurant owners photograph six fire, gas and electrical items with a phone; AI returns a score, grade, fixes and a PDF report. Includes an admin portal.'
+  ko: '휴대폰으로 찍은 소방·가스·전기 시설 6종을 AI가 판정해 점수·조치 방법·리포트를 주는 서비스.'
+  en: 'Owners photograph six fire, gas and electrical items; AI returns a score, fixes and a PDF report.'
 role:
   ko: '대표 · PM · 개발'
   en: 'Founder; project manager and developer'
@@ -27,23 +27,23 @@ client:
 facts:
   - value: '6'
     label:
-      ko: '점검 항목(소방·가스·전기)'
-      en: 'Inspection items (fire, gas, electrical)'
+      ko: '소방·가스·전기 점검 항목'
+      en: 'Fire, gas and electrical inspection items'
     source: 'V/50_프로젝트/AX 자율안전점검/AX_SafetyInspectionSystem/문서/기획/master PRD.md §3.5'
   - value: '21'
     label:
       ko: '0~10점으로 채점하는 세부 기준'
-      en: 'Sub-criteria, each scored 0 to 10'
+      en: 'Sub-criteria scored 0 to 10'
     source: 'V/50_프로젝트/AX 자율안전점검/AX_SafetyInspectionSystem/문서/기획/master PRD.md §3.5'
   - value: '4'
     label:
-      ko: '항목 등급 단계(안전·양호·주의·위험)'
-      en: 'Item grade levels (Safe to High risk)'
+      ko: '안전·양호·주의·위험으로 나눈 항목 등급'
+      en: 'Item grades from Safe to High risk'
     source: 'V/50_프로젝트/AX 자율안전점검/AX_SafetyInspectionSystem/문서/명세/점검항목/점수_등급_산식.md §3 (90%·75%·50% 경계)'
   - value: '2026.06.30'
     label:
-      ko: '최종보고 · 최종검수 통과'
-      en: 'Final report and acceptance'
+      ko: '최종보고와 최종검수 통과'
+      en: 'Final report and acceptance passed'
     source: 'V/50_프로젝트/AX 자율안전점검/AX 자율안전점검 프로젝트 개요.md (원계약은 2026-06-30 최종검수)'
 photos:
   - src: ../../assets/photos/ax-safety/e2e-start.webp
@@ -82,7 +82,7 @@ photos:
       en: 'Risk map in the client admin portal'
     kind: screen
     device: laptop
-films: ['ax-use', 'ax-rounds']
+films: ['ax-use', 'ax-judge', 'ax-rounds']
 work: ax-safety
 links:
   - label:

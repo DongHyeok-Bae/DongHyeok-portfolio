@@ -14,8 +14,8 @@ team:
   ko: '대표 1인 · 기술 자문 1인'
   en: 'Founder and one technical adviser'
 oneLiner:
-  ko: '음식점 대표가 시설 6종을 휴대폰으로 찍으면 AI가 판정해 점수·등급·조치 방법과 PDF 리포트 제공.'
-  en: 'Restaurant owners photograph six safety items; AI returns a score, a grade, fixes and a PDF report.'
+  ko: '식당 같은 소규모 사업장 대표가 알림톡·QR로 시작해 시설 6종을 찍으면 AI 판정·점수·리포트 제공.'
+  en: 'Owners of small premises such as restaurants open it by KakaoTalk or QR, photograph six items and get an AI score and report.'
 problem:
   ko: '소규모 음식점의 소방·가스·전기 시설을 전문 인력이 한 곳씩 찾아가 점검하는 방식.'
   en: 'Fire, gas and electrical checks at small restaurants relied on experts visiting each site.'
@@ -33,24 +33,19 @@ client:
 facts:
   - value: '6'
     label:
-      ko: '점검 항목(소방·가스·전기)'
-      en: 'Inspection items (fire, gas, electrical)'
+      ko: '소방·가스·전기 점검 항목'
+      en: 'Fire, gas and electrical inspection items'
     source: 'V/50_프로젝트/AX 자율안전점검/AX_SafetyInspectionSystem/문서/기획/master PRD.md §3.5'
   - value: '21'
     label:
       ko: '0~10점으로 채점하는 세부 기준'
-      en: 'Sub-criteria, each scored 0 to 10'
+      en: 'Sub-criteria scored 0 to 10'
     source: 'V/50_프로젝트/AX 자율안전점검/AX_SafetyInspectionSystem/문서/기획/master PRD.md §3.5 (세부항목 모두 0~10점, 총 21개)'
   - value: '9'
     label:
-      ko: '판정 전 사진 처리 알고리즘(OpenCV)'
-      en: 'Photo processing algorithms before judging (OpenCV)'
+      ko: '판정 전에 거치는 OpenCV 사진 처리 알고리즘'
+      en: 'OpenCV photo-processing steps run before judging'
     source: 'V/50_프로젝트/AX 자율안전점검/AX_SafetyInspectionSystem/문서/명세/점검항목/기능-전처리9종.md; master PRD.md'
-  - value: '2026.06.30'
-    label:
-      ko: '최종보고 · 최종검수 통과'
-      en: 'Final report and acceptance'
-    source: 'V/50_프로젝트/AX 자율안전점검/AX 자율안전점검 프로젝트 개요.md (원계약은 2026-06-30 최종검수); V/60_사업/4_MAGNO(매그노)/MAGNO 사업 개요.md 연표'
 versions:
   - name: 'PoC'
     date: '2026.02'
@@ -243,26 +238,7 @@ gallery:
       ko: '킥오프 때의 촬영 안내선 시안(2026.03)'
       en: 'Capture-guide drafts at kickoff (March 2026)'
     kind: document
-clips:
-  - src: /clips/ax-safety/capture-auto-shot.mp4
-    poster: ../../assets/photos/ax-safety/capture-auto-shot-poster.webp
-    label:
-      ko: '윤곽선에 맞추면 자동 촬영'
-      en: 'Auto capture once lined up'
-    alt:
-      ko: '소화기를 화면의 점선 윤곽에 맞추면 숫자를 세고 몸체와 제조년월 라벨을 차례로 자동 촬영하는 장면'
-      en: 'When the extinguisher fits the dashed outline, a countdown runs and the body and date label are captured in turn'
-    seconds: 14
-  - src: /clips/ax-safety/six-items-overlays.mp4
-    poster: ../../assets/photos/ax-safety/six-items-overlays-poster.webp
-    label:
-      ko: '6개 항목 촬영 안내선'
-      en: 'Capture guides for six items'
-    alt:
-      ko: '휴대폰 화면 여섯 개에 항목마다 다른 촬영 윤곽선이 뜬 모습을 나란히 보여 주는 장면'
-      en: 'Six phone screens side by side, each with a different capture outline'
-    seconds: 4
-films: ['ax-use', 'ax-rounds']
+films: ['ax-use', 'ax-judge', 'loop-ax-guide', 'loop-ax-verdict', 'loop-ax-retake', 'loop-ax-riskmap', 'ax-rounds']
 motion: ax
 source: 'V/50_프로젝트/AX 자율안전점검/AX 자율안전점검 프로젝트 개요.md; V/50_프로젝트/AX 자율안전점검/AX_SafetyInspectionSystem/문서/기획/master PRD.md (§3.5 항목, §4.2·§5 RAG 꺼짐·설치형 PWA 아님); V/50_프로젝트/AX 자율안전점검/AX_SafetyInspectionSystem/문서/기록/색인.md (0029·0064·0069·0072); V/50_프로젝트/AX 자율안전점검/preinpectation/CLAUDE.md (PoC 비전 LLM 5종); V/60_사업/4_MAGNO(매그노)/AX자율안전점검_한국화재보험협회/원계약-until260824/Set-until260319/착수회의260319/착수회의 발표 목차 및 간단한 내용정리 (TOC).md; 사진 V/50_프로젝트/AX 자율안전점검/AX_SafetyInspectionSystem/문서/산출물/홍보발표_소재/261211_실기기E2E_캡처/ (목록.md 가림 대상 제외), V/60_사업/4_MAGNO(매그노)/AX자율안전점검_한국화재보험협회/원계약-until260824/Fin-until260824/260702_최종보고발표_요약본/ 1.jpg'
 needsConfirm:

@@ -28,23 +28,23 @@ result:
 facts:
   - value: '15'
     label:
-      ko: '한 건물 최대 층수(verA2)'
-      en: 'Max storeys per building (verA2)'
+      ko: '한 건물에서 쌓은 최대 층수'
+      en: 'Most storeys stacked in one building'
     source: 'V/50_프로젝트/MAGNO BIM/Project_Magno/MAGNO/magno_kr_ver0/문서/기획/master PRD.md §4.1 (건물 최대 층수 15층, 2026-11-29 기준)'
-  - value: '17–40'
+  - value: '17–40 min'
     label:
-      ko: '2개 층 변환 실측 시간(분, 완료 6건)'
-      en: 'Measured 2-storey conversion (min, 6 runs)'
+      ko: '두 층을 3D로 바꾸는 실측 시간'
+      en: 'Measured time to turn two storeys into 3D'
     source: 'V/50_프로젝트/MAGNO BIM/Project_Magno/MAGNO/magno_kr_ver0/문서/기획/master PRD.md §4.1 (완료 6건 996~2368초)'
   - value: '2,000'
     label:
-      ko: '피난 계산 최대 인원(명)'
-      en: 'Max occupants per evacuation run'
+      ko: '한 번에 계산하는 최대 인원'
+      en: 'Most people in one evacuation run'
     source: 'V/50_프로젝트/MAGNO BIM/발표자료모음/2026_창의적종합설계/2026_컨소시엄_창의적종합설계_전국경진대회/PM/전략/06_근거_자료.md (Evac 계산 시간 2026-10-16: 인원 상한 2,000명)'
   - value: '6'
     label:
-      ko: '변환 엔진 판본(ARC1 → verA2)'
-      en: 'Engine generations (ARC1 to verA2)'
+      ko: 'ARC1부터 verA2까지 변환 엔진 판본'
+      en: 'Engine generations from ARC1 to verA2'
     source: 'V/50_프로젝트/MAGNO BIM/발표자료모음/260715_KICT_BIM센터_기술세미나/00_자료분석/핵심_인사이트_및_표현리스크.md §3; V/50_프로젝트/MAGNO BIM/MAGNO BIM 프로젝트 개요.md (판본 연혁); magno_kr_ver0/문서/기록/보관/PM_원본/INDEX.md'
 versions:
   - name: 'ARC1 · 2Dto3D'
@@ -89,10 +89,10 @@ links:
       ko: 'magno.kr'
       en: 'magno.kr'
     href: 'https://magno.kr'
-cover: ../../assets/photos/magno/cover-khueng-paper-plan-to-3d.webp
+cover: ../../assets/photos/magno/cover-namsan-paper-plan-to-3d.webp
 coverAlt:
-  ko: '경희대 공학관 종이 도면(오른쪽)과 MAGNO가 세운 2개 층 3D 모델(왼쪽)이 한 화면에 나란히 있는 magno.kr 결과 화면'
-  en: 'magno.kr result page with the Kyung Hee engineering building paper plan on the right and the two-storey 3D model MAGNO built on the left'
+  ko: '남산 건물 종이 도면 스캔(오른쪽)과 MAGNO BIM이 세운 2개 층 3D 모델(왼쪽)이 한 화면에 나란히 있는 magno.kr 결과 화면'
+  en: 'magno.kr result page with the scanned paper plan of the Namsan building on the right and the two-storey 3D model MAGNO BIM built on the left'
 gallery:
   - src: ../../assets/photos/magno/vera2-select-version.webp
     alt:
@@ -215,26 +215,7 @@ gallery:
       en: 'SKKU CNS Center 1F: fire evacuation, 1,500 people'
     kind: screen
     device: browser
-clips:
-  - src: /clips/magno/clip-viewer-museum.mp4
-    poster: ../../assets/photos/magno/clip-viewer-museum-poster.webp
-    label:
-      ko: '서예박물관 2개 층 3D 뷰어'
-      en: 'Calligraphy museum, two floors in 3D'
-    alt:
-      ko: '오른쪽에 원도면을 띄운 채 서예박물관 3D 모델을 돌려 보고, 두 층을 벌려 계단으로 이어진 모습을 보는 뷰어 화면'
-      en: 'Viewer rotating the calligraphy museum model with the source plan on the right, then pulling the two floors apart to show the stairs'
-    seconds: 9
-  - src: /clips/magno/clip-evac-museum.mp4
-    poster: ../../assets/photos/magno/clip-evac-museum-poster.webp
-    label:
-      ko: '서예박물관 2층 화재 피난 계산'
-      en: 'Calligraphy museum 2F: fire evacuation'
-    alt:
-      ko: '서예박물관 2층에서 불길 표시를 피해 재실자들이 계단 쪽으로 줄지어 움직이는 피난 시뮬레이션'
-      en: 'Evacuation run on the museum second floor: occupants file toward the stairs, away from the marked fire'
-    seconds: 9
-films: ['magno-convert', 'magno-evac', 'magno-versions']
+films: ['magno-convert', 'loop-bim-walls', 'loop-bim-lines', 'loop-bim-viewer', 'loop-bim-ifc', 'magno-evac', 'magno-versions']
 motion: magno
 source: 'V/50_프로젝트/MAGNO BIM/MAGNO BIM 프로젝트 개요.md; V/50_프로젝트/MAGNO BIM/Project_Magno/MAGNO/magno_kr_ver0/문서/기획/master PRD.md; V/50_프로젝트/MAGNO BIM/Project_Magno/MAGNO/magno_kr_ver0/문서/기록/보관/PM_원본/INDEX.md (verA 2026-09-27 r3 운영 배포, BIM USE 2026-10-19 bimuse1, verA2 2026-10-27 v2r1); V/50_프로젝트/MAGNO BIM/Project_Magno/MAGNO/Magno_ver0/CLAUDE.md; V/50_프로젝트/MAGNO BIM/Project_Magno/사진_및_영상/ (2_파이프라인 단계 2026-04-06·04-13 ver1, 3·5·9 폴더)'
 needsConfirm:

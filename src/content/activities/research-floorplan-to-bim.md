@@ -35,13 +35,13 @@ facts:
     source: 'V/40_학습/대학/경희대학교/2026/학부연구생/2026_학부연구생_연구활동보고서_MAGNO_배동혁.pdf'
   - value: '0.916–0.957'
     label:
-      ko: '결트랙분해 입력 마스크 재현 IoU(4장)'
-      en: 'Gyeol-Track mask reproduction IoU (4 plans)'
+      ko: '도면 4장의 결트랙분해 마스크 재현 IoU'
+      en: 'Gyeol-Track mask reproduction IoU on four plans'
     source: 'V/40_학습/대학/경희대학교/2026/학부연구생/2026_학부연구생_연구활동보고서_MAGNO_배동혁.pdf'
-  - value: '12 / 0'
+  - value: '12'
     label:
-      ko: '층간 연결: 반복 5층 시험 / 실제 2개 층'
-      en: 'Floor links: repeated 5 floors / real 2-floor pair'
+      ko: '같은 평면 5층 복제 시험의 층간 연결'
+      en: 'Floor links, five copies of one plan'
     source: 'V/40_학습/대학/경희대학교/2026/학부연구생/2026_학부연구생_연구활동보고서_MAGNO_배동혁.pdf'
 photos:
   - src: '../../assets/photos/research/fig-pipeline-overview.webp'

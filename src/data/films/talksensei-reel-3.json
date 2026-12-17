@@ -1,0 +1,32 @@
+{
+  "id": "talksensei-reel-3",
+  "label": {
+    "ko": "톡센세 릴스: 망한 대화법 TOP 3",
+    "en": "TalkSensei reel: three chat mistakes"
+  },
+  "alt": {
+    "ko": "톡센세 인스타그램 릴스 일부. 소재 없이 반복하는 인사, 날씨 얘기, 새벽 1시 \"자?\" 같은 흔한 대화 실수를 말풍선으로 소개.",
+    "en": "Part of a TalkSensei Instagram reel: common chat mistakes such as repeating \"What are you up to?\", talking about the weather, and \"You asleep?\" at 1 a.m., shown as speech bubbles."
+  },
+  "seconds": 11.7,
+  "size": [
+    720,
+    1280
+  ],
+  "poster": "/films/talksensei-reel-3/poster.webp",
+  "sources": [
+    {
+      "src": "/films/talksensei-reel-3/talksensei-reel-3-1080.webm",
+      "type": "video/webm"
+    },
+    {
+      "src": "/films/talksensei-reel-3/talksensei-reel-3-720.mp4",
+      "type": "video/mp4",
+      "media": "(max-width: 760px)"
+    },
+    {
+      "src": "/films/talksensei-reel-3/talksensei-reel-3-1080.mp4",
+      "type": "video/mp4"
+    }
+  ]
+}

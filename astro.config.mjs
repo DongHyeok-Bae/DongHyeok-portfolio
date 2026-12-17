@@ -84,7 +84,7 @@ export default defineConfig({
   },
   integrations: [modulePreload(), dropInternalPages()],
   build: {
-    // All CSS goes into the page (home: about 30KB gzip, a third of it the font faces). On a slow
+    // All CSS goes into the page (home: about 25KB gzip with the five subset font faces, 2026-12-17). On a slow
     // phone connection nine render-blocking stylesheet requests cost more than the cache they save:
     // first paint came about a second sooner on a throttled 4G measurement.
     inlineStylesheets: 'always',

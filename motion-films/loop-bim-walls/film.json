@@ -1,0 +1,11 @@
+{
+  "id": "loop-bim-walls",
+  "label": {
+    "ko": "MAGNO BIM: 평면도에서 벽 찾기",
+    "en": "MAGNO BIM: finding the walls in a plan"
+  },
+  "alt": {
+    "ko": "남산 1층 종이 스캔 평면도 위를 금빛 선이 오가며 벽 분할 결과(벽 마스크)를 겹쳤다 걷는 장면. 선의 왼쪽은 밤색으로 바꾼 도면 위 금색 벽, 오른쪽은 원래 도면.",
+    "en": "A gold line sweeps back and forth across the scanned 1F plan of the Namsan building, laying the wall segmentation (the wall mask) over it in gold and lifting it again."
+  }
+}

@@ -135,7 +135,9 @@ html.lenis.lenis-smooth {
 [data-hgallery][data-hgallery-on] {
   height: 100vh;
   height: 100lvh;
+  /* clip, not hidden: focus and find-in-page cannot scroll the frame sideways under the tween */
   overflow: hidden;
+  overflow: clip;
   display: flex;
   align-items: center;
 }

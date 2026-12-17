@@ -2,7 +2,8 @@
 //
 //   npx astro build && node scripts/subset-fonts.mjs                 (or: npm run build && npm run fonts:subset)
 //   node scripts/subset-fonts.mjs --from dist-test --out <dir>        another build folder / output folder
-//   node scripts/subset-fonts.mjs --display all                       Hahmlet gets every character, not only display text
+//   node scripts/subset-fonts.mjs --display headings                  Hahmlet gets display text only (the
+//                                                                    default is all: see fonts.css)
 //   node scripts/subset-fonts.mjs --strict-rfn                        see "Pretendard" below
 //
 // What it does
@@ -50,7 +51,9 @@ const arg = (name, fallback) => {
 const flag = (name) => process.argv.includes(name);
 const dist = path.resolve(root, arg('--from', 'dist'));
 const outDir = path.resolve(root, arg('--out', 'src/styles/fonts'));
-const displayScope = arg('--display', 'headings');
+// 'all' since 2026-12-17: fonts.css no longer loads the package slices (197 @font-face rules inlined
+// into every page made text layout about 2.4× slower), so the subsets must hold every character
+const displayScope = arg('--display', 'all');
 const strictRfn = flag('--strict-rfn');
 const nm = (p) => path.join(root, 'node_modules', p);
 

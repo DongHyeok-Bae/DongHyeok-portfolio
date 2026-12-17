@@ -22,23 +22,23 @@ team:
 facts:
   - value: '15'
     label:
-      ko: '한 건물 최대 층수(verA2)'
-      en: 'Max storeys per building (verA2)'
+      ko: '한 건물에서 쌓은 최대 층수'
+      en: 'Most storeys stacked in one building'
     source: 'V/50_프로젝트/MAGNO BIM/Project_Magno/MAGNO/magno_kr_ver0/문서/기획/master PRD.md §4.1'
-  - value: '17–40'
+  - value: '17–40 min'
     label:
-      ko: '2개 층 변환 실측 시간(분, 완료 6건)'
-      en: 'Measured 2-storey conversion (min, 6 runs)'
+      ko: '두 층을 3D로 바꾸는 실측 시간'
+      en: 'Measured time to turn two storeys into 3D'
     source: 'V/50_프로젝트/MAGNO BIM/Project_Magno/MAGNO/magno_kr_ver0/문서/기획/master PRD.md §4.1 (996~2368초)'
   - value: '2,000'
     label:
-      ko: '피난 계산 최대 인원(명)'
-      en: 'Max occupants per evacuation run'
+      ko: '한 번에 계산하는 최대 인원'
+      en: 'Most people in one evacuation run'
     source: 'V/50_프로젝트/MAGNO BIM/발표자료모음/2026_창의적종합설계/2026_컨소시엄_창의적종합설계_전국경진대회/PM/전략/06_근거_자료.md (Evac 인원 상한 2,000명)'
   - value: '6'
     label:
-      ko: '변환 엔진 판본(ARC1 → verA2)'
-      en: 'Engine generations (ARC1 to verA2)'
+      ko: 'ARC1부터 verA2까지 변환 엔진 판본'
+      en: 'Engine generations from ARC1 to verA2'
     source: 'V/50_프로젝트/MAGNO BIM/발표자료모음/260715_KICT_BIM센터_기술세미나/00_자료분석/핵심_인사이트_및_표현리스크.md §3; V/50_프로젝트/MAGNO BIM/MAGNO BIM 프로젝트 개요.md'
 photos:
   - src: ../../assets/photos/magno/vera2-progress-6steps.webp

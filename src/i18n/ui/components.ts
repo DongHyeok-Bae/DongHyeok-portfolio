@@ -12,6 +12,11 @@ export const components = {
   'film.toggle': { ko: '영상 멈춤', en: 'Pause video' },
   'film.paused': { ko: '멈춘 영상', en: 'Paused video' },
   'film.seconds': { ko: '{s}초', en: '{s} s' },
+  /** The sound button of a film that keeps its sound (pressed = sound on). */
+  'film.sound': { ko: '소리 켜기', en: 'Turn sound on' },
+  /** Audio samples (src/components/ui/VoiceSample.astro). */
+  'voice.play': { ko: '{label} 듣기', en: 'Play {label}' },
+  'voice.stop': { ko: '{label} 멈춤', en: 'Stop {label}' },
 
   // <Photo zoom>
   'photo.zoom': { ko: '{alt} 크게 보기', en: 'View larger: {alt}' },

@@ -3,7 +3,7 @@
 // Chapters mode (home): the current chapter (./progress.ts) gets aria-current="location", its icon
 // turns gold, its ring fills with the progress inside the chapter, and its label unfolds. The other
 // items glide to their new places and the pill stretches with a FLIP (transform only, Web Animations).
-// On phones, chapters that live in the 'more' sheet light the 'more' button instead.
+// On phones, chapters that live in the 'more' sheet are marked inside the sheet only.
 // Pages mode (work, archive, company pages): the ring of 'next' fills with the share of the page read.
 //
 // The 'more' sheet is a native popover (Esc and a press outside close it); a link inside closes it.
@@ -34,7 +34,6 @@ export function initDock(still: boolean) {
     if (c) rings.set(a.dataset.dockLink!, c);
   });
   const more = dock.querySelector<HTMLButtonElement>('[data-dock-more]');
-  const moreRing = dock.querySelector<SVGCircleElement>('[data-dock-ring-more]');
   const sheet = dock.querySelector<HTMLElement>('[data-dock-sheet]');
   const sheetLinks = Array.from(dock.querySelectorAll<HTMLAnchorElement>('[data-dock-sheet-link]'));
 
@@ -90,11 +89,8 @@ export function initDock(still: boolean) {
           if (a.dataset.dockSheetLink === id) a.setAttribute('aria-current', 'location');
           else a.removeAttribute('aria-current');
         }
-        // a chapter that lives in the 'more' sheet on phones lights the 'more' button
-        const li = links.get(id)?.closest<HTMLElement>('.dock__item');
-        const hiddenHere = Boolean(more && li && !li.hasAttribute('data-compact'));
-        more?.toggleAttribute('data-more-current', hiddenHere);
-        more?.toggleAttribute('data-ring-on', hiddenHere);
+        // a chapter that lives in the 'more' sheet on phones shows no active state in the bar: a lit
+        // 'more' button read as if the menu itself were the current page (the sheet marks it)
       };
       if (first) apply();
       else {
@@ -121,7 +117,6 @@ export function initDock(still: boolean) {
       if (!id || id !== active) return;
       const frac = chapter - base;
       setRing(rings.get(id), frac);
-      if (more?.hasAttribute('data-ring-on')) setRing(moreRing, frac);
     });
   } else {
     // ── pages: the 'next' ring shows how much of the page has been read ──

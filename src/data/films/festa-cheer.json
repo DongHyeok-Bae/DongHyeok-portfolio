@@ -1,0 +1,33 @@
+{
+  "id": "festa-cheer",
+  "label": {
+    "ko": "청년뉴턴 2026 시상식, 객석의 박수와 함성",
+    "en": "NEW:TURN 2026: applause and cheers"
+  },
+  "alt": {
+    "ko": "객석에서 휴대폰으로 찍은 청년뉴턴 2026 시상식. 무대 전경에서 화면이 당겨지며 꽃다발과 상장을 받고 인사하는 배동혁, 이어지는 객석의 박수와 함성.",
+    "en": "The NEW:TURN 2026 ceremony filmed on a phone from the audience. The view closes in from the full stage as DongHyeok Bae receives his flowers and certificate and bows, to applause and cheers from the seats."
+  },
+  "seconds": 8,
+  "size": [
+    1920,
+    1080
+  ],
+  "poster": "/films/festa-cheer/poster.webp",
+  "audio": true,
+  "sources": [
+    {
+      "src": "/films/festa-cheer/festa-cheer-1080.webm",
+      "type": "video/webm"
+    },
+    {
+      "src": "/films/festa-cheer/festa-cheer-720.mp4",
+      "type": "video/mp4",
+      "media": "(max-width: 760px)"
+    },
+    {
+      "src": "/films/festa-cheer/festa-cheer-1080.mp4",
+      "type": "video/mp4"
+    }
+  ]
+}

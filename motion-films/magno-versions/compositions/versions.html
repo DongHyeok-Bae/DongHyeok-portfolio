@@ -5,27 +5,31 @@
       inset: 0;
       overflow: hidden;
     }
+    /* mirror-balanced: the flight spans x 120-1800 (equal margins), the counter is centred on x 960 */
     #mv-ground {
-      --glow-x: 58%;
-      --glow-y: 46%;
+      --glow-x: 50%;
+      --glow-y: 50%;
+    }
+    #mv-counter {
+      position: absolute;
+      left: 0;
+      top: 70px;
+      width: 1920px;
+      display: flex;
+      justify-content: center;
+      align-items: flex-end;
+      gap: 18px;
     }
     #mv-index {
-      position: absolute;
-      left: 104px;
-      top: 104px;
-      font-size: 190px;
+      font-size: 136px;
     }
     #mv-of {
-      position: absolute;
-      left: 112px;
-      top: 312px;
       font-size: 28px;
+      line-height: 1;
+      padding-bottom: 14px;
       color: var(--ink-3);
     }
-    /* the staircase: step i at left 110 + 285 i, top 880 - 100 i (see STORYBOARD.md) */
-    #mv-cam {
-      transform-origin: 960px 540px;
-    }
+    /* the staircase: step i at left 120 + 285 i, top 900 - 100 i (see STORYBOARD.md) */
     #mv-profile {
       position: absolute;
       left: 0;
@@ -59,6 +63,14 @@
       top: 0;
       width: 255px;
       height: 40px;
+    }
+    /* the step's place, faint, always there: the flight keeps its full width while steps rebuild */
+    .mv-slab > i.socket {
+      position: absolute;
+      inset: 0;
+      border-radius: 3px;
+      background: rgb(233 194 122 / 0.07);
+      box-shadow: inset 0 0 0 1.5px rgb(233 194 122 / 0.34);
     }
     .mv-slab > b {
       position: absolute;
@@ -132,15 +144,23 @@
       color: var(--gold-hi);
       white-space: nowrap;
     }
-    .mv-grains {
+    .mv-grains,
+    .mv-fall {
       position: absolute;
       left: 0;
-      top: -150px;
       width: 255px;
-      height: 150px;
       pointer-events: none;
     }
-    .mv-grains > i {
+    .mv-grains {
+      top: -150px;
+      height: 150px;
+    }
+    .mv-fall {
+      top: 0;
+      height: 40px;
+    }
+    .mv-grains > i,
+    .mv-fall > i {
       position: absolute;
       display: block;
       width: 4px;
@@ -152,10 +172,10 @@
       opacity: 0;
     }
     #mv-spark {
-      left: 1520px;
-      top: 150px;
-      width: 300px;
-      height: 230px;
+      left: 1575px;
+      top: 200px;
+      width: 195px;
+      height: 170px;
     }
   </style>
 
@@ -163,53 +183,61 @@
     <div class="kit-ground" id="mv-ground"></div>
     <div class="kit-dust" id="mv-dust"></div>
 
-    <div class="kit-numeral kit-roll" id="mv-index">01</div>
-    <div class="kit-mono" id="mv-of">/ 06</div>
+    <div id="mv-counter">
+      <div class="kit-numeral kit-roll" id="mv-index">06</div>
+      <div class="kit-mono" id="mv-of">/ 06</div>
+    </div>
 
     <div class="kit-cam" id="mv-cam">
       <svg id="mv-profile" viewBox="0 0 1920 1080" data-layout-ignore>
-        <path id="mv-ghost" d="M110 880 H395 V780 H680 V680 H965 V580 H1250 V480 H1535 V380 H1790" />
-        <path id="mv-trace" pathLength="100" stroke-dasharray="100 120" stroke-dashoffset="110" d="M110 880 H395 V780 H680 V680 H965 V580 H1250 V480 H1535 V380 H1790" />
+        <path id="mv-ghost" d="M120 900 H405 V800 H690 V700 H975 V600 H1260 V500 H1545 V400 H1800" />
+        <path id="mv-trace" pathLength="100" stroke-dasharray="100 120" stroke-dashoffset="0" d="M120 900 H405 V800 H690 V700 H975 V600 H1260 V500 H1545 V400 H1800" />
       </svg>
 
-      <div class="mv-step" id="mv-s0" style="left: 110px; top: 880px">
+      <div class="mv-step" id="mv-s0" style="left: 120px; top: 900px">
         <div class="mv-grains"></div>
-        <div class="mv-slab"><b class="top"></b><b class="front"></b></div>
+        <div class="mv-slab"><i class="socket"></i><b class="top"></b><b class="front"></b></div>
+        <div class="mv-fall"></div>
         <div class="mv-card"><img src="assets/t0-arc1.webp" alt="" /></div>
         <div class="mv-name">ARC1</div>
         <div class="mv-date kit-mono">2025.12</div>
       </div>
-      <div class="mv-step" id="mv-s1" style="left: 395px; top: 780px">
+      <div class="mv-step" id="mv-s1" style="left: 405px; top: 800px">
         <div class="mv-grains"></div>
-        <div class="mv-slab"><b class="top"></b><b class="front"></b></div>
+        <div class="mv-slab"><i class="socket"></i><b class="top"></b><b class="front"></b></div>
+        <div class="mv-fall"></div>
         <div class="mv-card"><img src="assets/t1-ver0.webp" alt="" /></div>
         <div class="mv-name">ver0</div>
         <div class="mv-date kit-mono">2026.02</div>
       </div>
-      <div class="mv-step" id="mv-s2" style="left: 680px; top: 680px">
+      <div class="mv-step" id="mv-s2" style="left: 690px; top: 700px">
         <div class="mv-grains"></div>
-        <div class="mv-slab"><b class="top"></b><b class="front"></b></div>
+        <div class="mv-slab"><i class="socket"></i><b class="top"></b><b class="front"></b></div>
+        <div class="mv-fall"></div>
         <div class="mv-card"><img src="assets/t2-ver1.webp" alt="" /></div>
         <div class="mv-name">ver1</div>
         <div class="mv-date kit-mono">2026.04</div>
       </div>
-      <div class="mv-step" id="mv-s3" style="left: 965px; top: 580px">
+      <div class="mv-step" id="mv-s3" style="left: 975px; top: 600px">
         <div class="mv-grains"></div>
-        <div class="mv-slab"><b class="top"></b><b class="front"></b></div>
+        <div class="mv-slab"><i class="socket"></i><b class="top"></b><b class="front"></b></div>
+        <div class="mv-fall"></div>
         <div class="mv-card"><img src="assets/t3-ver15.webp" alt="" /></div>
         <div class="mv-name">ver1.3–1.5</div>
         <div class="mv-date kit-mono">2026.07</div>
       </div>
-      <div class="mv-step" id="mv-s4" style="left: 1250px; top: 480px">
+      <div class="mv-step" id="mv-s4" style="left: 1260px; top: 500px">
         <div class="mv-grains"></div>
-        <div class="mv-slab"><b class="top"></b><b class="front"></b></div>
+        <div class="mv-slab"><i class="socket"></i><b class="top"></b><b class="front"></b></div>
+        <div class="mv-fall"></div>
         <div class="mv-card"><img src="assets/t4-vera1.webp" alt="" /></div>
         <div class="mv-name">verA1</div>
         <div class="mv-date kit-mono">2026.09</div>
       </div>
-      <div class="mv-step" id="mv-s5" style="left: 1535px; top: 380px">
+      <div class="mv-step" id="mv-s5" style="left: 1545px; top: 400px">
         <div class="mv-grains"></div>
-        <div class="mv-slab"><b class="top"></b><b class="front"></b></div>
+        <div class="mv-slab"><i class="socket"></i><b class="top"></b><b class="front"></b></div>
+        <div class="mv-fall"></div>
         <div class="mv-card"><img src="assets/t5-vera2.webp" alt="" /></div>
         <div class="mv-name">verA2</div>
         <div class="mv-date kit-mono">2026.10</div>
@@ -222,48 +250,68 @@
     (function () {
       const D = 12;
       const tl = gsap.timeline({ paused: true });
+      const NI = { immediateRender: false };
+
+      // dust fades in after frame 0 and out before the end, so the loop seam is clean
       KIT.dust(tl, "#mv-dust", { duration: D, count: 46, seed: 41 });
+      tl.fromTo("#mv-dust", { opacity: 0 }, { opacity: 1, duration: 1.0, ease: "power1.out" }, 0);
+      tl.to("#mv-dust", { opacity: 0, duration: 0.8, ease: "power1.in" }, D - 0.9);
 
-      // camera: starts close on the first steps, rises with the stair, ends on the whole flight
-      KIT.push(tl, "#mv-cam", { at: 0, duration: 8.9, from: { scale: 1.2, x: 330, y: -190 }, to: { scale: 1, x: 0, y: 0 }, ease: "power2.inOut" });
-
-      // each step: sand falls and settles, the slab fills, the card rises, name and date land
-      const T = [0, 1.25, 2.7, 4.15, 5.6, 7.05];
+      // frame 0 (poster and loop seam): the whole flight, built and traced in gold.
+      // 1.0 s: the five upper steps fall back to sand (top first), their places stay faint; ARC1 remains.
+      const C = 1.0;
       const r = KIT.rng(17);
-      T.forEach((t, i) => {
+      tl.to("#mv-trace", { opacity: 0, duration: 0.4, ease: "power2.in" }, C);
+      tl.set("#mv-trace", { strokeDashoffset: 110, immediateRender: false }, C + 0.6);
+      tl.set("#mv-trace", { opacity: 1, immediateRender: false }, C + 0.6);
+      for (let i = 5; i >= 1; i--) {
+        const s = "#mv-s" + i;
+        const at = C + (5 - i) * 0.09;
+        tl.to(s + " .mv-card", { opacity: 0, y: 24, filter: "blur(8px)", duration: 0.4, ease: "power2.in" }, at);
+        tl.to([s + " .mv-name", s + " .mv-date"], { opacity: 0, filter: "blur(6px)", duration: 0.25, ease: "power2.in" }, at);
+        tl.to(s + " .mv-slab > b", { scaleX: 0, duration: 0.5, ease: "power3.in" }, at + 0.1);
+        // sand slips off the slab
+        const box = document.querySelector(s + " .mv-fall");
+        for (let g = 0; g < 16; g++) {
+          const el = document.createElement("i");
+          el.style.left = (4 + r() * 92).toFixed(1) + "%";
+          el.style.top = (r() * 70).toFixed(1) + "%";
+          box.appendChild(el);
+          const t = at + 0.12 + r() * 0.35;
+          tl.fromTo(el, { y: 0 }, { y: 60 + r() * 70, duration: 0.6 + r() * 0.2, ease: "power2.in", immediateRender: false }, t);
+          tl.to(el, { keyframes: [{ opacity: 0.85, duration: 0.1 }, { opacity: 0.85, duration: 0.25 }, { opacity: 0, duration: 0.25 }] }, t);
+        }
+      }
+
+      // then each version builds the next step: sand falls and settles, the slab fills, the card rises, name and date land
+      const T = [2.1, 3.55, 5.0, 6.45, 7.9];
+      T.forEach((t, k) => {
+        const i = k + 1;
         const step = "#mv-s" + i;
         const box = document.querySelector(step + " .mv-grains");
-        const first = i === 0;
-        // grains (made once at build, deterministic)
         for (let g = 0; g < 26; g++) {
           const el = document.createElement("i");
           el.style.left = (4 + r() * 92).toFixed(1) + "%";
           el.style.top = (r() * 40).toFixed(1) + "%";
           box.appendChild(el);
-          if (first) continue; // the first step is already built at frame 0
           const at = t - 0.15 + r() * 0.45;
           const fall = 150 - parseFloat(el.style.top) * 1.5 + 4;
-          tl.fromTo(el, { y: 0, opacity: 0 }, { y: fall, duration: 0.55 + r() * 0.2, ease: "power2.in" }, at);
+          tl.fromTo(el, { y: 0 }, { y: fall, duration: 0.55 + r() * 0.2, ease: "power2.in", immediateRender: false }, at);
           tl.to(el, { keyframes: [{ opacity: 0.9, duration: 0.15 }, { opacity: 0.9, duration: 0.35 }, { opacity: 0, duration: 0.2 }] }, at);
         }
-        const top = step + " .mv-slab > b.top";
-        const front = step + " .mv-slab > b.front";
-        const card = step + " .mv-card";
-        const name = step + " .mv-name";
-        const date = step + " .mv-date";
-        if (first) return;
-        tl.fromTo(top, { scaleX: 0 }, { scaleX: 1, duration: 0.7, ease: "power3.out" }, t + 0.25);
-        tl.fromTo(front, { scaleX: 0 }, { scaleX: 1, duration: 0.7, ease: "power3.out" }, t + 0.32);
-        tl.fromTo(card, { opacity: 0, y: 34, filter: "blur(10px)" }, { opacity: 1, y: 0, filter: "blur(0px)", duration: 0.75, ease: "expo.out" }, t + 0.45);
-        tl.fromTo(name, { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.3, ease: "power3.out" }, t + 0.7);
-        tl.fromTo(date, { opacity: 0, filter: "blur(6px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.3, ease: "power3.out" }, t + 0.8);
+        tl.fromTo(step + " .mv-slab > b.top", { scaleX: 0 }, { scaleX: 1, duration: 0.7, ease: "power3.out", ...NI }, t + 0.25);
+        tl.fromTo(step + " .mv-slab > b.front", { scaleX: 0 }, { scaleX: 1, duration: 0.7, ease: "power3.out", ...NI }, t + 0.32);
+        tl.fromTo(step + " .mv-card", { opacity: 0, y: 34, filter: "blur(10px)" }, { opacity: 1, y: 0, filter: "blur(0px)", duration: 0.75, ease: "expo.out", ...NI }, t + 0.45);
+        tl.fromTo(step + " .mv-name", { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.3, ease: "power3.out", ...NI }, t + 0.7);
+        tl.fromTo(step + " .mv-date", { opacity: 0, filter: "blur(6px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.3, ease: "power3.out", ...NI }, t + 0.8);
       });
 
-      KIT.roll(tl, "#mv-index", ["01", "02", "03", "04", "05", "06"], T.slice(1).map((t) => t + 0.45));
+      // counter: 06 at frame 0, back to 01 with the fall, then one per new step
+      KIT.roll(tl, "#mv-index", ["06", "01", "02", "03", "04", "05", "06"], [C + 0.45, ...T.map((t) => t + 0.45)]);
 
-      // the climb traced in gold, then glints on the latest step
-      tl.fromTo("#mv-trace", { strokeDashoffset: 110 }, { strokeDashoffset: 0, duration: 1.6, ease: "power2.inOut" }, 8.6);
-      KIT.sparkle(tl, "#mv-spark", { at: 9.7, count: 8, seed: 5, spread: 1.0 });
+      // the climb traced in gold again, then glints on the latest step; hold (= frame 0)
+      tl.fromTo("#mv-trace", { strokeDashoffset: 110 }, { strokeDashoffset: 0, duration: 1.6, ease: "power2.inOut", ...NI }, 9.2);
+      KIT.sparkle(tl, "#mv-spark", { at: 9.9, count: 8, seed: 5, spread: 0.9 }); // last glint gone by 11.7 s (clean loop seam)
 
       window.__timelines["versions"] = tl;
     })();

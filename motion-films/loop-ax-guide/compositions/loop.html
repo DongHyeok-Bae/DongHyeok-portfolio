@@ -1,0 +1,77 @@
+<template>
+  <style>
+    #root {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+    }
+    #ag-phone {
+      left: 60px;
+      top: 83px;
+      --phone-w: 600px;
+      --phone-ar: 600 / 1115;
+    }
+    #ag-screen {
+      --screen-bg: #1c1c1f;
+      --status-h: 34px;
+    }
+    #ag-screen .kit-status {
+      height: 34px;
+      min-height: 34px;
+    }
+    #ag-shot {
+      --ar: 598 / 1080;
+    }
+    #ag-start {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      opacity: 0;
+    }
+  </style>
+
+  <div id="root" data-composition-id="loop" data-width="720" data-height="1280">
+    <div class="kit-ground" id="ag-ground" style="--glow-x: 50%; --glow-y: 50%"></div>
+    <div class="kit-dust" id="ag-dust"></div>
+    <div class="kit-phone" id="ag-phone" data-layout-allow-overflow>
+      <div class="kit-phone__screen">
+        <div class="kit-screen" id="ag-screen">
+          <div class="kit-status"></div>
+          <div class="kit-shot" id="ag-shot">
+            <!-- real screen recording: the camera guide on the extinguisher body (AX 자율안전점검, 2026-08 E2E test) -->
+            <video
+              id="ag-clip"
+              class="clip"
+              src="assets/shoot.mp4"
+              muted
+              playsinline
+              data-start="0"
+              data-duration="7.2"
+              data-track-index="2"
+              data-hf-media-start-basis="local"
+            ></video>
+            <img id="ag-start" src="assets/start.webp" alt="" />
+            <div class="kit-sparkles" id="ag-spark" style="left: 22%; top: 30%; width: 56%; height: 40%"></div>
+          </div>
+        </div>
+        <div class="kit-phone__home kit-phone__home--light"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      // 7.2 s: the recording carries the step (white guide → green → red while the phone shakes → orange →
+      // green, 2 · 1 countdown → auto capture → 촬영 완료). A few gold glints mark the capture, and the
+      // recording's own first frame fades back in over the last 0.35 s, so the loop closes on frame 0.
+      const D = 7.2;
+      const tl = gsap.timeline({ paused: true });
+      LOOP.dust(tl, "#ag-dust", { duration: D, seed: 13, count: 30 });
+      KIT.sparkle(tl, "#ag-spark", { at: 6.05, count: 6, seed: 3, life: 0.75, spread: 0.45, size: [16, 30] });
+      tl.fromTo("#ag-start", { opacity: 0 }, { opacity: 1, duration: 0.35, ease: "power1.inOut", immediateRender: true }, D - 0.35);
+      window.__timelines["loop"] = tl;
+    })();
+  </script>
+</template>

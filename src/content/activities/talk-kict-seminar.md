@@ -10,8 +10,8 @@ title:
   ko: '한국건설기술연구원 BIM센터 기술세미나 발표'
   en: 'Technical seminar talk at the KICT BIM Center'
 line:
-  ko: '「이미지 도면을 다시 그리지 않고, 바로 쓰는 건물 데이터로」. MAGNO 변환 방식과 판본 변천 발표.'
-  en: '"From image drawings to usable building data, without redrawing": MAGNO''s conversion approach and version history.'
+  ko: '「이미지 도면을 다시 그리지 않고, 바로 쓰는 건물 데이터로」. MAGNO BIM 변환 방식과 판본 변천 발표.'
+  en: '"From image drawings to usable building data, without redrawing": MAGNO BIM''s conversion approach and version history.'
 host:
   ko: '한국건설기술연구원(KICT) BIM센터'
   en: 'BIM Center, Korea Institute of Civil Engineering and Building Technology (KICT)'
@@ -35,8 +35,8 @@ photos:
     kind: screen
   - src: '../../assets/photos/awards-magno/kict-seminar-versions.webp'
     alt:
-      ko: 'MAGNO 파이프라인 ver1, ver1.3, ver1.5를 단계별로 비교한 장표'
-      en: 'Slide comparing MAGNO pipeline versions ver1, ver1.3 and ver1.5 step by step'
+      ko: 'MAGNO BIM 파이프라인 ver1, ver1.3, ver1.5를 단계별로 비교한 장표'
+      en: 'Slide comparing MAGNO BIM pipeline versions ver1, ver1.3 and ver1.5 step by step'
     caption:
       ko: '파이프라인 세 판본 비교 장표'
       en: 'Three pipeline versions compared'

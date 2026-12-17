@@ -30,6 +30,7 @@ export const archive = {
   'archive.year.all': { ko: '모든 연도', en: 'All years' },
   /** Accessible name of one year on the axis: the year and how many activities started in it. */
   'archive.year.sr': { ko: '{year}년, {n}건', en: '{year}, {n} activities' },
+  'archive.year.sr.one': { ko: '{year}년, 1건', en: '{year}, 1 activity' },
 
   // ── the count in the head (it follows the filters) ──
   'archive.count.label': { ko: '활동', en: 'activities' },

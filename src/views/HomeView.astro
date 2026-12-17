@@ -45,7 +45,7 @@ const markerBefore: Partial<Record<HomeChapterId, 'river' | 'summit'>> = { resea
 
 <Base lang={lang}>
   <World slot="world" />
-  <Header slot="header" lang={lang} home chapters={homeChapters} />
+  <Header slot="header" lang={lang} home />
   <Chrome slot="chrome" lang={lang} chapters={homeChapters} />
 
   {
@@ -61,6 +61,6 @@ const markerBefore: Partial<Record<HomeChapterId, 'river' | 'summit'>> = { resea
     })
   }
 
-  <Footer slot="footer" lang={lang} />
+  <Footer slot="footer" lang={lang} links={false} />
   <Lightbox lang={lang} />
 </Base>

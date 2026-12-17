@@ -12,5 +12,5 @@ export const hero = {
     en: 'DongHyeok Bae holding MAGNO handouts beside a robot arm at a green exhibition booth',
   },
   /** Accessible name of the counter line under the summary (three company facts). */
-  'hero.facts.label': { ko: '매그노(MAGNO) 주요 수치', en: 'MAGNO in numbers' },
+  'hero.facts.label': { ko: '주요 수치', en: 'In numbers' },
 } as const satisfies Record<`hero.${string}`, Pair>;

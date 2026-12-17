@@ -61,9 +61,11 @@ function rescale(kind: string) {
   });
   const max = Math.max(1, ...counts);
   const sr = axis.dataset.sr;
+  const srOne = axis.dataset.srOne;
   years.forEach((btn, i) => {
     const n = counts[i];
-    if (sr) btn.setAttribute('aria-label', sr.replace('{year}', btn.dataset.yaYear ?? '').replace('{n}', String(n)));
+    const tpl = n === 1 && srOne ? srOne : sr;
+    if (tpl) btn.setAttribute('aria-label', tpl.replace('{year}', btn.dataset.yaYear ?? '').replace('{n}', String(n)));
     btn.style.setProperty('--h', n === 0 ? '0' : Math.max(0.06, n / max).toFixed(3));
     btn.toggleAttribute('data-none', n === 0);
     const label = btn.querySelector<HTMLElement>('[data-ya-n]');
@@ -103,4 +105,21 @@ if (list && countEl) {
     countEl.textContent = '0';
     intro = window.setTimeout(() => countTo(shownNow, 1100), 450);
   }
+}
+
+// ── the kind filter on phones: a sideways scroller. Its right edge fades until the end is reached
+//    (CSS, [data-at-end]), and the chosen segment scrolls into view ──
+if (kinds) {
+  const edge = () => kinds.toggleAttribute('data-at-end', kinds.scrollLeft + kinds.clientWidth >= kinds.scrollWidth - 4);
+  kinds.addEventListener('scroll', edge, { passive: true });
+  window.addEventListener('resize', edge, { passive: true });
+  edge();
+  const showPressed = () => {
+    const on = kinds.querySelector<HTMLElement>('[aria-pressed="true"]');
+    if (!on || kinds.scrollWidth <= kinds.clientWidth) return;
+    const left = on.offsetLeft - (kinds.clientWidth - on.offsetWidth) / 2;
+    kinds.scrollTo({ left: Math.max(0, left), behavior: reduced() ? 'auto' : 'smooth' });
+  };
+  list?.addEventListener('ui:filter', showPressed);
+  showPressed();
 }

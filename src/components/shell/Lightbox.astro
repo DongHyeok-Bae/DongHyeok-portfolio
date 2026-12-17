@@ -22,8 +22,9 @@ const { lang = 'ko' } = Astro.props;
   <div class="lb__stage" data-lb-stage>
     <img class="lb__img" data-lb-img src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" alt="" decoding="async" draggable="false" />
   </div>
-  <div class="lb__bar">
-    <p class="lb__count" data-lb-count aria-live="polite"></p>
+  <!-- one polite live region: moving to another photo announces its number and its caption -->
+  <div class="lb__bar" aria-live="polite" aria-atomic="true">
+    <p class="lb__count" data-lb-count></p>
     <p class="lb__caption" data-lb-caption></p>
   </div>
   <button class="lb__btn lb__btn--prev" type="button" data-lb-prev aria-label={t(lang, 'lightbox.prev')}>
@@ -113,14 +114,14 @@ const { lang = 'ko' } = Astro.props;
     color: var(--gold-hi);
   }
 
+  /* the whole caption: a long one scrolls inside the bar instead of ending in '…' */
   .lb__caption {
+    max-height: min(9em, 24vh);
+    overflow-y: auto;
+    overscroll-behavior: contain;
     font-size: var(--fs-body);
     line-height: 1.45;
     color: var(--ink-2);
-    display: -webkit-box;
-    -webkit-line-clamp: 2;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
   }
 
   .lb__btn {

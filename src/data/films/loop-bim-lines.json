@@ -1,0 +1,32 @@
+{
+  "id": "loop-bim-lines",
+  "label": {
+    "ko": "MAGNO BIM: 벽 마스크·중심선·마스터",
+    "en": "MAGNO BIM: wall mask, centreline, master"
+  },
+  "alt": {
+    "ko": "같은 남산 1층 도면 가운데 부분의 세 결과가 위에서부터 차례로 바뀌는 장면. 01 벽 마스크, 02 1px 벽 중심선, 03 마스터 JSON 다시 그리기(벽·문 금색, 창 하늘색).",
+    "en": "The core of the same Namsan 1F plan, swept from the top through three results: 01 the wall mask, 02 one-pixel wall centrelines, 03 the master JSON redraw (walls and doors in gold, windows in pale blue)."
+  },
+  "seconds": 7.5,
+  "size": [
+    1280,
+    720
+  ],
+  "poster": "/films/loop-bim-lines/poster.webp",
+  "sources": [
+    {
+      "src": "/films/loop-bim-lines/loop-bim-lines-1080.webm",
+      "type": "video/webm"
+    },
+    {
+      "src": "/films/loop-bim-lines/loop-bim-lines-720.mp4",
+      "type": "video/mp4",
+      "media": "(max-width: 760px)"
+    },
+    {
+      "src": "/films/loop-bim-lines/loop-bim-lines-1080.mp4",
+      "type": "video/mp4"
+    }
+  ]
+}

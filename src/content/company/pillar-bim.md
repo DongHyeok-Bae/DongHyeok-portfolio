@@ -1,12 +1,12 @@
 ---
 kind: pillar
-order: 1
+order: 2
 title:
-  ko: 'MAGNO BIM'
-  en: 'MAGNO BIM'
+  ko: 'MAGNO BIM · 자체 AX'
+  en: 'MAGNO BIM: in-house AX'
 oneLiner:
-  ko: '층별 평면도 이미지를 3D 모델·IFC4로 변환하고 같은 모델에서 피난 계산.'
-  en: 'Floor-plan images, one per storey, become a 3D model and IFC4 file; evacuation runs on the same model.'
+  ko: '층별 평면도 이미지에서 3D 모델·IFC4 파일 생성, 같은 모델로 피난 계산. magno.kr 운영.'
+  en: 'Floor-plan images, one per storey, become a 3D model and IFC4 file; evacuation runs on the same model. Live at magno.kr.'
 works: ['magno-bim', '2dto3d']
 photos:
   - src: ../../assets/photos/magno/vera2-result-ifc-digeut.webp

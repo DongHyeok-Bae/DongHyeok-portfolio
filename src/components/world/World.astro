@@ -7,8 +7,7 @@
 //   <World slot="world" scene="research" />   pages without chapters: hold one scene
 //
 // scene: top | magno | clients | products | river | research | build | proof | summit | contact
-//        (src/world/config.ts SCENE_P). The pre-overhaul ids work | path | craft still work
-//        and map to clients | products | build until the old pages are gone.
+//        (src/world/config.ts SCENE_P).
 // How the rest of the site talks to it: see the header of src/world/index.ts. In short, the world
 // lights the UI (<html> --world-glow, --world-star-x/-y, data-world-ready) and the UI throws sand
 // into the world (document events 'world:pulse' {x, y}, 'world:burst' {strength}). This component

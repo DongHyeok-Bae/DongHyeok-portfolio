@@ -82,7 +82,7 @@ const uid = nextId();
   /* a tread is a slab of packed sand with a dark top, like the steps in the world behind */
   .mg .tp {
     fill: #0b1831;
-    stroke: var(--star-40);
+    stroke: rgb(238 243 255 / 0.4);
     stroke-width: 1;
   }
 
@@ -103,7 +103,7 @@ const uid = nextId();
   }
 
   .mg .dr {
-    stroke: var(--star-20);
+    stroke: var(--line-20);
     stroke-width: 1;
     stroke-dasharray: 2 4;
   }
@@ -111,12 +111,12 @@ const uid = nextId();
   /* ── 01 sheet ───────────────────────────────────────────────────────── */
   .mg .sh {
     fill: rgb(213 224 255 / 0.11);
-    stroke: var(--star-40);
+    stroke: rgb(238 243 255 / 0.4);
     stroke-width: 1;
   }
 
   .mg .ik {
-    stroke: var(--star-80);
+    stroke: rgb(238 243 255 / 0.8);
     stroke-width: 0.9;
     stroke-linecap: butt;
   }
@@ -160,7 +160,7 @@ const uid = nextId();
   }
 
   .mg .md {
-    stroke: var(--sand);
+    stroke: var(--sand-lit);
     stroke-linecap: butt;
   }
 
@@ -189,7 +189,7 @@ const uid = nextId();
 
   /* ── 03 / 04 vector ─────────────────────────────────────────────────── */
   .mg .vl {
-    stroke: var(--star);
+    stroke: var(--ink);
     stroke-width: 1.15;
     stroke-linecap: butt;
   }
@@ -200,7 +200,7 @@ const uid = nextId();
   }
 
   .mg .dm {
-    stroke: var(--sand);
+    stroke: var(--sand-lit);
     stroke-width: 1.1;
     stroke-linecap: butt;
   }
@@ -208,13 +208,13 @@ const uid = nextId();
   /* ── 05 – 07 building ───────────────────────────────────────────────── */
   .mg .sa {
     fill: #0a1630;
-    stroke: var(--star-20);
+    stroke: var(--line-20);
     stroke-width: 1;
   }
 
   .mg .se {
     fill: #050e20;
-    stroke: var(--star-20);
+    stroke: var(--line-20);
     stroke-width: 0.75;
   }
 
@@ -233,7 +233,7 @@ const uid = nextId();
   }
 
   .mg .ft {
-    fill: var(--star);
+    fill: var(--ink);
   }
 
   .mg .pw {
@@ -242,7 +242,7 @@ const uid = nextId();
   }
 
   .mg .pd {
-    fill: var(--sand);
+    fill: var(--sand-lit);
   }
 
   .mg .wv,
@@ -253,7 +253,7 @@ const uid = nextId();
   }
 
   .mg .wb {
-    stroke: var(--star-40);
+    stroke: rgb(238 243 255 / 0.4);
     stroke-width: 1;
   }
 
@@ -282,16 +282,16 @@ const uid = nextId();
   }
 
   .mg .fr {
-    stroke: var(--sand);
+    stroke: var(--sand-lit);
     stroke-width: 1.1;
   }
 
   .mg .fr2 {
-    fill: var(--sand-30);
+    fill: rgb(233 194 122 / 0.3);
   }
 
   .mg .ff {
-    fill: var(--sand);
+    fill: var(--sand-lit);
   }
 
   .mg .gh {
@@ -305,7 +305,7 @@ const uid = nextId();
     font-family: var(--font-sans);
     font-size: var(--fs);
     font-weight: var(--fw-medium);
-    fill: var(--star);
+    fill: var(--ink);
     stroke: rgb(2 10 24 / 0.9);
     stroke-width: 2.5px;
     paint-order: stroke;
@@ -327,15 +327,15 @@ const uid = nextId();
   .mg .fmt {
     font-family: var(--font-mono);
     font-weight: var(--fw-regular);
-    fill: var(--star-60);
+    fill: rgb(238 243 255 / 0.62);
   }
 
   .mg .lgt {
-    fill: var(--star-80);
+    fill: rgb(238 243 255 / 0.8);
   }
 
   .mg .ld {
-    stroke: var(--star-40);
+    stroke: rgb(238 243 255 / 0.4);
     stroke-width: 1;
   }
 
@@ -359,10 +359,10 @@ const uid = nextId();
     width: 2.5rem;
     height: 2.5rem;
     padding: 0;
-    border: var(--line) solid var(--star-20);
+    border: var(--line) solid var(--line-20);
     border-radius: var(--r-pill);
-    background: var(--night-60);
-    color: var(--star-80);
+    background: var(--veil-70);
+    color: rgb(238 243 255 / 0.8);
     cursor: pointer;
     transition:
       border-color var(--dur-fast) var(--ease),
@@ -370,8 +370,8 @@ const uid = nextId();
   }
 
   .mg__toggle:hover {
-    border-color: var(--star);
-    color: var(--star);
+    border-color: var(--ink);
+    color: var(--ink);
   }
 
   .mg__toggle[aria-pressed='true'] .mg__pause,

@@ -161,11 +161,20 @@ function fontString(cs: CSSStyleDeclaration) {
   return `${cs.fontStyle} ${cs.fontWeight} ${stretch}${cs.fontSize} ${cs.fontFamily}`;
 }
 
-/** Wait for the heading's own face (subset fonts can arrive late), at most 1.2 s. */
+/**
+ * Wait for the heading's own face (subset fonts can arrive late), at most 1.2 s. It waits for the
+ * loads the page has already started (document.fonts.ready) and never asks for faces itself:
+ * document.fonts.load() would fetch every face whose unicode-range touches the text, the package
+ * slices the site subset already covers included.
+ */
 async function fontOf(el: HTMLElement) {
-  if (!document.fonts?.load) return;
-  const font = fontString(getComputedStyle(el));
-  await Promise.race([document.fonts.load(font, el.textContent || 'A').catch(() => null), new Promise((r) => setTimeout(r, 1200))]);
+  if (!document.fonts) return;
+  try {
+    if (document.fonts.check(fontString(getComputedStyle(el)), el.textContent || 'A')) return;
+  } catch {
+    /* an odd font string: just wait below */
+  }
+  await Promise.race([document.fonts.ready.catch(() => null), new Promise((r) => setTimeout(r, 1200))]);
 }
 
 interface Glyphs {
@@ -292,9 +301,10 @@ function pick(a: number[], k: number): number[] {
 
 /** The guide star on screen (viewport px), from the world's light; null without the world. */
 function starPoint(): [number, number] | null {
-  const cs = getComputedStyle(root);
-  const x = parseFloat(cs.getPropertyValue('--world-star-x'));
-  const y = parseFloat(cs.getPropertyValue('--world-star-y'));
+  // published by the world (src/world/index.ts) on window.__world, never as a style (no recalc)
+  const star = (window as Window & { __world?: { star?: { x: number; y: number } } }).__world?.star;
+  if (!star) return null;
+  const { x, y } = star;
   if (!Number.isFinite(x) || !Number.isFinite(y)) return null;
   return [(x / 100) * window.innerWidth, (y / 100) * window.innerHeight];
 }

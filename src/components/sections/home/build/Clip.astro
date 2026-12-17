@@ -38,7 +38,6 @@ const label = pick(clip.label, lang);
     class="bd-clip__toggle"
     type="button"
     data-bd-clip-toggle
-    aria-pressed="false"
     data-label-play={`${t(lang, 'action.play')}: ${label}`}
     data-label-pause={`${t(lang, 'action.pause')}: ${label}`}
     aria-label={`${t(lang, 'action.play')}: ${label}`}
@@ -58,7 +57,6 @@ const label = pick(clip.label, lang);
       fig.dataset.state = playing ? 'playing' : 'idle';
       const btn = fig.querySelector<HTMLElement>('[data-bd-clip-toggle]');
       if (!btn) return;
-      btn.setAttribute('aria-pressed', String(playing));
       const label = playing ? btn.dataset.labelPause : btn.dataset.labelPlay;
       if (label) btn.setAttribute('aria-label', label);
     };

@@ -25,18 +25,18 @@ result:
 facts:
   - value: '66'
     label:
-      ko: '1층–2층 간섭 검출'
-      en: 'Clashes found, level 1–2'
+      ko: '1층과 2층 사이에서 찾은 간섭'
+      en: 'Clashes found between levels 1 and 2'
     source: 'V/40_학습/대학/경희대학교/2024/2학기/건축BIM/내_산출물/Villa Savoye 기말 프로젝트/Villa Savoye 기말 프로젝트 기록.md'
   - value: '101'
     label:
-      ko: '2층–3층 간섭 검출'
-      en: 'Clashes found, level 2–3'
+      ko: '2층과 3층 사이에서 찾은 간섭'
+      en: 'Clashes found between levels 2 and 3'
     source: 'V/40_학습/대학/경희대학교/2024/2학기/건축BIM/내_산출물/Villa Savoye 기말 프로젝트/Villa Savoye 기말 프로젝트 기록.md'
   - value: 'A101 · A102'
     label:
-      ko: '일람표 · 재료 수량 산출 시트'
-      en: 'Schedule and material takeoff sheets'
+      ko: '일람표 시트와 재료 수량 산출 시트'
+      en: 'Schedule sheet and material takeoff sheet'
     source: 'V/40_학습/대학/경희대학교/2024/2학기/건축BIM/내_산출물/Villa Savoye 기말 프로젝트/Villa Savoye 기말 프로젝트 기록.md'
 stack: []
 tools: ['Revit', 'Navisworks', 'AutoCAD']

@@ -11,21 +11,21 @@ title:
   ko: 'LLM 에이전트 대 자체 파이프라인 비교 실험'
   en: 'LLM agent vs in-house pipeline'
 line:
-  ko: '같은 평면도 5장으로 비교. 요소 완전성 육안 감사 82.0 대 44.2로 자체 판 열세, 이후 LLM 판독 판(verA)으로 전환.'
-  en: 'Same five floor plans. The in-house version trailed on element completeness (visual audit 82.0 vs 44.2); MAGNO then moved to an LLM-reading version (verA).'
+  ko: '같은 평면도 5장 비교. 요소 완전성 82.0 대 44.2로 자체 판 열세, LLM 판독 판(verA)으로 전환.'
+  en: 'Five floor plans compared: the in-house version scored 44.2 to the LLM''s 82.0 on completeness, so MAGNO BIM moved to an LLM-reading version (verA).'
 role:
   ko: '실험 설계·평가'
   en: 'Test design and scoring'
 facts:
   - value: '82.0 / 44.2'
     label:
-      ko: '요소 완전성 육안 감사(LLM / 자체 ver1)'
-      en: 'Visual completeness audit (LLM / in-house v1)'
+      ko: 'LLM과 자체 ver1의 요소 완전성 육안 감사 점수'
+      en: 'Visual completeness audit, LLM and in-house v1'
     source: 'V/50_프로젝트/MAGNO BIM/발표자료모음/260715_KICT_BIM센터_기술세미나/04_Frontier_AI_Model_vs_MAGNO_벤치마크/GPT-5.6_Sol_vs_MAGNO_벤치마크.md'
   - value: '5 / 4'
     label:
-      ko: 'MasterJSON을 만든 도면 수(LLM / 자체 ver1)'
-      en: 'Plans with a MasterJSON (LLM / in-house v1)'
+      ko: 'LLM과 자체 ver1이 MasterJSON을 만든 도면 수'
+      en: 'Plans turned into MasterJSON, LLM and in-house v1'
     source: 'V/50_프로젝트/MAGNO BIM/발표자료모음/260715_KICT_BIM센터_기술세미나/04_Frontier_AI_Model_vs_MAGNO_벤치마크/GPT-5.6_Sol_vs_MAGNO_벤치마크.md'
 photos:
   - src: '../../assets/photos/research/llm-compare-namsan-1f.webp'

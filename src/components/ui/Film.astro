@@ -5,6 +5,10 @@
 //   <Film id="talksensei" lang={lang} frame="phone" />      ← … or wrap it in a DeviceFrame
 //   <Film id="magno-convert" lang={lang} caption={false} /> ← no visible label line
 //
+// A film with `audio: true` (the award-night cheer) keeps its sound but starts muted like every film;
+// a second button turns the sound on (pressed = sound on). Only one film is heard at a time, and the
+// sound goes off again when the film leaves the screen.
+//
 // Renders nothing when the film has not been made yet (no src/data/films/<id>.json).
 // Playback (src/scripts/ui/film.ts): muted, plays only while half or more is on screen, pauses off
 // screen and in hidden tabs, the pause button wins, reduced motion shows the poster only (the button
@@ -41,6 +45,9 @@ const sources = film ? [...film.sources.filter((s) => s.media), ...film.sources.
 const label = film ? pick(film.label, lang) : '';
 const alt = film ? pick(film.alt, lang) : '';
 const Wrap = frame === 'none' ? Fragment : DeviceFrame;
+// the poster is set by film.ts when the film comes within about a screen (it was fetched on the first
+// view for every film on the page); a 960 px copy sits next to each 1920 px poster
+const posterSmall = film && /^\/films\/[^/]+\/poster\.webp$/.test(film.poster) ? film.poster.replace(/poster\.webp$/, 'poster-960.webp') : undefined;
 const wrapProps = frame === 'none' ? {} : { kind: frame, ratio: film ? `${film.size[0]} / ${film.size[1]}` : undefined };
 ---
 
@@ -48,7 +55,7 @@ const wrapProps = frame === 'none' ? {} : { kind: frame, ratio: film ? `${film.s
   film && (
     <figure class:list={['film', className]} data-film data-state="idle" data-framed={frame !== 'none' ? '' : undefined}>
       <Wrap {...wrapProps}>
-        <div class="film__stage" style={`aspect-ratio:${film.size[0]} / ${film.size[1]}`}>
+        <div class="film__stage" style={`aspect-ratio:${film.size[0]} / ${film.size[1]};--film-poster:url("${posterSmall ?? film.poster}")`}>
           <video
             class="film__video"
             muted
@@ -57,7 +64,8 @@ const wrapProps = frame === 'none' ? {} : { kind: frame, ratio: film ? `${film.s
             preload="none"
             disablepictureinpicture
             disableRemotePlayback
-            poster={film.poster}
+            data-poster={film.poster}
+            data-poster-small={posterSmall}
             width={film.size[0]}
             height={film.size[1]}
             aria-label={label}
@@ -67,6 +75,15 @@ const wrapProps = frame === 'none' ? {} : { kind: frame, ratio: film ? `${film.s
               <source src={s.src} type={s.type} media={s.media} />
             ))}
           </video>
+          {/* the sound button sits left of the play button: it comes first, so Tab runs left to right */}
+          {
+            film.audio && (
+              <button class="film__toggle film__sound" type="button" data-film-sound aria-pressed="false" aria-label={t(lang, 'film.sound')}>
+                <Icon name="sound-off" size={18} class="film__icon film__icon--muted" />
+                <Icon name="sound-on" size={18} class="film__icon film__icon--sound" />
+              </button>
+            )
+          }
           <button class="film__toggle" type="button" data-film-toggle aria-pressed="false" aria-label={t(lang, 'film.toggle')}>
             <Icon name="pause" size={18} class="film__icon film__icon--pause" />
             <Icon name="play" size={18} class="film__icon film__icon--play" />
@@ -186,6 +203,42 @@ const wrapProps = frame === 'none' ? {} : { kind: frame, ratio: film ? `${film.s
     display: none;
   }
 
+  /* the sound button sits left of the play button */
+  .film__sound {
+    right: calc(var(--space-3) + 2.75rem + var(--space-2));
+  }
+
+  .film :global(.film__icon--sound) {
+    display: none;
+  }
+
+  .film[data-sound] :global(.film__icon--sound) {
+    display: block;
+  }
+
+  .film[data-sound] :global(.film__icon--muted) {
+    display: none;
+  }
+
+  .film[data-sound] .film__sound {
+    border-color: var(--gold-hi);
+    opacity: 1;
+  }
+
+  /* phones: the films put their devices low and to the right; the button moves to the top corner so
+     it never sits on the phone in the film */
+  @media (max-width: 39.99rem) {
+    .film__toggle {
+      top: var(--space-2);
+      right: var(--space-2);
+      bottom: auto;
+    }
+
+    .film__sound {
+      right: calc(var(--space-2) + 2.75rem + var(--space-2));
+    }
+  }
+
   .film__caption {
     display: flex;
     flex-wrap: wrap;
@@ -208,7 +261,12 @@ const wrapProps = frame === 'none' ? {} : { kind: frame, ratio: film ? `${film.s
     color: var(--ink-3);
   }
 
-  /* no script: the native poster stays, the button cannot do anything */
+  /* no script: the poster as the stage's picture (the video has no poster attribute until film.ts
+     sets it), and the button cannot do anything */
+  :global(html:not(.js)) .film__stage {
+    background: var(--abyss) var(--film-poster) center / cover no-repeat;
+  }
+
   :global(html:not(.js)) .film__toggle {
     display: none;
   }

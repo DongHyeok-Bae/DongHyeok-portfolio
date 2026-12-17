@@ -5,12 +5,14 @@
 //                        stage with a mask wipe and a gold seam (SplitStage / StageStep, split.ts)
 //   right (the flow)     kicker and role (small, in the sky) · giant title, a ghost that fills with
 //                        ink on arrival · one line
-//                        problem / approach / result as three numbered rows   (stage: the first film)
+//                        problem / approach / result as three numbered rows   (stage: the first film,
+//                                                                              or the first clip)
 //                        facts as giant numerals, the unit small on the number
-//                        versions as a rising staircase                        (stage: a versions film)
-//                        gallery: up to 8 key pictures, films and clips, one step each, the caption
-//                        set on the world (stage: that media); the rest in a compact grid of
-//                        thumbnails that open the Lightbox
+//                        versions as a rising staircase                        (stage: a versions film
+//                                                                              or a rounds film)
+//                        gallery: up to 9 key pictures, films and clips in story order, one step
+//                        each, the caption set on the world (stage: that media); the rest in a
+//                        compact grid of thumbnails that open the Lightbox
 //                        stack as a flowing band, tools as a tag line, the details table
 //   then                 the full-width 'next work' panel (sand transition)
 //   phones / tablets     nothing is pinned: the cover first, then each step's media above its words
@@ -20,7 +22,8 @@
 // Rollout (2026-12-17): fact labels are plain one-liners and units ride on the value (label.ts);
 // the stage photos are picked per work and the grid is never one or two leftovers (gallery.ts);
 // long version lists fold their older steps (VersionStairs); on phones a picture never takes more
-// than about two thirds of the screen (WorkMedia).
+// than about two thirds of the screen (WorkMedia). A panel without media of its own is a plain section
+// (the stage keeps what it shows instead of going blank).
 //
 // The world holds the station of the work's home chapter (lib/content.ts sceneOfWork). The dock
 // shows home / previous / next / archive. Never render `source` or `needsConfirm`.
@@ -44,7 +47,7 @@ import VersionStairs from '../components/sections/work/VersionStairs.astro';
 import NextWork from '../components/sections/work/NextWork.astro';
 import { fitTitle } from '../components/sections/work/fit';
 import { splitCaption, splitValue } from '../components/sections/work/label';
-import { planGallery } from '../components/sections/work/gallery';
+import { fileName, planGallery } from '../components/sections/work/gallery';
 import Photo from '../components/ui/Photo.astro';
 import { pick, pickOpt, t, type Lang, type UiKey } from '../i18n';
 import {
@@ -60,6 +63,7 @@ import {
   works,
   type Work,
 } from '../lib/content';
+import { getCollection } from 'astro:content';
 import './layout.css';
 
 interface Props {
@@ -89,11 +93,20 @@ const story = (['problem', 'approach', 'result'] as const)
   .map((k) => ({ k, text: pickOpt(d[k], lang) }))
   .filter((s): s is { k: 'problem' | 'approach' | 'result'; text: string } => Boolean(s.text));
 
-// ── films: the first goes with the story, a versions film with the versions, the rest into the gallery ──
+// ── films: the first goes with the story, a versions film (or the rounds of a client job) with the
+//    versions or timeline, the rest into the gallery ──
 const filmIds = filmIdsOf(entry);
-const versionsFilm = filmIds.find((id) => /versions/.test(id));
+const versionsFilm = filmIds.find((id) => /versions|rounds/.test(id));
 const storyFilm = filmIds.find((id) => id !== versionsFilm);
 const moreFilms = filmIds.filter((id) => id !== storyFilm && id !== versionsFilm);
+// a work without films tells its story beside its first clip (a process recording), if it has one
+const storyClip = storyFilm ? undefined : d.clips[0];
+const galleryClips = d.clips.filter((c) => c !== storyClip);
+const storyMedia: WorkMediaItem | undefined = storyFilm
+  ? { type: 'film', id: storyFilm }
+  : storyClip
+    ? { type: 'clip', clip: storyClip }
+    : undefined;
 
 // ── facts as giant numerals, each sized to fit the column; the unit written on the value
 //    ('17–40 min', '0.85 t') sits small on the number, in the page's language (label.ts) ──
@@ -105,10 +118,12 @@ const facts = d.facts.map((f) => {
   return { value, unit, tight, label: pick(f.label, lang), count: countOf(value) !== null, fit: Math.min(40, 92 / em).toFixed(1) };
 });
 
-// ── gallery: up to 8 steps on the stage (the photos that carry the work, then the films and clips
-//    not used above), the other photos in a compact grid (sections/work/gallery.ts). A caption's
-//    trailing aside ('(verA1)') is a quiet note; a leading step number of the work's own flow ('01 책
-//    입력') gives way to the gallery's count; a photo credit shows where it changes, not on every step. ──
+// ── gallery: up to 9 steps on the stage (a work's own story order, or the photos that carry the work
+//    and then the films and clips not used above), the other photos in a compact grid
+//    (sections/work/gallery.ts). A caption's trailing aside ('(verA1)') is a quiet note; a leading
+//    step number of the work's own flow ('01 책 입력') gives way to the gallery's count; a film's label
+//    loses the page title it starts with ('AX 자율안전점검: 안내선 촬영' → '안내선 촬영'); a photo
+//    credit shows where it changes, not on every step. ──
 interface Shot {
   media: WorkMediaItem;
   caption?: string;
@@ -120,24 +135,47 @@ const captionOf = (text: string | undefined) => {
   const { text: caption, note } = splitCaption(text.replace(/^0\d\s+(?=\D)/, ''));
   return { caption, note };
 };
-const motionShots: Shot[] = [
-  ...moreFilms.map((id) => ({ media: { type: 'film' as const, id }, ...captionOf(pick(filmOf(id)!.label, lang)) })),
-  ...d.clips.map((c) => ({ media: { type: 'clip' as const, clip: c }, ...captionOf(pick(c.label, lang)) })),
+// the page's giant title already names the work: 'MAGNO BIM: 벽 찾기' → '벽 찾기', '톡센세 릴스: …' →
+// '릴스: …', and in English a short form of the title too ('AX inspection: …' on 'AX Self-Safety
+// Inspection')
+const words = (s: string) => s.toLowerCase().split(/[\s·]+/).filter(Boolean);
+const titleWords = new Set(words(title));
+const untitled = (label: string) => {
+  const colon = label.indexOf(': ');
+  const head = colon > 0 ? label.slice(0, colon) : '';
+  let out = label;
+  if (head && words(head).every((w) => titleWords.has(w))) out = label.slice(colon + 2);
+  else if (head.toLowerCase().startsWith(`${title.toLowerCase()} `)) out = `${head.slice(title.length + 1)}: ${label.slice(colon + 2)}`;
+  else if (!head && label.toLowerCase().startsWith(`${title.toLowerCase()} `)) out = label.slice(title.length + 1);
+  out = out.trim();
+  if (!out) return label;
+  return lang === 'en' ? out.charAt(0).toUpperCase() + out.slice(1) : out;
+};
+type MotionShot = Shot & { key: string };
+const motionShots: MotionShot[] = [
+  ...moreFilms.map((id) => ({ key: id, media: { type: 'film' as const, id }, ...captionOf(untitled(pick(filmOf(id)!.label, lang))) })),
+  ...galleryClips.map((c) => ({ key: fileName(c), media: { type: 'clip' as const, clip: c }, ...captionOf(pick(c.label, lang)) })),
 ];
-const { stage: stagePhotos, rest: morePhotos } = planGallery(entry.id, d.gallery, motionShots.length);
+const { steps: stageSteps, rest: morePhotos } = planGallery(entry.id, d.gallery, motionShots);
 let lastCredit: string | undefined;
-const shots: Shot[] = [
-  ...stagePhotos.map((p) => ({
-    media: { type: 'photo' as const, photo: p },
-    ...captionOf(pickOpt(p.caption, lang)),
-    credit: pickOpt(p.credit, lang),
-  })),
-  ...motionShots,
-].map((s) => {
-  const credit = s.credit && s.credit !== lastCredit ? s.credit : undefined;
-  lastCredit = s.credit ?? lastCredit;
-  return { ...s, credit };
-});
+const shots: Shot[] = stageSteps
+  .map((s): Shot => {
+    if (s.motion) {
+      const { media, caption, note } = s.motion;
+      return { media, caption, note };
+    }
+    const p = s.photo;
+    return {
+      media: { type: 'photo' as const, photo: p },
+      ...captionOf(pickOpt(p.caption, lang)),
+      credit: pickOpt(p.credit, lang),
+    };
+  })
+  .map((s) => {
+    const credit = s.credit && s.credit !== lastCredit ? s.credit : undefined;
+    lastCredit = s.credit ?? lastCredit;
+    return { ...s, credit };
+  });
 const pad = (n: number) => String(n).padStart(2, '0');
 
 // ── stack and tools: Korean domain names on Korean pages ──
@@ -149,8 +187,26 @@ const named = async (names: readonly string[]) =>
 const stack = await named(d.stack);
 const tools = await named(d.tools);
 
+// A panel takes the stage only when it brings media of its own: a StageStep with an empty media slot
+// would leave the stage blank while the panel is read (Astro counts a named slot inside a false
+// expression as present).
+const StoryBox = storyMedia ? StageStep : 'section';
+const VersionsBox = versionsFilm ? StageStep : 'section';
+const boxProps = (label: string, step: boolean) => (step ? { as: 'section' as const, label } : { 'aria-label': label });
+
 const links = d.links.map((l) => ({ label: pick(l.label, lang), href: l.href, primary: /(^|\/\/)magno\.kr/.test(l.href) }));
-const statusKey = `status.${d.status}` as UiKey;
+// the kicker's status: live / ongoing works say so; a finished work whose service still runs says that
+// (owner decision: TalkSensei, development ended 2026.02, service kept)
+const KEPT = new Set(['talksensei']);
+const statusKey = (d.status === 'done' && KEPT.has(entry.id) ? 'work.kept' : `status.${d.status}`) as UiKey;
+const showStatus = d.status !== 'done' || KEPT.has(entry.id);
+// client work lists meetings, reports and releases: a timeline, not versions
+const versionsLabel = t(lang, d.nature === 'client' ? 'label.timeline' : 'label.versions');
+// research: who it was done with (the activity's host, e.g. 'AiAEL … 과 MAGNO 연구 협력')
+const collab =
+  d.nature === 'research'
+    ? (await getCollection('activities', (e) => e.data.work === entry.id && Boolean(e.data.host))).map((e) => pick(e.data.host!, lang))[0]
+    : undefined;
 ---
 
 <Base lang={lang} title={title} description={pick(d.oneLiner, lang)}>
@@ -176,7 +232,7 @@ const statusKey = `status.${d.status}` as UiKey;
                 {periodOf(entry, lang)}
               </span>
               {
-                d.status !== 'done' && (
+                showStatus && (
                   <span class="wk-kick__seg">
                     <span class="wk-kick__sep" aria-hidden="true">·</span>
                     <span class="wk-kick__gold">{t(lang, statusKey)}</span>
@@ -187,16 +243,17 @@ const statusKey = `status.${d.status}` as UiKey;
             <TagLine items={[pick(d.role, lang), ...(d.team ? [pick(d.team, lang)] : [])]} label={t(lang, 'label.role')} sans class="wk-who" />
           </div>
           <OutlineTitle as="h1" text={title} class="wk-title" />
-          <p class="wk-one">{pick(d.oneLiner, lang)}</p>
+          <p class="wk-one on-world">{pick(d.oneLiner, lang)}</p>
         </header>
 
-        <!-- problem / approach / result -->
+        <!-- problem / approach / result (a stage step only when it brings a film or a clip; otherwise
+             the stage keeps the cover) -->
         {
           story.length > 0 && (
-            <StageStep as="section" class="wk-panel wk-story glass glass--lg glass--strong" label={story.map((s) => t(lang, `work.${s.k}`)).join(' · ')}>
-              {storyFilm && (
+            <StoryBox class="wk-panel wk-story glass glass--lg glass--strong" {...boxProps(story.map((s) => t(lang, `work.${s.k}`)).join(' · '), Boolean(storyMedia))}>
+              {storyMedia && (
                 <Fragment slot="media">
-                  <WorkMedia media={{ type: 'film', id: storyFilm }} lang={lang} />
+                  <WorkMedia media={storyMedia} lang={lang} />
                 </Fragment>
               )}
               <ol class="wk-rows">
@@ -210,7 +267,7 @@ const statusKey = `status.${d.status}` as UiKey;
                   </li>
                 ))}
               </ol>
-            </StageStep>
+            </StoryBox>
           )
         }
 
@@ -237,15 +294,15 @@ const statusKey = `status.${d.status}` as UiKey;
         <!-- versions -->
         {
           d.versions.length > 0 && (
-            <StageStep as="section" class="wk-panel wk-sec wk-ver glass glass--lg glass--strong" label={t(lang, 'label.versions')}>
+            <VersionsBox class="wk-panel wk-sec wk-ver glass glass--lg glass--strong" {...boxProps(versionsLabel, Boolean(versionsFilm))}>
               {versionsFilm && (
                 <Fragment slot="media">
                   <WorkMedia media={{ type: 'film', id: versionsFilm }} lang={lang} />
                 </Fragment>
               )}
-              <h2 class="wk-h2">{t(lang, 'label.versions')}</h2>
+              <h2 class="wk-h2">{versionsLabel}</h2>
               <VersionStairs versions={d.versions} lang={lang} />
-            </StageStep>
+            </VersionsBox>
           )
         }
 
@@ -259,7 +316,7 @@ const statusKey = `status.${d.status}` as UiKey;
                   <Fragment slot="media">
                     <WorkMedia media={s.media} lang={lang} />
                   </Fragment>
-                  <div class="wk-shot__words">
+                  <div class="wk-shot__words on-world">
                     <p class="wk-shot__no">
                       <span class="wk-shot__n">{pad(i + 1)}</span>
                       <span class="wk-shot__of">/ {pad(shots.length)}</span>
@@ -336,6 +393,14 @@ const statusKey = `status.${d.status}` as UiKey;
               )
             }
             {
+              collab && (
+                <div class="wk-table__row">
+                  <dt>{t(lang, 'label.collab')}</dt>
+                  <dd>{collab}</dd>
+                </div>
+              )
+            }
+            {
               d.client && (
                 <div class="wk-table__row">
                   <dt>{t(lang, 'label.client')}</dt>
@@ -388,8 +453,8 @@ const statusKey = `status.${d.status}` as UiKey;
   const label = (btn: HTMLElement, playing: boolean) => {
     const name = btn.getAttribute('aria-label')?.split(': ').slice(1).join(': ') ?? '';
     const verb = playing ? btn.dataset.labelPause : btn.dataset.labelPlay;
+    // the label says the state ('정지: …' while playing): no aria-pressed on top of it
     btn.setAttribute('aria-label', name ? `${verb}: ${name}` : (verb ?? ''));
-    btn.setAttribute('aria-pressed', String(playing));
   };
   const io = new IntersectionObserver((entries) => {
     for (const e of entries) {
@@ -461,8 +526,9 @@ const statusKey = `status.${d.status}` as UiKey;
   @media (min-width: 64rem) {
     .wk-head {
       min-height: 70vh;
-      /* the flow starts 12vh down: the head's top lands about 18vh from the top of the screen */
-      padding-top: 6vh;
+      /* the flow starts 12vh down: the head's top lands about 12vh from the top of the screen, so
+         the title stands in the dark sky above the horizon */
+      padding-top: 0;
     }
   }
 
@@ -475,6 +541,28 @@ const statusKey = `status.${d.status}` as UiKey;
   .wk-eyebrow {
     display: grid;
     gap: 0.6rem;
+  }
+
+  /* phones and tablets: the head sits on the lit sand and the light ribbons, under the cover, so the
+     two small lines get a small night-glass backing of their own (the title and the one line are
+     large enough to stand on the world) */
+  @media (max-width: 63.99rem) {
+    .wk-eyebrow {
+      padding: 0.85rem 1rem 0.9rem;
+      border-radius: var(--r-tile);
+      background: var(--glass-solid);
+      box-shadow:
+        var(--glass-top),
+        inset 0 0 0 1px var(--glass-hair);
+    }
+
+    @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+      :global(html:not([data-world-tier='low']):not([data-world-tier='off'])) .wk-eyebrow {
+        background: var(--glass-strong);
+        -webkit-backdrop-filter: var(--glass-blur);
+        backdrop-filter: var(--glass-blur);
+      }
+    }
   }
 
   .wk-kick {
@@ -523,20 +611,23 @@ const statusKey = `status.${d.status}` as UiKey;
     text-shadow: 0 1px 2px rgb(5 11 36 / 0.7);
   }
 
+  /* the title: a close dark edge and a wide night glow, so it holds over lit sand as well as the sky */
   .wk-head :global(.wk-title) {
     font-size: min(var(--fs-h1), var(--wk-fit, 20cqi));
     word-break: keep-all;
     text-wrap: balance;
-    text-shadow: 0 1px 2px rgb(5 11 36 / 0.45);
+    text-shadow:
+      0 0 0.05em rgb(5 11 36 / 0.7),
+      0 0.02em 0.3em rgb(5 11 36 / 0.55);
   }
 
   /* English titles are Instrument Serif: about a quarter narrower than the measured Hahmlet */
-  :global(:lang(en)) .wk-head :global(.wk-title),
-  .wk-head :global(.wk-title[data-script='latin']) {
+  :global(:lang(en)) .wk-head :global(.wk-title) {
     font-size: min(calc(var(--fs-h1) * 1.15), calc(var(--wk-fit, 20cqi) * 1.28));
   }
 
   .wk-one {
+    --on-world-inset: -1.25rem -2rem;
     max-width: 26ch;
     margin: 0;
     text-shadow:
@@ -704,7 +795,8 @@ const statusKey = `status.${d.status}` as UiKey;
 
   .wk-fact__unit {
     margin-left: 0.08em;
-    font-size: 0.3em;
+    /* never under the smallest type (13px), even when a long value shrinks the number */
+    font-size: max(0.3em, var(--fs-min, 0.8125rem));
     font-weight: var(--fw-light);
     letter-spacing: 0;
     color: var(--ink-2);
@@ -752,6 +844,7 @@ const statusKey = `status.${d.status}` as UiKey;
   }
 
   .wk-shot__words {
+    --on-world-inset: -1.25rem -2rem;
     display: grid;
     justify-items: start;
     gap: 0.6rem;

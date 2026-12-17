@@ -3,8 +3,8 @@
 //   data-rise        tiles rise 24px and fade in when they enter, a batch at a time with a short
 //                    stagger (CSS transition on `translate`/`opacity`, marker data-risen, --rise-delay)
 //   .glass           hairline and inner light point at the guide star: --glass-a (angle), --glass-x/-y
-//                    (where the light falls inside), --glass-near (0..1), from the world's
-//                    --world-star-x / --world-star-y on <html> (percent of the viewport) and the
+//                    (where the light falls inside), --glass-near (0..1), from the guide star's
+//                    place (the world's 'world:light' event, percent of the viewport) and the
 //                    element's place on screen. Only elements in view are measured.
 //   data-tile        hover / focus sends document event 'world:pulse' { x, y, strength, nx, ny, kind }
 //                    (x, y in CSS px from the viewport's top-left as in U2's worldlink.ts, nx, ny 0..1)
@@ -18,7 +18,7 @@
 // With reduced motion (or after the 6 s safety timer) every marker is set at once and nothing moves.
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { finePointer, root, tier } from './env';
+import { finePointer, tier } from './env';
 
 const risen = new WeakSet<Element>();
 const glassSeen = new WeakSet<Element>();
@@ -79,28 +79,21 @@ function initRise(scope: ParentNode, still: boolean) {
 }
 
 // ── glass light from the guide star ────────────────────────────────────────
+// The world publishes the star's place as an event and on window.__world (never as a CSS variable on
+// <html>: that restyles the whole document). Before the world speaks: the token defaults.
 const star = { x: 64, y: 14 };
-/** The token defaults (tokens.css), read once: later reads touch only the inline style (no recalc). */
-const fallback = { x: 64, y: 14, read: false };
 
-function readStar() {
-  if (!fallback.read) {
-    fallback.read = true;
-    const cs = getComputedStyle(root);
-    fallback.x = parseFloat(cs.getPropertyValue('--world-star-x')) || 64;
-    fallback.y = parseFloat(cs.getPropertyValue('--world-star-y')) || 14;
-  }
-  // the world writes these inline on <html>
-  const read = (name: string, alt: number) => {
-    const n = parseFloat(root.style.getPropertyValue(name));
-    return Number.isFinite(n) ? n : alt;
-  };
-  const x = read('--world-star-x', fallback.x);
-  const y = read('--world-star-y', fallback.y);
+function setStar(x: number, y: number) {
+  if (!Number.isFinite(x) || !Number.isFinite(y)) return false;
   const changed = Math.abs(x - star.x) > 0.2 || Math.abs(y - star.y) > 0.2;
   star.x = x;
   star.y = y;
   return changed;
+}
+
+function readStar() {
+  const w = (window as Window & { __world?: { star?: { x: number; y: number } } }).__world;
+  return w?.star ? setStar(w.star.x, w.star.y) : false;
 }
 
 let lightQueued = false;
@@ -279,10 +272,11 @@ export function initTiles(scope: ParentNode, still: boolean) {
   readStar();
   window.addEventListener('scroll', queueLight, { passive: true });
   window.addEventListener('resize', queueLight, { passive: true });
-  // the world writes the star's place on <html> (≤ 20 times a second)
-  new MutationObserver(() => {
-    if (readStar()) queueLight();
-  }).observe(root, { attributes: true, attributeFilter: ['style'] });
+  // the world says where the star is (≤ 20 times a second)
+  window.addEventListener('world:light', (e) => {
+    const d = (e as CustomEvent<{ x: number; y: number }>).detail;
+    if (d && setStar(d.x, d.y)) queueLight();
+  });
   initPulse();
   if (!still) initLean();
 }

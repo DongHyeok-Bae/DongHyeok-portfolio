@@ -66,6 +66,13 @@ const iconSize = size === 'lg' ? 22 : size === 'sm' ? 16 : 18;
     font-size: var(--fs-small);
   }
 
+  /* touch: every link at least 44px to hit */
+  @media (pointer: coarse) {
+    .tlink[data-size='sm'] {
+      min-height: 2.75rem;
+    }
+  }
+
   .tlink[data-size='lg'] {
     font-size: var(--fs-lead);
   }

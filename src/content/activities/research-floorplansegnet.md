@@ -11,8 +11,8 @@ title:
   ko: '공개 도면 분할 모델(DeepLabV3+) 시험'
   en: 'Public floor-plan segmentation model trial'
 line:
-  ko: 'AI-Hub 도면으로 학습된 공개 DeepLabV3+ 모델(구조 3채널·공간 13채널) 로컬 구동, 입력 크기 처리 4차 시험. MAGNO 자체 학습의 출발점.'
-  en: 'Ran a public DeepLabV3+ model trained on AI-Hub plans (3 structure, 13 space channels) locally; four rounds of input-size tests that led to MAGNO''s own training.'
+  ko: '공개 DeepLabV3+ 도면 분할 모델 로컬 구동, 입력 크기 시험 4회. MAGNO BIM 자체 학습의 출발점.'
+  en: 'Ran a public DeepLabV3+ floor-plan model locally with four input-size tests; the start of MAGNO BIM''s own training.'
 role:
   ko: '로컬 추론 환경·전처리 시험'
   en: 'Local inference and preprocessing tests'

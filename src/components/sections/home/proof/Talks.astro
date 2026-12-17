@@ -22,7 +22,8 @@ interface Props {
 const { lang } = Astro.props;
 
 const items = await activitiesFor('proof');
-const talks = items.filter((e) => e.data.nature === 'talk').sort(oldestFirst);
+// the alumni year-end night talk has its own spotlight (./Scholar.astro), so it is not listed again
+const talks = items.filter((e) => e.data.nature === 'talk' && e.id !== 'talk-alumni-night').sort(oldestFirst);
 
 const photoNamed = (e: Activity | undefined, name: string): ContentPhoto | undefined =>
   e?.data.photos.find((p) => p.src.src.includes(`${name}.`));
@@ -35,7 +36,8 @@ const withoutDate = (s: string | undefined) =>
 
 const photos = [
   { photo: photoNamed(skku, 'skku-stage-talk'), entry: skku, cols: 4, position: '52% 38%' },
-  { photo: photoNamed(miseok, 'miseok-talk'), entry: miseok, cols: 3, position: '48% 30%' },
+  // the Miseokjeon Grand Prize (owner, 2026-12-17): his smile with the certificate, captioned with the award
+  { photo: photoNamed(miseok, 'miseok-certificate-smile') ?? photoNamed(miseok, 'miseok-talk'), entry: miseok, cols: 3, position: '45% 35%' },
 ].flatMap((p) => (p.photo && p.entry ? [{ ...p, photo: p.photo, entry: p.entry }] : []));
 
 const rows = talks.map((e) => ({
@@ -45,7 +47,7 @@ const rows = talks.map((e) => ({
 }));
 ---
 
-<Bento class="pf-talks" label={t(lang, 'proof.talks.label')}>
+<Bento class="pf-talks">
   {
     photos.map((p) => (
       <ZoomTile
@@ -68,6 +70,12 @@ const rows = talks.map((e) => ({
 </Bento>
 
 <style>
+  /* the list sizes to its rows */
+  .pf-talks :global(.pf-talks__list) {
+    min-height: 0;
+    align-self: end;
+  }
+
   /* the talk list: the rows sit at the bottom of the tile, larger than the default */
   .pf-talks :global(.pf-talks__list .tile__row-title) {
     font-size: clamp(1.0625rem, 0.98rem + 0.35vw, 1.3125rem);

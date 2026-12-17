@@ -1,24 +1,22 @@
 ---
-// /magno · 하는 일: the company's two pillars, each one composed spread of three tiles of different
-// sizes (a big media tile and two linked tiles beside it), mirrored so the two do not read as a row of
-// cards.
+// /magno · 하는 일 (2026-12-17 review: cut from a six-tile bento to three items).
 //
-//   MAGNO BIM   the big tile is the service itself (→ /work/magno-bim); beside it the step before it
-//               (2Dto3D) and the research behind it, with the AiAEL collaboration line
-//               (profile.lab, → /work/magno-research)
-//   AX          the big tile states the pillar (no link: it is a kind of work, not one work); beside it
-//               the two clients, each linked to the work done for it (한국화재보험협회 with its
-//               symbol → AX 자율안전점검, 비욘드콘택트 → 2200)
+//   AX          the client-work pillar, a wide media tile (→ /work/ax-safety), first: MAGNO is an AX
+//               consulting and solution company (owner, 2026-12-17), with the related works beside it
+//   MAGNO BIM   the in-house AX item, a full-width media tile after it (→ /work/magno-bim)
+//   a list      the client work first (AX Self-Safety Inspection, 2200 for 비욘드콘택트), then the
+//               floor-plan research behind MAGNO BIM (the AiAEL collaboration is said once in the head
+//               above). Owner, 2026-12-17: the page must not lean on MAGNO BIM.
 //
+// The definition sentence and the collaboration line open the section, on the world (soft pool).
 // Words come from src/content/company (pillars), the works and src/data/profile.ts.
 import Bento from '../../ui/Bento.astro';
 import MediaTile from '../../ui/MediaTile.astro';
-import LinkTile from '../../ui/LinkTile.astro';
-import ClientTile from './ClientTile.astro';
+import ListTile from '../../ui/ListTile.astro';
 import axPhoto from '../../../assets/photos/ax-safety/cover-admin-and-mobile.webp';
-import { pick, t, type Lang, type UiKey } from '../../../i18n';
+import { formatDate, pick, t, type Lang, type UiKey } from '../../../i18n';
 import { profile } from '../../../data/profile';
-import { company, periodOf, workHref, works, type Work } from '../../../lib/content';
+import { company, natureIcon, workHref, works, type Work } from '../../../lib/content';
 import type { CompanyProfile } from '../../../lib/content';
 
 interface Props {
@@ -35,20 +33,18 @@ const status = (w: Work) => t(lang, `status.${w.data.status}` as UiKey);
 const bimPillar = pillars.find((p) => p.works.includes('magno-bim')) ?? pillars[0];
 const axPillar = pillars.find((p) => p !== bimPillar);
 
-// ── MAGNO BIM ──
 const bim = byId('magno-bim');
 const bimPhoto = bimPillar?.photos.find((p) => p.kind === 'render') ?? bimPillar?.photos[0];
-const before = bimPillar?.works.map(byId).find((w): w is Work => Boolean(w) && w!.id !== 'magno-bim');
-const research = byId('magno-research');
+const ax = byId('ax-safety');
 
-// ── AX: the clients, from the pillar's works ──
-const clients = (axPillar?.works ?? [])
+// the list: the client work first, then the research behind MAGNO BIM
+const related = ['ax-safety', 'p2200', 'magno-research']
   .map(byId)
-  .filter((w): w is Work => Boolean(w?.data.client))
+  .filter((w): w is Work => Boolean(w))
   .map((w) => ({
-    name: pick(w.data.client!.name, lang),
-    logo: w.data.client!.logo,
-    line: `${pick(w.data.title, lang)} · ${status(w)}`,
+    icon: natureIcon(w.data.nature),
+    title: w.data.client ? `${pick(w.data.title, lang)} · ${pick(w.data.client.name, lang)}` : pick(w.data.title, lang),
+    year: formatDate(w.data.start, lang),
     href: workHref(lang, w.id),
   }));
 ---
@@ -56,80 +52,51 @@ const clients = (axPillar?.works ?? [])
 <section class="co-what" aria-labelledby="co-what-title">
   <div class="shell co-what__head">
     <h2 class="co-what__title" id="co-what-title">{t(lang, 'company.pillars')}</h2>
-    <p class="co-what__def">{pick(firm.definition, lang)}</p>
+    <div class="co-what__words on-world">
+      <p class="co-what__def">{pick(firm.definition, lang)}</p>
+      <p class="co-what__lab">{pick(profile.lab, lang)}</p>
+    </div>
   </div>
 
   <div class="shell co-what__body">
-    <!-- MAGNO BIM: the service, the step before it, the research behind it -->
-    {
-      bimPillar && bim && (
-        <Bento class="co-bento co-bento--bim" label={pick(bimPillar.title, lang)}>
-          {bimPhoto ? (
-            <MediaTile
-              class="co-bim"
-              span="hero"
-              src={bimPhoto.src}
-              alt={pick(bimPhoto.alt, lang)}
-              position="50% 46%"
-              ratio="16 / 11"
-              kicker={`${t(lang, `nature.${bim.data.nature}` as UiKey)} · ${status(bim)}`}
-              title={pick(bimPillar.title, lang)}
-              line={pick(bimPillar.oneLiner, lang)}
-              href={workHref(lang, bim.id)}
-              lang={lang}
-            />
-          ) : (
-            <LinkTile span="hero" href={workHref(lang, bim.id)} title={pick(bimPillar.title, lang)} line={pick(bimPillar.oneLiner, lang)} lang={lang} />
-          )}
-          {before && (
-            <LinkTile
-              class="co-side"
-              span="third"
-              href={workHref(lang, before.id)}
-              kicker={periodOf(before, lang)}
-              title={pick(before.data.title, lang)}
-              line={pick(before.data.oneLiner, lang)}
-              lang={lang}
-            />
-          )}
-          {research && (
-            <LinkTile
-              class="co-side co-lab"
-              span="third"
-              href={workHref(lang, research.id)}
-              icon="lab"
-              kicker={t(lang, 'label.research')}
-              title={pick(research.data.title, lang)}
-              line={pick(profile.lab, lang)}
-              lang={lang}
-            />
-          )}
-        </Bento>
-      )
-    }
-
-    <!-- AX: the pillar, then its clients -->
-    {
-      axPillar && (
-        <Bento class="co-bento co-bento--ax" label={pick(axPillar.title, lang)}>
+    <Bento class="co-bento" label={t(lang, 'company.pillars')}>
+      {
+        axPillar && (
           <MediaTile
             class="co-ax"
-            span="hero"
+            span="wide"
             src={axPhoto}
             alt={t(lang, 'company.ax.alt')}
             position="50% 40%"
             ratio="16 / 11"
-            kicker={t(lang, 'nature.client')}
+            kicker={ax ? `${t(lang, 'nature.client')} · ${status(ax)}` : t(lang, 'nature.client')}
             title={pick(axPillar.title, lang)}
             line={pick(axPillar.oneLiner, lang)}
+            href={ax ? workHref(lang, ax.id) : undefined}
             lang={lang}
           />
-          {clients.map((c) => (
-            <ClientTile class="co-side" name={c.name} logo={c.logo} kicker={t(lang, 'company.client')} line={c.line} href={c.href} />
-          ))}
-        </Bento>
-      )
-    }
+        )
+      }
+      {related.length > 0 && <ListTile class="co-list" span="third" title={t(lang, 'company.more')} items={related} lang={lang} />}
+      {
+        bimPillar && bim && bimPhoto && (
+          <MediaTile
+            class="co-bim"
+            span="full"
+            src={bimPhoto.src}
+            alt={pick(bimPhoto.alt, lang)}
+            position="50% 46%"
+            ratio="16 / 11"
+            kicker={`${t(lang, `nature.${bim.data.nature}` as UiKey)} · ${status(bim)}`}
+            title={pick(bimPillar.title, lang)}
+            line={pick(bimPillar.oneLiner, lang)}
+            href={workHref(lang, bim.id)}
+            sizes="(min-width: 90rem) 84rem, 100vw"
+            lang={lang}
+          />
+        )
+      }
+    </Bento>
   </div>
 </section>
 
@@ -156,10 +123,16 @@ const clients = (axPillar?.works ?? [])
 
   .co-what__head {
     display: grid;
+    justify-items: start;
     gap: 0.9rem;
   }
 
-  /* the company in one sentence: what the two spreads below spell out */
+  .co-what__words {
+    display: grid;
+    gap: 0.75rem;
+  }
+
+  /* the company in one sentence, then the research collaboration */
   .co-what__def {
     max-width: 36ch;
     margin: 0;
@@ -171,17 +144,24 @@ const clients = (axPillar?.works ?? [])
     text-wrap: pretty;
     text-shadow:
       0 1px 2px rgb(5 11 36 / 0.85),
-      0 0 16px rgb(5 11 36 / 0.75),
-      0 0 34px rgb(5 11 36 / 0.5);
+      0 0 16px rgb(5 11 36 / 0.75);
   }
 
   :global(:lang(en)) .co-what__def {
     max-width: 44ch;
   }
 
-  .co-what__body {
-    display: grid;
-    gap: clamp(4rem, 12vh, 8rem);
+  .co-what__lab {
+    max-width: 52ch;
+    margin: 0;
+    font-size: 1.125rem;
+    font-weight: 500;
+    line-height: 1.5;
+    color: var(--ink-2);
+    text-wrap: pretty;
+    text-shadow:
+      0 1px 2px rgb(5 11 36 / 0.9),
+      0 0 12px rgb(5 11 36 / 0.8);
   }
 
   /* the big tiles: their words over the picture's own dark ground */
@@ -198,16 +178,14 @@ const clients = (axPillar?.works ?? [])
     color: var(--ink);
   }
 
-  /* the lab line is the point of its tile: never cut it short */
-  .co-bento :global(.co-lab .tile__line) {
-    max-width: none;
-    -webkit-line-clamp: 5;
-    line-clamp: 5;
+  .co-bento :global(.co-bim) {
+    min-height: clamp(26rem, 30vw + 10rem, 40rem);
   }
 
-  /* the side tiles keep their words at the top-left, the arrow at the top-right */
-  .co-bento :global(.co-side .tile__words) {
-    margin-top: auto;
+  /* the list sizes to its rows */
+  .co-bento :global(.co-list) {
+    min-height: 0;
+    align-self: end;
   }
 
   /* AX: the picture is busy on its left (a laptop screen), so on tablets and up it stands in the right
@@ -228,28 +206,21 @@ const clients = (axPillar?.works ?? [])
     .co-bento :global(.co-ax .tile__words) {
       max-width: 40%;
     }
-  }
 
-  /* desktop: the AX spread is mirrored, its big tile on the right */
-  @media (min-width: 64rem) {
-    .co-bento--ax :global(.co-ax) {
-      grid-column: 5 / span 8;
-      grid-row: 1 / span 2;
-    }
-
-    .co-bento--ax :global(.co-side) {
-      grid-column: 1 / span 4;
+    .co-bento :global(.co-ax) {
+      min-height: clamp(22rem, 20vw + 10rem, 32rem);
     }
   }
 
-  /* tablets (6 columns): the big tile full width, the two beside it side by side under it */
+  /* tablets (6 columns): every item full width */
   @media (min-width: 40rem) and (max-width: 63.99rem) {
-    .co-bento :global(:is(.co-bim, .co-ax)) {
+    .co-bento :global(:is(.co-bim, .co-ax, .co-list)) {
       grid-column: span 6;
     }
 
-    .co-bento :global(.co-side) {
-      grid-column: span 3;
+    /* the BIM words cross the model here: a deeper night under them */
+    .co-bento :global(.co-bim[data-words]::after) {
+      background: linear-gradient(to top, rgb(5 11 36 / 0.92), rgb(5 11 36 / 0.72) 40%, rgb(5 11 36 / 0.15) 72%, transparent 86%);
     }
   }
 
@@ -257,6 +228,7 @@ const clients = (axPillar?.works ?? [])
   @media (max-width: 39.99rem) {
     .co-bento :global(:is(.co-bim, .co-ax)) {
       aspect-ratio: auto;
+      min-height: 0;
     }
 
     .co-bento :global(:is(.co-bim, .co-ax) .tile__media) {

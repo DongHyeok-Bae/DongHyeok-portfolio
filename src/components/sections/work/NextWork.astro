@@ -188,8 +188,7 @@ if (!widths.length || widths[widths.length - 1] < Math.min(cover.width, 2000)) w
     }
 
     /* English is Instrument Serif: a quarter narrower than the measured Hahmlet */
-    :global(:lang(en)) .next__link :global(.next__title),
-    .next__link :global(.next__title[data-script='latin']) {
+    :global(:lang(en)) .next__link :global(.next__title) {
       font-size: min(calc(var(--next-fit, 12cqi) * 1.15), calc(var(--next-cap, 20svh) * 1.1));
     }
   }

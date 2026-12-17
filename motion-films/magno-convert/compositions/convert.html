@@ -5,69 +5,20 @@
       inset: 0;
       overflow: hidden;
     }
+    /* mirror-balanced layout: everything is centred on x = 960 (see STORYBOARD.md) */
     #mc-ground {
-      --glow-x: 62%;
-      --glow-y: 50%;
+      --glow-x: 50%;
+      --glow-y: 48%;
     }
-    /* camera: zoom-through origin sits on the progress stage inside the laptop screen */
+    /* camera scales about the frame's vertical centre line (x 960), at the screen's middle (y 508) */
     #mc-cam {
-      transform-origin: 1060px 498px;
+      transform-origin: 960px 508px;
     }
 
-    /* left column: index numeral and the six steps */
-    #mc-index {
-      position: absolute;
-      left: 100px;
-      top: 132px;
-      font-size: 236px;
-    }
-    #mc-steps {
-      left: 120px;
-      top: 436px;
-      --steps-h: 500px;
-    }
-    #mc-steps .kit-step {
-      gap: 20px;
-      height: 44px;
-    }
-    #mc-steps .kit-steps__track {
-      top: 22px;
-      bottom: 22px;
-    }
-    #mc-steps .kit-step__n {
-      line-height: 44px;
-    }
-    .mc-ico {
-      width: 34px;
-      height: 34px;
-      margin-left: 6px;
-      color: #8f9ccb;
-      flex: none;
-    }
-    .mc-ico * {
-      fill: none;
-      stroke: currentColor;
-      stroke-width: 1.6;
-      stroke-linecap: round;
-      stroke-linejoin: round;
-    }
-    .mc-sub {
-      display: flex;
-      gap: 9px;
-      margin-left: 14px;
-    }
-    .mc-sub > i {
-      display: block;
-      width: 9px;
-      height: 9px;
-      border-radius: 50%;
-      background: rgb(143 156 203 / 0.35);
-    }
-
-    /* laptop: lid ratio set so a 1920x1080 capture plus the browser bar fills the screen exactly */
+    /* laptop: centred, lid 370-1550, deck 287-1633; lid ratio set so a 1920x1080 capture plus the browser bar fills the screen exactly */
     #mc-laptop {
-      left: 600px;
-      top: 150px;
+      left: 370px;
+      top: 100px;
       --laptop-w: 1180px;
     }
     #mc-laptop .kit-laptop__lid {
@@ -119,13 +70,13 @@
       display: block;
     }
 
-    /* pipeline stage: the same 1F plan at each step, layers registered on one grid */
+    /* pipeline plate: centred (x 460-1460), the same 1F plan at each step, layers registered on one grid */
     #mc-pipe {
       position: absolute;
-      left: 622px;
-      top: 104px;
-      width: 1120px;
-      height: 870px;
+      left: 460px;
+      top: 91px;
+      width: 1000px;
+      height: 777px;
       opacity: 0;
     }
     #mc-plate {
@@ -199,6 +150,86 @@
       width: 24%;
       height: 16%;
     }
+
+    /* step row: six markers centred under the device, dots at x 460, 660 … 1460 (y 922) */
+    #mc-row {
+      position: absolute;
+      left: 0;
+      top: 915px;
+      width: 1920px;
+      height: 70px;
+    }
+    #mc-track {
+      position: absolute;
+      left: 460px;
+      top: 6px;
+      width: 1000px;
+      height: 2px;
+      background: rgb(238 243 255 / 0.2);
+    }
+    #mc-fill {
+      position: absolute;
+      inset: 0;
+      background: var(--gold);
+      transform-origin: 0 50%;
+      box-shadow: 0 0 10px rgb(255 194 61 / 0.6);
+    }
+    .mc-mk {
+      position: absolute;
+      top: 0;
+      width: 120px;
+      margin-left: -60px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+    }
+    .mc-dot {
+      display: block;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: #071235;
+      box-shadow: inset 0 0 0 2px #8f9ccb;
+    }
+    .mc-lab {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      height: 30px;
+    }
+    .mc-n {
+      font-family: var(--font-mono);
+      font-weight: 500;
+      font-size: 28px;
+      line-height: 30px;
+      letter-spacing: 0.1em;
+      color: #8f9ccb;
+      font-variant-numeric: tabular-nums;
+    }
+    .mc-ico {
+      width: 30px;
+      height: 30px;
+      color: #8f9ccb;
+      flex: none;
+    }
+    .mc-ico * {
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.7;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+    /* five results of step 04, on the track between 04 and 05 */
+    .mc-sub {
+      position: absolute;
+      top: 3.5px;
+      width: 7px;
+      height: 7px;
+      margin-left: -3.5px;
+      border-radius: 50%;
+      background: rgb(143 156 203 / 0.45);
+    }
   </style>
 
   <div id="root" data-composition-id="convert" data-width="1920" data-height="1080">
@@ -216,22 +247,7 @@
     <div class="kit-ground" id="mc-ground"></div>
     <div class="kit-dust" id="mc-dust"></div>
 
-    <!-- left column (outside the camera, stays put) -->
-    <div class="kit-numeral kit-roll" id="mc-index">01</div>
-    <div class="kit-steps kit-steps--vertical" id="mc-steps">
-      <div class="kit-steps__track"><div class="kit-steps__fill"></div></div>
-      <div class="kit-step"><span class="kit-step__dot"></span><span class="kit-step__n">01</span><svg class="mc-ico" id="mc-ico-1"><use href="#mc-i-ver" /></svg></div>
-      <div class="kit-step"><span class="kit-step__dot"></span><span class="kit-step__n">02</span><svg class="mc-ico" id="mc-ico-2"><use href="#mc-i-up" /></svg></div>
-      <div class="kit-step"><span class="kit-step__dot"></span><span class="kit-step__n">03</span><svg class="mc-ico" id="mc-ico-3"><use href="#mc-i-run" /></svg></div>
-      <div class="kit-step">
-        <span class="kit-step__dot"></span><span class="kit-step__n">04</span><svg class="mc-ico" id="mc-ico-4"><use href="#mc-i-pipe" /></svg>
-        <span class="mc-sub" id="mc-sub"><i></i><i></i><i></i><i></i><i></i></span>
-      </div>
-      <div class="kit-step"><span class="kit-step__dot"></span><span class="kit-step__n">05</span><svg class="mc-ico" id="mc-ico-5"><use href="#mc-i-cube" /></svg></div>
-      <div class="kit-step"><span class="kit-step__dot"></span><span class="kit-step__n">06</span><svg class="mc-ico" id="mc-ico-6"><use href="#mc-i-file" /></svg></div>
-    </div>
-
-    <div class="kit-cam" id="mc-cam">
+    <div class="kit-cam" id="mc-cam" data-layout-allow-overflow>
       <div class="kit-laptop" id="mc-laptop">
         <div class="kit-laptop__lid">
           <div class="kit-laptop__screen">
@@ -322,28 +338,67 @@
       <i class="mc-scan" id="mc-scan-3"></i>
       <i class="mc-scan" id="mc-scan-4"></i>
     </div>
+
+    <!-- step row (outside the camera, stays put): number + drawn icon per step, active one gold -->
+    <div id="mc-row">
+      <div id="mc-track"><i id="mc-fill"></i></div>
+      <i class="mc-sub" id="mc-sub-1" style="left: 1093.3px"></i>
+      <i class="mc-sub" id="mc-sub-2" style="left: 1126.7px"></i>
+      <i class="mc-sub" id="mc-sub-3" style="left: 1160px"></i>
+      <i class="mc-sub" id="mc-sub-4" style="left: 1193.3px"></i>
+      <i class="mc-sub" id="mc-sub-5" style="left: 1226.7px"></i>
+      <div class="mc-mk" id="mc-mk-1" style="left: 460px"><span class="mc-dot"></span><span class="mc-lab"><span class="mc-n">01</span><svg class="mc-ico"><use href="#mc-i-ver" /></svg></span></div>
+      <div class="mc-mk" id="mc-mk-2" style="left: 660px"><span class="mc-dot"></span><span class="mc-lab"><span class="mc-n">02</span><svg class="mc-ico"><use href="#mc-i-up" /></svg></span></div>
+      <div class="mc-mk" id="mc-mk-3" style="left: 860px"><span class="mc-dot"></span><span class="mc-lab"><span class="mc-n">03</span><svg class="mc-ico"><use href="#mc-i-run" /></svg></span></div>
+      <div class="mc-mk" id="mc-mk-4" style="left: 1060px"><span class="mc-dot"></span><span class="mc-lab"><span class="mc-n">04</span><svg class="mc-ico"><use href="#mc-i-pipe" /></svg></span></div>
+      <div class="mc-mk" id="mc-mk-5" style="left: 1260px"><span class="mc-dot"></span><span class="mc-lab"><span class="mc-n">05</span><svg class="mc-ico"><use href="#mc-i-cube" /></svg></span></div>
+      <div class="mc-mk" id="mc-mk-6" style="left: 1460px"><span class="mc-dot"></span><span class="mc-lab"><span class="mc-n">06</span><svg class="mc-ico"><use href="#mc-i-file" /></svg></span></div>
+    </div>
   </div>
 
   <script>
     (function () {
       const D = 28;
-      const W = 1120; // plate width (px) for the scan bars
+      const W = 1000; // plate width (px) for the scan bars
       const tl = gsap.timeline({ paused: true });
-      const NI = { immediateRender: false };
 
+      // dust: fades in after frame 0 and out before the end, so the loop seam is clean
       KIT.dust(tl, "#mc-dust", { duration: D, count: 46, seed: 21 });
+      tl.fromTo("#mc-dust", { opacity: 0 }, { opacity: 1, duration: 1.2, ease: "power1.out" }, 0);
+      tl.to("#mc-dust", { opacity: 0, duration: 1.0, ease: "power1.in" }, D - 1.1);
 
-      // frame 0 already shows the laptop, the index and the steps (poster and loop seam)
-      KIT.deviceIn(tl, "#mc-laptop", { at: 0, from: "bottom", distance: 80, duration: 1.4, tilt: 5, fade: false, blur: 0 });
+      // ── step row ──
+      // frame 0 (poster and loop seam): laptop at rest on the version picker, step 01 already lit
+      const DOT = {
+        off: { boxShadow: "inset 0 0 0 2px rgba(143,156,203,1), 0 0 0px 0px rgba(255,194,61,0)", backgroundColor: "#071235" },
+        on: { boxShadow: "inset 0 0 0 2px rgba(255,194,61,1), 0 0 16px 3px rgba(255,194,61,0.55)", backgroundColor: "#ffc23d" },
+        done: { boxShadow: "inset 0 0 0 2px rgba(184,134,46,1), 0 0 0px 0px rgba(255,194,61,0)", backgroundColor: "#b8862e" },
+      };
+      const INK = { off: "#8f9ccb", on: "#ffd36e", done: "#c3cef0" };
+      const mk = (i) => "#mc-mk-" + i;
+      const parts = (i) => [mk(i) + " .mc-n", mk(i) + " .mc-ico"];
+      for (let i = 1; i <= 6; i++) {
+        const s = i === 1 ? "on" : "off";
+        tl.set(mk(i) + " .mc-dot", { ...DOT[s], scale: 1, immediateRender: true }, 0);
+        tl.set(parts(i), { color: INK[s], immediateRender: true }, 0);
+      }
+      tl.set("#mc-fill", { scaleX: 0, immediateRender: true }, 0);
+      const SUB_OFF = { backgroundColor: "rgba(143,156,203,0.45)", boxShadow: "0 0 0px 0px rgba(255,194,61,0)" };
+      const SUB_ON = { backgroundColor: "#ffc23d", boxShadow: "0 0 10px 2px rgba(255,194,61,0.6)" };
+      for (let k = 1; k <= 5; k++) tl.set("#mc-sub-" + k, { ...SUB_OFF, scale: 1, immediateRender: true }, 0);
 
-      const T = [0.35, 2.8, 6.2, 9.6, 18.6, 23.6];
-      KIT.steps(tl, "#mc-steps", T);
-      KIT.roll(tl, "#mc-index", ["01", "02", "03", "04", "05", "06"], T.slice(1));
-      T.forEach((t, i) => {
-        const ico = "#mc-ico-" + (i + 1);
-        tl.to(ico, { color: "#ffd36e", duration: 0.3, ease: "power2.out" }, t);
-        if (i > 0) tl.to("#mc-ico-" + i, { color: "#c3cef0", duration: 0.3, ease: "power2.out" }, t);
-      });
+      const state = (i, s, at, d = 0.3) => {
+        tl.to(mk(i) + " .mc-dot", { ...DOT[s], duration: d, ease: "power2.out" }, at);
+        tl.to(parts(i), { color: INK[s], duration: d, ease: "power2.out" }, at);
+      };
+      const T = [0, 2.8, 6.2, 9.6, 18.6, 23.6];
+      for (let i = 1; i < 6; i++) {
+        const t = T[i];
+        state(i + 1, "on", t);
+        state(i, "done", t);
+        tl.to(mk(i + 1) + " .mc-dot", { keyframes: [{ scale: 1.4, duration: 0.17, ease: "power3.out" }, { scale: 1, duration: 0.33, ease: "power2.inOut" }] }, t);
+        tl.to("#mc-fill", { scaleX: i / 5, duration: 0.5, ease: "power2.inOut" }, t);
+      }
 
       // 01 · choose the verA2 conversion
       KIT.ring(tl, "#mc-ring-start", { at: 1.7, draw: 0.55, hold: 0.45, out: 0.25 });
@@ -362,10 +417,9 @@
       tl.set("#mc-crane-97", { opacity: 1, immediateRender: false }, 7.0);
       KIT.ring(tl, "#mc-ring-bar", { at: 6.95, draw: 0.6, hold: 1.0, out: 0.25 });
 
-      // zoom through the stage into the pipeline
-      // a gentle push while the plans are checked, then the zoom continues through the stage
-      tl.fromTo("#mc-cam", { scale: 1 }, { scale: 1.13, duration: 1.3, ease: "power2.inOut" }, 3.2);
-      tl.fromTo("#mc-cam", { scale: 1.13 }, { scale: 2.5, duration: 0.75, ease: "power3.in", immediateRender: false }, 8.75);
+      // camera: scales about the frame centre line only, so both sides move alike
+      tl.fromTo("#mc-cam", { scale: 1 }, { scale: 1.1, duration: 1.3, ease: "power2.inOut" }, 3.2);
+      tl.fromTo("#mc-cam", { scale: 1.1 }, { scale: 2.5, duration: 0.75, ease: "power3.in", immediateRender: false }, 8.75);
       tl.fromTo("#mc-cam", { filter: "blur(0px)" }, { filter: "blur(10px)", duration: 0.4, ease: "power2.in" }, 9.1);
       tl.fromTo("#mc-laptop", { opacity: 1 }, { opacity: 0, duration: 0.3, ease: "power2.in", immediateRender: false }, 9.2);
       tl.set("#mc-cam", { scale: 1, filter: "blur(0px)", immediateRender: false }, 9.55);
@@ -384,11 +438,11 @@
       // stair cores: the 3-panel card rises over the lower plate
       tl.fromTo("#mc-stair", { opacity: 0, y: 70 }, { opacity: 1, y: 0, duration: 0.8, ease: "expo.out" }, 15.15);
       tl.fromTo("#mc-stair > img", { clipPath: "inset(0% 100% 0% 0%)" }, { clipPath: "inset(0% 0% 0% 0%)", duration: 0.9, ease: "power2.inOut" }, 15.45);
-      // sub-dots under step 04
-      const subs = Array.from(document.querySelectorAll("#mc-sub > i"));
-      [10.3, 11.55, 12.8, 14.05, 15.5].forEach((t, i) => {
-        tl.fromTo(subs[i], { backgroundColor: "rgba(143,156,203,0.35)" }, { backgroundColor: "#ffc23d", duration: 0.3, ease: "power2.out" }, t);
-        tl.to(subs[i], { keyframes: [{ scale: 1.5, duration: 0.15 }, { scale: 1, duration: 0.3 }] }, t);
+      // the five results light on the track between 04 and 05
+      [10.3, 11.55, 12.8, 14.05, 15.5].forEach((t, k) => {
+        const s = "#mc-sub-" + (k + 1);
+        tl.to(s, { ...SUB_ON, duration: 0.3, ease: "power2.out" }, t);
+        tl.to(s, { keyframes: [{ scale: 1.6, duration: 0.15 }, { scale: 1, duration: 0.3 }] }, t);
       });
 
       // back out: the plate leaves, the laptop returns at 100 %
@@ -402,15 +456,31 @@
       const p3 = KIT.tap(tl, "#mc-tap-open", { at: 17.95, hold: 0.15 });
       KIT.screenSwap(tl, "#mc-s3", "#mc-v1", { at: p3 + 0.25, duration: 0.62, dir: "left" });
 
-      // 05 · storeys stacked in the viewer (gentle orbit-like reframe on the capture)
+      // 05 · storeys stacked in the viewer (gentle reframe inside the screen)
       tl.fromTo("#mc-v1-img", { scale: 1.12, xPercent: 2 }, { scale: 1.0, xPercent: 0, duration: 3.2, ease: "power2.out" }, 18.6);
       KIT.screenSwap(tl, "#mc-v1", "#mc-v2", { at: 21.3, duration: 0.62, dir: "left" });
       tl.fromTo("#mc-v2-img", { scale: 1.1, xPercent: -2 }, { scale: 1.0, xPercent: 0, duration: 2.6, ease: "power2.out" }, 21.3);
 
       // 06 · IFC file received
       KIT.screenSwap(tl, "#mc-v2", "#mc-s4", { at: 23.5, duration: 0.62, dir: "left" });
-      KIT.ring(tl, "#mc-ring-done", { at: 24.35, draw: 0.6, stay: true });
+      KIT.ring(tl, "#mc-ring-done", { at: 24.35, draw: 0.6, hold: 1.9, out: 0.3 });
       KIT.sparkle(tl, "#mc-spark-done", { at: 24.8, count: 7, seed: 9, spread: 0.9 });
+
+      // screens not shown yet stay transparent: a layer waiting at xPercent 100 leaves a 1 px sliver on the screen's right edge
+      [["#mc-s2", p1 + 0.3], ["#mc-s3", p2 + 0.3], ["#mc-v1", p3 + 0.25], ["#mc-v2", 21.3], ["#mc-s4", 23.5]].forEach(([s, t]) => {
+        tl.set(s, { opacity: 0, immediateRender: true }, 0);
+        tl.set(s, { opacity: 1, immediateRender: false }, t);
+      });
+
+      // loop seam: the screen returns to the version picker and the row rewinds to 01 (= frame 0)
+      const R = 27.05;
+      tl.set(["#mc-s2", "#mc-s3", "#mc-v1", "#mc-v2"], { opacity: 0, immediateRender: false }, R - 0.1);
+      tl.set("#mc-s1", { xPercent: 0, opacity: 1, immediateRender: false }, R - 0.1);
+      tl.fromTo("#mc-s4", { opacity: 1, filter: "blur(0px)" }, { opacity: 0, filter: "blur(6px)", duration: 0.5, ease: "power2.inOut", immediateRender: false }, R);
+      tl.to("#mc-fill", { scaleX: 0, duration: 0.6, ease: "power2.inOut" }, R);
+      for (let i = 6; i >= 2; i--) state(i, "off", R + (6 - i) * 0.05);
+      state(1, "on", R + 0.3);
+      for (let k = 1; k <= 5; k++) tl.to("#mc-sub-" + k, { ...SUB_OFF, duration: 0.3, ease: "power2.out" }, R + (5 - k) * 0.04);
 
       window.__timelines["convert"] = tl;
     })();

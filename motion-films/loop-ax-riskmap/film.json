@@ -1,0 +1,11 @@
+{
+  "id": "loop-ax-riskmap",
+  "label": {
+    "ko": "AX 자율안전점검: 관리자 리스크맵",
+    "en": "AX inspection: the admin risk map"
+  },
+  "alt": {
+    "ko": "고객사 관리자 포털의 전국 리스크맵. 지역별 위험률 색과 점검 업장 표시 위로, 위험 집중(75% 이상) 지역 전북, 수도권 업장 밀집 지역, 양호(0%) 지역 강원을 차례로 비추는 장면.",
+    "en": "The client's admin risk map of Korea, regions coloured by risk rate and pins for inspected shops; a soft light picks out Jeonbuk (75 %+, high risk), the cluster of shops around Seoul, then Gangwon (0 %, good)."
+  }
+}

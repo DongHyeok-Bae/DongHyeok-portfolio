@@ -10,8 +10,8 @@ title:
   ko: '하베스트힐 주거복합단지 사업계획'
   en: 'Harvest Hill development plan'
 line:
-  ko: '스마트팜 주거복합단지 사업계획(마일스톤 기반 STO-PF, 39장), 금융 효과 차트 웹 페이지(Chart.js), 건설 금융 보고서 4편.'
-  en: 'Business plan for a smart-farm housing complex with milestone-based STO project finance (39 slides), a Chart.js finance page and four finance reports.'
+  ko: '스마트팜 주거복합단지 사업계획(STO 기반 프로젝트 금융)과 금융 효과 차트 웹 페이지.'
+  en: 'Business plan for a smart-farm housing complex with STO project finance, and a finance chart web page.'
 role:
   ko: '개요·기대효과·수익 모델, 차트 페이지'
   en: 'Overview, effects and revenue model; chart page'

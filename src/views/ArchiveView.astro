@@ -109,6 +109,7 @@ const title = t(lang, 'nav.archive');
   /* the year: a giant thin gold numeral on the world (a dark halo keeps it on lit sand) */
   .arc-year__n {
     margin: 0;
+    white-space: nowrap;
     font-family: var(--font-display);
     font-size: clamp(4rem, 2.4rem + 5.5vw, 9rem);
     font-weight: 250;
@@ -136,18 +137,21 @@ const title = t(lang, 'nav.archive');
     backdrop-filter: none;
   }
 
-  /* wide screens: the year stays beside its rows while they scroll */
-  @media (min-width: 64rem) {
+  /* wide screens: the year stays beside its rows while they scroll (narrower screens: above them) */
+  @media (min-width: 80rem) {
     .arc-year {
       grid-template-columns: minmax(0, 3fr) minmax(0, 9fr);
       column-gap: var(--bento-gap);
       align-items: start;
+      container-type: inline-size;
     }
 
     .arc-year__n {
       position: sticky;
       top: calc(var(--chrome-header) + clamp(1rem, 4vh, 2.5rem));
       padding-top: 0.35rem;
+      /* never wider than its column: four digits are about 2.3em */
+      font-size: min(clamp(4rem, 2.4rem + 5.5vw, 9rem), 10cqi);
     }
   }
 
@@ -160,7 +164,7 @@ const title = t(lang, 'nav.archive');
     padding: clamp(1.5rem, 1rem + 1.5vw, 2.5rem);
   }
 
-  @media (min-width: 64rem) {
+  @media (min-width: 80rem) {
     .arc-empty {
       margin-left: calc(25% + var(--bento-gap) * 0.25);
     }

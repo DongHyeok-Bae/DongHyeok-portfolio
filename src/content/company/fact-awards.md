@@ -4,6 +4,6 @@ order: 4
 value: '3'
 label:
   ko: '2026 창의적종합설계 수상 · MAGNO 출품'
-  en: '2026 capstone design awards, MAGNO entry'
+  en: '2026 design competition awards, MAGNO entry'
 source: 'V/30_생활/지원·수상·자격/수상·수료·자격/2026-11_창의적종합설계 경진대회/2026-11_창의적종합설계 경진대회 성과 기록.md (교내 1위 대상 2026-10-08, 성균관대 컨소시엄 대상 2026-11-03, 공학페스티벌 전국 본선 최우수상·산업통상부장관상 2026-11-23)'
 ---

@@ -3,8 +3,10 @@
 //
 // The last scene: the summit and the guide star. After the sand-formed title, one short block on the
 // sky: the small dreamsand child (decorative) looking up at its star, a plain label of what to write
-// about, the e-mail as the one large glass button (with a copy control beside it), and the other
-// ways as text links: magno.kr, GitHub, the KakaoTalk ID (copies). No phone number, no metaphors.
+// about, the e-mail address itself as the display type (a mailto link, the underline grows from the
+// left), the copy control as the one glass button beside it, and the other ways as text links:
+// magno.kr, GitHub, the KakaoTalk ID (copies). On a soft night pool (.on-world) where it crosses the
+// lit stairs on phones. No phone number, no metaphors.
 //
 // Addresses come from src/data/profile.ts (profile.contact). Copy controls use data-copy
 // (src/scripts/ui/copy.ts); [data-copy-label] is the text that turns into the 'copied' note, and the
@@ -13,7 +15,7 @@ import SceneTitle from '../../ui/SceneTitle.astro';
 import GlassButton from '../../ui/GlassButton.astro';
 import TextLink from '../../ui/TextLink.astro';
 import ChildMark from '../../../art/ChildMark.astro';
-import { t, type Lang } from '../../../i18n';
+import { pick, t, type Lang } from '../../../i18n';
 import { profile } from '../../../data/profile';
 import { chapterNo, chapterTitleId } from '../../../lib/content';
 
@@ -28,20 +30,29 @@ const host = site.replace(/^https?:\/\//, '').replace(/\/$/, '');
 ---
 
 <section id={id} data-chapter={id} class="chapter ct" aria-labelledby={chapterTitleId(id)}>
-  <SceneTitle no={chapterNo(id)} title={t(lang, 'chapter.contact')} en={t(lang, 'contact.scene.en')} id={chapterTitleId(id)} lang={lang} />
+  <SceneTitle
+    no={chapterNo(id)}
+    title={t(lang, 'chapter.contact')}
+    kicker={pick(profile.role, lang)}
+    en={t(lang, 'contact.scene.en')}
+    id={chapterTitleId(id)}
+    lang={lang}
+  />
 
   <div class="shell chapter__body">
     <div class="ct__block">
       <ChildMark size={192} ground star class="ct__child" />
 
-      <div class="ct__main" data-rise>
+      <div class="ct__main on-world" data-rise>
         <p class="ct__lead">{t(lang, 'contact.lead')}</p>
 
         <div class="ct__mail">
-          <GlassButton href={`mailto:${email}`} icon="mail" size="lg" class="ct__mailbtn" lang={lang}>{email}</GlassButton>
-          <TextLink as="button" arrow="copy" class="ct__copy" data-copy={email} data-copy-done={t(lang, 'contact.email.copied')} lang={lang}>
+          <a class="ct__address" href={`mailto:${email}`}>
+            <span class="ct__address-text">{email}</span>
+          </a>
+          <GlassButton icon="copy" class="ct__copy" data-copy={email} data-copy-done={t(lang, 'contact.email.copied')} lang={lang}>
             <span data-copy-label>{t(lang, 'contact.email.copy')}</span>
-          </TextLink>
+          </GlassButton>
         </div>
 
         <ul class="ct__ways" aria-label={t(lang, 'contact.ways')}>
@@ -67,7 +78,7 @@ const host = site.replace(/^https?:\/\//, '').replace(/\/$/, '');
 <style>
   /* the last chapter: less room before the footer, so the block stays on screen at the very end */
   .ct {
-    padding-bottom: clamp(3rem, 8vh, 5rem);
+    padding-bottom: clamp(2rem, 4vh, 3rem);
   }
 
   .ct__block {
@@ -97,7 +108,7 @@ const host = site.replace(/^https?:\/\//, '').replace(/\/$/, '');
     font-size: var(--fs-lead);
     font-weight: 500;
     line-height: 1.4;
-    color: var(--ink-2);
+    color: var(--ink);
     text-shadow:
       0 1px 2px rgb(5 11 36 / 0.9),
       0 0 12px rgb(5 11 36 / 0.8),
@@ -112,23 +123,45 @@ const host = site.replace(/^https?:\/\//, '').replace(/\/$/, '');
     max-width: 100%;
   }
 
-  /* the e-mail: the one large glass button of the chapter */
-  .ct__mail :global(.gbtn.ct__mailbtn) {
-    --h: clamp(4.25rem, 3.6rem + 1.8vw, 5.5rem);
+  /* the address is the display type: a mailto link, the underline grows from the left */
+  .ct__address {
+    position: relative;
+    display: inline-block;
     max-width: 100%;
-    padding-inline: clamp(1.25rem, 0.9rem + 1.4vw, 2.25rem);
-    font-size: clamp(1.375rem, 0.95rem + 1.6vw, 2.25rem);
+    padding-bottom: 0.12em;
+    font-family: var(--font-sans);
+    font-size: clamp(2.25rem, 1.2rem + 4vw, 4.75rem);
     font-weight: 600;
-    letter-spacing: -0.015em;
+    line-height: 1.05;
+    letter-spacing: -0.03em;
+    color: var(--ink);
+    text-decoration: none;
+    overflow-wrap: anywhere;
+    text-shadow:
+      0 1px 2px rgb(5 11 36 / 0.8),
+      0 0 24px rgb(5 11 36 / 0.6);
   }
 
-  .ct__mail :global(.gbtn.ct__mailbtn .gbtn__in) {
-    gap: clamp(0.65rem, 0.4rem + 0.6vw, 1rem);
+  .ct__address::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 2px;
+    background: linear-gradient(to right, var(--gold), var(--gold-hi));
+    box-shadow: 0 0 12px rgb(255 194 61 / 0.5);
+    transform: scaleX(0.18);
+    transform-origin: left center;
+    transition: transform 700ms var(--ease-glide);
   }
 
-  .ct__mail :global(.gbtn.ct__mailbtn .icon) {
-    width: clamp(1.375rem, 1.1rem + 0.8vw, 1.875rem);
-    height: auto;
+  .ct__address:is(:hover, :focus-visible)::after {
+    transform: scaleX(1);
+  }
+
+  .ct__address:hover {
+    color: var(--gold-glow);
   }
 
   .ct__ways {

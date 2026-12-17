@@ -5,8 +5,7 @@
  * focus and selection, Lenis support, and the hidden "before" states of the entrance attributes.
  * Components carry their own styles. Guide with examples: src/components/ui/README.md
  *
- * Uses the new token names only (--night --indigo --gold --ink --ink-2 …). The compatibility
- * aliases in tokens.css (--star, --river, --sand …) are for the old sections until assembly.
+ * Uses the token names of src/styles/tokens.css (--night --indigo --gold --ink --ink-2 …).
  *
  * Type, in one breath (one big title per screen; large and sparse, nothing under 13px):
  *   Hahmlet 800      .t-scene .t-display .t-h1 .t-h2 .t-h3/.t-tile   headlines, Korean and Latin
@@ -164,10 +163,13 @@ hr {
   text-shadow: none;
 }
 
-/* Focus: the moon ring, never removed. Rounded parts get a matching radius from their own styles. */
+/* Focus: the moon ring, never removed. Rounded parts get a matching radius from their own styles.
+   A dark halo on both sides of the ring keeps it at 3:1 or more over the lit gold sand, where the
+   moon colour alone measured 1.2–1.5:1 (WCAG 1.4.11). */
 :focus-visible {
   outline: 2px solid var(--moon);
   outline-offset: 3px;
+  box-shadow: 0 0 0 7px rgb(5 11 36 / 0.82);
 }
 
 :focus:not(:focus-visible) {
@@ -680,6 +682,43 @@ hr {
   border-radius: var(--r-tile-lg);
 }
 
+/* ── words set straight on the world ───────────────────────────────────────
+ * Numbers and short labels that sit on the open world (no glass) scroll over lit gold sand, where
+ * thin gold numerals and white labels fell to about 2:1. .on-world lays a soft night pool under
+ * them: night that is densest along the middle of the block and fades out toward every side, over
+ * a third of its height and an eighth of its width (no edge, no corners, no plate). Over the dark sky
+ * it is almost invisible; over sand it is a shadow. Text inside keeps its own halo.
+ *   <dl class="mg-nums on-world">…</dl>
+ * --on-world-alpha (default 0.62) and --on-world-inset (default -2.5rem -4rem) tune it. */
+.on-world {
+  position: relative;
+  isolation: isolate;
+}
+
+.on-world::before {
+  content: '';
+  position: absolute;
+  inset: var(--on-world-inset, -2.5rem -4rem);
+  z-index: -1;
+  background: rgb(5 11 36 / var(--on-world-alpha, 0.62));
+  -webkit-mask-image:
+    linear-gradient(to right, transparent, rgb(0 0 0 / 0.75) 7%, #000 16%, #000 84%, rgb(0 0 0 / 0.75) 93%, transparent),
+    linear-gradient(to bottom, transparent, rgb(0 0 0 / 0.7) 16%, #000 34%, #000 66%, rgb(0 0 0 / 0.7) 84%, transparent);
+  -webkit-mask-composite: source-in;
+  mask-image:
+    linear-gradient(to right, transparent, rgb(0 0 0 / 0.75) 7%, #000 16%, #000 84%, rgb(0 0 0 / 0.75) 93%, transparent),
+    linear-gradient(to bottom, transparent, rgb(0 0 0 / 0.7) 16%, #000 34%, #000 66%, rgb(0 0 0 / 0.7) 84%, transparent);
+  mask-composite: intersect;
+  pointer-events: none;
+}
+
+/* thin gold numerals on the world: a close dark edge and a wider dark glow under the strokes */
+.on-world-num {
+  text-shadow:
+    0 0 0.06em rgb(5 11 36 / 0.9),
+    0 0 0.45em rgb(5 11 36 / 0.55) !important;
+}
+
 .glass--control {
   border-radius: var(--r-control);
 }
@@ -693,6 +732,15 @@ hr {
 
   html:not([data-world-tier='low']):not([data-world-tier='off']) .glass--strong {
     background: var(--glass-strong);
+  }
+
+  /* media tiles (a film or photo edge to edge, figures on their own bed) hide the plate: the blur
+     under them is never seen, yet the compositor recomputes it every frame the world moves. They
+     take the solid plate, so blur stays on small text tiles and the dock (under 40% of a screen) */
+  html:not([data-world-tier='low']):not([data-world-tier='off']) .glass:is([data-kind='media'], [data-solid], .fo, .plate) {
+    background: var(--glass-solid);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
   }
 }
 

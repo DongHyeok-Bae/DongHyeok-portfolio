@@ -27,19 +27,8 @@ export const SCENE_P = {
 /** A station of the climb (a key of SCENE_P). */
 export type StationId = keyof typeof SCENE_P;
 
-/**
- * Chapter ids of the pre-overhaul pages, still used until the assembly step
- * (`<World scene="work" />` on /work/[id]). World.astro maps them to the nearest new scene.
- * As [data-chapter] markers they are ignored (see index.ts).
- */
-export const LEGACY_SCENES = {
-  work: 'clients',
-  path: 'products',
-  craft: 'build',
-} as const satisfies Record<string, StationId>;
-export type LegacySceneId = keyof typeof LEGACY_SCENES;
-/** What `<World scene>` accepts: a station, or (until the old pages are gone) a pre-overhaul id. */
-export type SceneId = StationId | LegacySceneId;
+/** What `<World scene>` accepts: a station. */
+export type SceneId = StationId;
 
 /** Scenes that have a still image in /public/world/<id>.webp (all of them). */
 export const POSTER_SCENES: StationId[] = [
@@ -155,7 +144,7 @@ export const TIER_SPEC: Record<Exclude<Tier, 'off'>, TierSpec> = {
     childGrains: 2600,
     sparks: 220,
     fps: 60,
-    idleFps: 30,
+    idleFps: 24, // idle: the sky and the flow still drift; fewer frames keep an iGPU cool while reading
   },
   mid: {
     dpr: 1,
@@ -188,7 +177,7 @@ export const TIER_SPEC: Record<Exclude<Tier, 'off'>, TierSpec> = {
     childGrains: 1500,
     sparks: 150,
     fps: 60,
-    idleFps: 30,
+    idleFps: 20,
   },
   low: {
     dpr: 0.75,
@@ -221,7 +210,7 @@ export const TIER_SPEC: Record<Exclude<Tier, 'off'>, TierSpec> = {
     childGrains: 800,
     sparks: 90,
     fps: 30,
-    idleFps: 20,
+    idleFps: 15,
   },
 };
 
@@ -292,8 +281,9 @@ export const SCENE_FX: Record<StationId, SceneFx> = {
               look: { exposure: 1.02, bloom: 1.05 } },
   proof:    { dream: 1.0,  ribbons: 8,   glow: 1.25, flow: 0.85, haze: 0.9,  rays: 0.15, converge: 0.15, teal: 0,
               look: { exposure: 1.04, bloom: 1.08 } },
-  summit:   { dream: 0.92, ribbons: 8,   glow: 1.3,  flow: 0.8,  haze: 0.7,  rays: 0.8,  converge: 0.6,  teal: 0,
-              look: { exposure: 1.0, bloom: 1.15, threshold: 0.75, haze: 0.028 } },
+  summit:   { dream: 0.92, ribbons: 8,   glow: 1.3,  flow: 0.8,  haze: 0.75, rays: 0.8,  converge: 0.6,  teal: 0,
+              // a little more exposure and haze: the lee face in the middle of the dune read as a hole
+              look: { exposure: 1.06, bloom: 1.15, threshold: 0.75, haze: 0.034 } },
   contact:  { dream: 0.85, ribbons: 8,   glow: 1.35, flow: 0.8,  haze: 0.5,  rays: 1,    converge: 1,    teal: 0,
               look: { exposure: 0.98, bloom: 1.2, threshold: 0.72, haze: 0.03, vignette: 0.4 } },
 };
@@ -332,11 +322,7 @@ export function isScene(v: unknown): v is StationId {
   return typeof v === 'string' && Object.prototype.hasOwnProperty.call(SCENE_P, v);
 }
 
-/** A scene id, or a pre-overhaul chapter id mapped to its nearest new scene. */
+/** A scene id, or null for anything else. */
 export function resolveScene(v: unknown): StationId | null {
-  if (isScene(v)) return v;
-  if (typeof v === 'string' && Object.prototype.hasOwnProperty.call(LEGACY_SCENES, v)) {
-    return LEGACY_SCENES[v as LegacySceneId];
-  }
-  return null;
+  return isScene(v) ? v : null;
 }

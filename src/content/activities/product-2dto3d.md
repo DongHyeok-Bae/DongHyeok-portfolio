@@ -11,8 +11,8 @@ title:
   ko: '2Dto3D'
   en: '2Dto3D'
 line:
-  ko: '평면도 이미지를 6단계 AI 분석을 거쳐 웹 3D 모델로 보여 주는 서비스. Revit 모델 자동 생성 시연. MAGNO BIM의 앞 단계.'
-  en: 'Runs a floor-plan image through six AI steps and shows it as a web 3D model, with a Revit auto-build demo; the step before MAGNO BIM.'
+  ko: '평면도 이미지를 6단계 AI 분석으로 웹 3D 모델로 보여 주는 서비스. MAGNO BIM의 앞 단계.'
+  en: 'Turns a floor-plan image into a web 3D model through six AI steps; the step before MAGNO BIM.'
 role:
   ko: '팀장'
   en: 'Team lead'
@@ -73,8 +73,8 @@ photos:
 work: 2dto3d
 links:
   - label:
-      ko: '2dto3d-khu.kr'
-      en: '2dto3d-khu.kr'
+      ko: '2Dto3D 웹 서비스'
+      en: '2Dto3D web app'
     href: 'https://2dto3d-khu.kr'
 source: 'V/50_프로젝트/2Dto3D/2Dto3D 프로젝트 개요.md; V/50_프로젝트/2Dto3D/2dto3d/2Dto3D_PM/2Dto3D Project Overview.md; V/50_프로젝트/MAGNO BIM/MAGNO BIM 프로젝트 개요.md (계보: 2Dto3D에서 피봇)'
 ---

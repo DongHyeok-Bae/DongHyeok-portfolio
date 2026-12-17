@@ -9,7 +9,7 @@ sort: 20250214
 status: done
 title:
   ko: '오클랜드 대학 ELA 공학 영어 과정 수료'
-  en: 'University of Auckland ELA, An English for Engineering Course'
+  en: 'University of Auckland ELA: English for Engineering (two-week course)'
 line:
   ko: 'An English for Engineering Course 2주 과정. 네 영역 모두 B2(Upper-Intermediate).'
   en: 'Two-week English for Engineering course; B2 (Upper-Intermediate) in all four skills.'

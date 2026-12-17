@@ -1,0 +1,32 @@
+{
+  "id": "loop-ax-retake",
+  "label": {
+    "ko": "AX 자율안전점검: AI 재촬영 요청",
+    "en": "AX inspection: the AI asks for a retake"
+  },
+  "alt": {
+    "ko": "2차 점검 카드판의 배기후드 카드 \"1장 재촬영\" 표시, 누르면 올라오는 재촬영 사유(조명이 어두워 그리스 필터 식별 불가), \"다시 촬영하기\" 뒤 후드 안쪽 촬영 안내선 화면.",
+    "en": "On the round-2 board the range-hood card asks for one retake; tapping it raises the AI's reason (too dark to see the grease filter), and the retake button opens the camera guide for the inside of the hood."
+  },
+  "seconds": 7,
+  "size": [
+    720,
+    1280
+  ],
+  "poster": "/films/loop-ax-retake/poster.webp",
+  "sources": [
+    {
+      "src": "/films/loop-ax-retake/loop-ax-retake-1080.webm",
+      "type": "video/webm"
+    },
+    {
+      "src": "/films/loop-ax-retake/loop-ax-retake-720.mp4",
+      "type": "video/mp4",
+      "media": "(max-width: 760px)"
+    },
+    {
+      "src": "/films/loop-ax-retake/loop-ax-retake-1080.mp4",
+      "type": "video/mp4"
+    }
+  ]
+}

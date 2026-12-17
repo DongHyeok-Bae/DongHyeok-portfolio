@@ -4,14 +4,19 @@
 // Scene opener: the world and a sand-formed title ('만든 서비스' / 'Products') in the dark sky, the
 // kicker the years the chapter covers. Then, top to bottom (phones the same order):
 //
-//   1  TalkSensei, a spread of three: the film in a wide glass tile on the left (cropped toward the
-//      device so the film's own step numerals fall off the left edge); on the right, set straight on
-//      the world, the user count as one thin gold number (counts up) with a plain label, the state
-//      of the service in one line, and the link tile to /work/talksensei.
+//   1  TalkSensei, led by its number: the user count set straight on the world as one thin gold
+//      number (counts up) with a plain label, the state of the service beside it; under it the film
+//      in a wide glass tile (shown centred, as the film is composed) and the link tile to
+//      /work/talksensei. Number first, on purpose: the client
+//      chapter just above ends on numbers beside a film, so this spread does not mirror it.
 //   2  2Dto3D, the step before MAGNO BIM: the plan image that goes in and the web 3D model that comes
 //      out, two browser windows joined by a gold arrow (products/PlanTo3D.astro); under it the link
 //      tile to /work/2dto3d and a text link to MAGNO BIM, where the work continued.
-//   3  a compact row of two small media tiles: Dongari-eum and Digora (one screen, no politics).
+//   1b TalkSensei's newest real screens in phone frames and three of its Instagram reels as short
+//      silent loops (owner, 2026-12-17: use the usage captures and the reels; the service's own line
+//      "언제까지 알림창을 훔쳐볼꺼야?!" quoted above the count)
+//   3  more services as a row of media tiles linking to their pages: Digora and VeriBadge (fuller
+//      since 2026-12-17, still no political screens), then Dongari-eum.
 //   4  the stopped attempts as one quiet line (products/StoppedLine.astro).
 //
 // Words: names, lines, periods, roles, photos and the user count from the content (activities and
@@ -22,9 +27,10 @@ import MediaTile from '../../ui/MediaTile.astro';
 import LinkTile from '../../ui/LinkTile.astro';
 import TextLink from '../../ui/TextLink.astro';
 import PlanTo3D from './products/PlanTo3D.astro';
+import DeviceFrame from '../../ui/DeviceFrame.astro';
+import Film from '../../ui/Film.astro';
 import StoppedLine from './products/StoppedLine.astro';
-import { lead } from './products/lead';
-import { splitLabel } from '../work/label';
+import { lead, monthIn, numberOf, plainLabel } from './products/lead';
 import { formatDate, formatPeriod, pick, t, type Lang, type UiKey } from '../../../i18n';
 import {
   activitiesFor,
@@ -66,16 +72,25 @@ const sceneKicker = years.length ? formatPeriod(String(Math.min(...years)), Stri
 // ── 1 · TalkSensei ──
 const ts = byId('product-talksensei');
 const tsWork = await workOf(ts);
-const tsFilm = ts ? filmIdsOf(ts)[0] : undefined;
-// the user count: the first plain number among the facts ('1,822'), its label without the bracket,
-// and the month it was counted from the Korean label ('누적 사용자(2025.12 관리자 통계)' → 2025.12)
-const usersFact = ts?.data.facts.find((f) => countOf(f.value) !== null);
+const tsFilms = ts ? filmIdsOf(ts) : [];
+const tsFilm = tsFilms.find((id) => !id.startsWith('talksensei-reel'));
+const tsReels = tsFilms.filter((id) => id.startsWith('talksensei-reel')).slice(0, 3);
+// the newest real screens, in the order of use (content: product-talksensei and works/talksensei)
+const SCREENS = ['landing-slogan', 'main-start', 'partner-settings', 'replies-suggested'];
+const tsPhotos = [...(ts?.data.photos ?? []), ...(tsWork?.data.gallery ?? [])];
+const tsScreens = SCREENS.map((name) => tsPhotos.find((p) => p.src.src.includes(`${name}.`))).filter((p): p is ContentPhoto => Boolean(p));
+// the user count: the first fact that is a number ('1,822' or '1,822명') and its label without a
+// bracket. When the label names the month it was counted ('2025.12 관리자 통계 기준 누적 사용자'), it is
+// set as it is; an older label with the month in a bracket ('누적 사용자(2025.12 관리자 통계)') becomes
+// '누적 사용자 · 2025.12 기준' (the month from the label, else from the work's facts or result).
+const usersFact = ts?.data.facts.find((f) => countOf(numberOf(f.value)) !== null);
 const users = usersFact
   ? (() => {
-      const asOf = usersFact.label.ko.match(/\d{4}\.\d{2}/)?.[0];
-      const head = splitLabel(pick(usersFact.label, lang)).text;
+      const head = plainLabel(pick(usersFact.label, lang));
+      const dated = Boolean(monthIn(plainLabel(usersFact.label.ko)));
+      const asOf = dated ? undefined : monthIn(usersFact.label.ko, ...(tsWork?.data.facts ?? []).map((f) => f.label.ko), tsWork?.data.result?.ko);
       return {
-        value: usersFact.value,
+        value: numberOf(usersFact.value),
         unit: t(lang, 'products.users.unit'),
         label: asOf ? `${head} · ${t(lang, 'stat.asof', { date: formatDate(asOf, lang) })}` : head,
       };
@@ -94,8 +109,11 @@ const before = named(d2, 'demo-plan-input') ?? d2?.data.photos.find((p) => p.kin
 const after = named(d2, 'demo-walls-3d');
 const magnoBim = await work('magno-bim');
 
-// ── 3 · the small ones ──
-const minors = all.filter((e) => e.data.weight === 'minor');
+// ── 3 · more services: Digora and VeriBadge (major since 2026-12-17), then the minor ones ──
+const others = [byId('product-digora'), byId('stopped-veribadge-2025'), ...all.filter((e) => e.data.weight === 'minor')].filter(
+  (e): e is Activity => Boolean(e),
+);
+const otherHref = (e: Activity) => (e.data.work ? workHref(lang, e.data.work) : undefined);
 const minorKicker = (e: Activity) =>
   kicker(periodOf(e, lang), e.data.status === 'stopped' ? t(lang, `status.${e.data.status}` as UiKey) : undefined);
 ---
@@ -119,25 +137,19 @@ const minorKicker = (e: Activity) =>
             {pick(ts.data.title, lang)}
           </h3>
 
-          {tsFilm && <MediaTile class="pd-film" as="div" span="wide" film={tsFilm} ratio="4 / 3" lang={lang} />}
-
-          <LinkTile
-            class="pd-link pd-ts__link glass--strong"
-            span="third"
-            href={workHref(lang, tsWork.id)}
-            kicker={kicker(periodOf(ts, lang), t(lang, 'products.talksensei.who'))}
-            title={pick(tsWork.data.title, lang)}
-            line={lead(pick(tsWork.data.oneLiner, lang))}
-            lang={lang}
-          />
-
-          <div class="pd-ts__facts">
+          <div class="pd-ts__facts on-world">
+            <figure class="pd-slogan" data-rise>
+              <blockquote class="pd-slogan__line">
+                <p>{t(lang, 'products.talksensei.slogan')}</p>
+              </blockquote>
+              <figcaption class="pd-slogan__by">{t(lang, 'products.talksensei.sloganBy')}</figcaption>
+            </figure>
             {
               users && (
                 <dl class="pd-num" data-rise>
                   <div class="pd-num__row">
                     <dt class="pd-num__label">{users.label}</dt>
-                    <dd class="pd-num__value">
+                    <dd class="pd-num__value on-world-num">
                       <span data-count>{users.value}</span>
                       {users.unit && <small class="pd-num__unit">{users.unit}</small>}
                     </dd>
@@ -157,6 +169,44 @@ const minorKicker = (e: Activity) =>
               )
             }
           </div>
+
+          {tsFilm && <MediaTile class="pd-film" as="div" span="wide" film={tsFilm} ratio="4 / 3" lang={lang} />}
+
+          <LinkTile
+            class="pd-link pd-ts__link glass--strong"
+            span="third"
+            href={workHref(lang, tsWork.id)}
+            kicker={kicker(periodOf(ts, lang), t(lang, 'products.talksensei.who'))}
+            title={pick(tsWork.data.title, lang)}
+            line={lead(pick(tsWork.data.oneLiner, lang))}
+            lang={lang}
+          />
+
+          {tsScreens.length > 0 && (
+            <ul class="pd-screens" aria-label={t(lang, 'products.talksensei.screens')} data-zoom-group>
+              {tsScreens.map((p) => (
+                <li class="pd-screen" data-rise>
+                  <DeviceFrame kind="phone" src={p.src} alt={pick(p.alt, lang)} width="100%" tilt={false} />
+                  {p.caption && <p class="pd-screen__cap">{pick(p.caption, lang)}</p>}
+                </li>
+              ))}
+            </ul>
+          )}
+
+          {tsReels.length > 0 && (
+            <div class="pd-reels">
+              <p class="pd-reels__title on-world" id="pd-reels-title">
+                {t(lang, 'products.talksensei.reels')}
+              </p>
+              <ul class="pd-reels__list" role="list" aria-labelledby="pd-reels-title">
+                {tsReels.map((id) => (
+                  <li class="pd-reel">
+                    <Film id={id} lang={lang} />
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
         </article>
       )
     }
@@ -195,25 +245,26 @@ const minorKicker = (e: Activity) =>
       )
     }
 
-    <!-- 3 · two small tiles -->
+    <!-- 3 · more services: Digora, VeriBadge, Dongari-eum -->
     {
-      minors.length > 0 && (
+      others.length > 0 && (
         <ul class="pd-minor" role="list">
-          {minors.map((e, i) => {
+          {others.map((e) => {
             const p = firstPhoto(e);
             return p ? (
               <MediaTile
-                class:list={['pd-mini', 'glass--strong', i === 0 ? 'pd-mini--a' : 'pd-mini--b']}
+                class="pd-mini glass--strong"
                 as="li"
-                span="half"
+                span="third"
                 src={p.src}
                 alt={pick(p.alt, lang)}
                 kicker={minorKicker(e)}
                 title={pick(e.data.title, lang)}
                 line={e.data.line ? lead(pick(e.data.line, lang)) : undefined}
+                href={otherHref(e)}
                 position="50% 0%"
                 ratio="16 / 10"
-                sizes={i === 0 ? '(min-width: 64rem) 54vw, (min-width: 40rem) 46vw, 100vw' : '(min-width: 64rem) 38vw, (min-width: 40rem) 46vw, 100vw'}
+                sizes="(min-width: 64rem) 30vw, (min-width: 40rem) 46vw, 100vw"
                 widths={[480, 720, 960, 1280]}
                 lang={lang}
               />
@@ -229,11 +280,6 @@ const minorKicker = (e: Activity) =>
 </section>
 
 <style>
-  /* each product gets its own screen */
-  .pd-body {
-    gap: clamp(5rem, 16vh, 10rem);
-  }
-
   /* ── 1 · TalkSensei ──────────────────────────────────────────────────── */
   .pd-ts {
     display: grid;
@@ -245,29 +291,29 @@ const minorKicker = (e: Activity) =>
     min-height: 0;
   }
 
-  /* cropped toward the device: the film's step numerals sit in its left fifth, so the right edge
-     holds and the left fifth falls off (a 4% push hides the last sliver of the numeral) */
+  /* the film is composed centred (2026-12-17: the numeral at 18–33% of the frame, the phone in the
+     middle, the step list at about 70%), so it is shown centred: at the tile's 1.45 only about 9% of
+     each side is cropped, and the numeral, the phone and the step list all stay whole */
   .pd-ts :global(.pd-film .film__video) {
-    object-position: 100% 50%;
-    scale: 1.04;
-    transform-origin: 100% 50%;
-  }
-
-  .pd-ts :global(.pd-film .tile__media::after) {
-    content: '';
     position: absolute;
-    inset: 0;
-    z-index: 1;
-    background: linear-gradient(to right, rgb(6 12 38 / 0.7), transparent 9%);
-    pointer-events: none;
+    top: 50%;
+    left: 50%;
+    width: 100%;
+    max-width: none;
+    height: 100%;
+    aspect-ratio: auto;
+    translate: -50% -50%;
+    object-fit: cover;
   }
 
   .pd-ts__facts {
+    /* the pool stays off the film tile under it */
+    --on-world-inset: -1rem -3rem;
     display: grid;
     align-content: start;
     gap: clamp(1rem, 2.4vh, 1.5rem);
     min-width: 0;
-    padding-block: clamp(1.5rem, 4vh, 2.5rem) 0.5rem;
+    padding-block: 0 0.5rem;
     /* the number is sized against this column (cqi) */
     container-type: inline-size;
   }
@@ -290,7 +336,7 @@ const minorKicker = (e: Activity) =>
     margin: 0;
     font-family: var(--font-display);
     font-size: min(var(--fs-stat), 34cqi);
-    font-weight: var(--fw-thin);
+    font-weight: var(--fw-light);
     line-height: 0.82;
     letter-spacing: -0.055em;
     font-variant-numeric: lining-nums tabular-nums;
@@ -332,7 +378,7 @@ const minorKicker = (e: Activity) =>
 
   .pd-status {
     max-width: none;
-    color: var(--ink-2);
+    color: var(--ink);
     text-wrap: pretty;
   }
 
@@ -354,53 +400,69 @@ const minorKicker = (e: Activity) =>
     min-height: clamp(13rem, 10rem + 6vw, 16.5rem);
   }
 
-  /* tablets: the film across, the count and the link side by side under it */
+  /* tablets: the count across, the film across under it, the link under the film at half width */
   @media (min-width: 40rem) {
     .pd-ts {
       grid-template-columns: repeat(6, minmax(0, 1fr));
     }
 
-    .pd-ts :global(.pd-film) {
+    .pd-ts__facts {
       grid-column: 1 / -1;
-      aspect-ratio: 16 / 10;
     }
 
-    .pd-ts__facts {
-      grid-column: 1 / span 3;
-      grid-row: 2;
+    /* 1.45: close to the film's 16:9, so the centred crop takes only a little of each side */
+    .pd-ts :global(.pd-film) {
+      grid-column: 1 / -1;
+      aspect-ratio: 1.45;
     }
 
     .pd-ts :global(.pd-ts__link) {
-      grid-column: 4 / span 3;
-      grid-row: 2;
+      grid-column: 1 / span 3;
     }
   }
 
-  /* desktop: the film on the left (8 of 12), the count on the world top-right, the link under it */
+  /* desktop: the count as the spread's headline across the column, the label under it and the state
+     of the service on its right, both on one bottom line; under them the film (8 of 12) and the link
+     (4 of 12) on the film's bottom line */
   @media (min-width: 64rem) {
     .pd-ts {
       grid-template-columns: repeat(12, minmax(0, 1fr));
-      grid-template-rows: auto minmax(0, 1fr);
+      row-gap: clamp(2rem, 5vh, 3.5rem);
+    }
+
+    .pd-ts__facts {
+      grid-column: 1 / -1;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      gap: 1rem clamp(2.5rem, 7vw, 7rem);
+      padding-block: 0;
+    }
+
+    .pd-ts__facts .pd-status {
+      padding-bottom: 0.05em;
     }
 
     .pd-ts :global(.pd-film) {
       grid-column: 1 / span 8;
-      grid-row: 1 / span 2;
-      align-self: start;
       aspect-ratio: 1.45;
       max-height: 78svh;
     }
 
-    .pd-ts__facts {
+    .pd-ts :global(.pd-ts__link) {
       grid-column: 9 / span 4;
-      grid-row: 1;
-      padding-left: clamp(0.5rem, 1.5vw, 1.5rem);
+      align-self: end;
+    }
+  }
+
+  /* small desktops: four columns clamp the English line, so the link takes five */
+  @media (min-width: 64rem) and (max-width: 79.99rem) {
+    .pd-ts :global(.pd-film) {
+      grid-column: 1 / span 7;
     }
 
     .pd-ts :global(.pd-ts__link) {
-      grid-column: 9 / span 4;
-      grid-row: 2;
-      align-self: end;
+      grid-column: 8 / span 5;
     }
   }
 
@@ -523,14 +585,174 @@ const minorKicker = (e: Activity) =>
     }
   }
 
+  /* two columns: a third tile alone on its row takes the whole row (no empty cell beside it) */
+  @media (min-width: 40rem) and (max-width: 63.99rem) {
+    .pd-minor > :global(:nth-child(3):last-child) {
+      grid-column: 1 / -1;
+    }
+  }
+
+  /* clearly unequal: the first a wide picture, the second a narrow one */
   @media (min-width: 64rem) {
     .pd-minor {
-      grid-template-columns: 7fr 5fr;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
     }
   }
 
   /* ── 4 · the stopped line ───────────────────────────────────────────── */
   .pd-body :global(.pd-stopped) {
     margin-top: calc(-1 * clamp(2rem, 8vh, 5rem));
+  }
+
+  /* ── TalkSensei: its own line, quoted ── */
+  .pd-slogan {
+    display: grid;
+    gap: 0.5rem;
+    margin: 0 0 clamp(1.5rem, 4vh, 2.5rem);
+  }
+
+  .pd-slogan__line {
+    margin: 0;
+  }
+
+  .pd-slogan__line p {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: clamp(1.75rem, 1.2rem + 1.8vw, 3rem);
+    font-weight: 700;
+    line-height: 1.2;
+    letter-spacing: -0.03em;
+    color: var(--ink);
+    word-break: keep-all;
+    text-wrap: balance;
+    text-shadow:
+      0 1px 2px rgb(5 11 36 / 0.85),
+      0 0 18px rgb(5 11 36 / 0.7);
+  }
+
+  .pd-slogan__line p::before {
+    content: '“';
+    color: var(--gold-hi);
+  }
+
+  .pd-slogan__line p::after {
+    content: '”';
+    color: var(--gold-hi);
+  }
+
+  :global(:lang(en)) .pd-slogan__line p {
+    font-family: var(--font-serif-en);
+    font-weight: 400;
+    letter-spacing: -0.01em;
+  }
+
+  .pd-slogan__by {
+    font-family: var(--font-mono);
+    font-size: var(--fs-note);
+    letter-spacing: var(--ls-note);
+    color: var(--ink-2);
+    text-shadow: 0 1px 2px rgb(5 11 36 / 0.9);
+  }
+
+  /* ── TalkSensei: the newest screens in phone frames, then the reels ── */
+  .pd-screens {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: clamp(1.25rem, 3vw, 2.5rem) var(--bento-gap);
+    margin: clamp(1rem, 3vh, 2rem) 0 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .pd-screen {
+    display: grid;
+    justify-items: center;
+    gap: 0.75rem;
+    min-width: 0;
+  }
+
+  .pd-screen :global(.device) {
+    width: min(100%, 15rem);
+  }
+
+  .pd-screen__cap {
+    margin: 0;
+    max-width: 22ch;
+    font-size: var(--fs-small);
+    line-height: 1.45;
+    text-align: center;
+    color: var(--ink);
+    word-break: keep-all;
+    text-shadow:
+      0 1px 2px rgb(5 11 36 / 0.9),
+      0 0 12px rgb(5 11 36 / 0.8);
+  }
+
+  .pd-reels {
+    grid-column: 1 / -1;
+    display: grid;
+    gap: var(--space-4);
+    margin-top: clamp(1.5rem, 4vh, 3rem);
+  }
+
+  .pd-reels__title {
+    margin: 0;
+    font-family: var(--font-mono);
+    font-size: var(--fs-note);
+    letter-spacing: var(--ls-note);
+    color: var(--gold-hi);
+    text-shadow: 0 1px 2px rgb(5 11 36 / 0.9);
+  }
+
+  .pd-reels__list {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--bento-gap);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .pd-reel {
+    min-width: 0;
+  }
+
+  .pd-reel :global(.film__caption) {
+    margin-top: 0.5rem;
+    font-size: var(--fs-min);
+  }
+
+  @media (min-width: 64rem) {
+    .pd-screens {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+
+    /* three equal columns across the row, each reel at most 15rem wide and centred in its column
+       (start-aligned 15rem columns left half the row empty under the full-width phone row) */
+    .pd-reels__list {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      justify-items: center;
+    }
+
+    .pd-reel {
+      width: min(100%, 15rem);
+    }
+  }
+
+  /* phones: the reels side by side would be tiny; they scroll sideways */
+  @media (max-width: 39.99rem) {
+    .pd-reels__list {
+      grid-template-columns: none;
+      grid-auto-flow: column;
+      grid-auto-columns: 62%;
+      overflow-x: auto;
+      scroll-snap-type: x mandatory;
+      padding-bottom: 0.5rem;
+    }
+
+    .pd-reel {
+      scroll-snap-align: start;
+    }
   }
 </style>

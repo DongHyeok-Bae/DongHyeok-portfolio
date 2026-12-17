@@ -3,7 +3,11 @@
 // reaches the middle of the screen: its media is cloned into a new stage layer that is wiped in by a
 // mask (clip-path inset) while a gold seam runs along the edge; scrolling back wipes the other way.
 // Layers are made shortly before they are needed (lazy images load then) and kept for the way back.
-// The originals in the flow are hidden while this runs (CSS: [data-split-on]).
+// The originals in the flow are hidden visually while this runs (CSS: [data-split-on]) but stay in
+// the accessibility tree, so a screen reader still reads each step's picture with its step; their
+// controls leave the tab order (the stage's copy is the one you see and press). Films in layers that
+// are not shown are paused ('film:sync' → film.ts). A layer waits for its pictures to decode (up to
+// 0.8 s) before it wipes in, so the stage never shows an empty frame.
 //
 // With reduced motion (still) nothing is wired: every step shows its media in the flow.
 // U5: only wide screens (64rem and up) are wired; phones and tablets read a plain vertical story
@@ -37,9 +41,38 @@ function cloneMedia(media: HTMLElement, suffix: string) {
       }
     });
   }
+  // the originals' controls were taken out of the tab order (initSplit): the copy on the stage is the
+  // one you see and press, so it gets them back (an inactive layer is visibility:hidden, which keeps
+  // its controls out of the tab order on its own)
+  layer.querySelectorAll<HTMLElement>('[data-split-off]').forEach(restore);
   // the stage is in view: load now
   layer.querySelectorAll('img[loading="lazy"]').forEach((img) => img.setAttribute('loading', 'eager'));
   return layer;
+}
+
+/** Take a step copy's control out of the tab order (and a button out of the reading), keeping what
+ *  it had, so a clone of it can be given back (restore). */
+function disable(el: HTMLElement) {
+  if (el.hasAttribute('data-split-off')) return;
+  el.setAttribute('data-split-off', el.getAttribute('tabindex') ?? '');
+  el.setAttribute('tabindex', '-1');
+  if (el.tagName === 'BUTTON') {
+    el.setAttribute('data-split-aria', el.getAttribute('aria-hidden') ?? '');
+    el.setAttribute('aria-hidden', 'true');
+  }
+}
+
+function restore(el: HTMLElement) {
+  const tab = el.getAttribute('data-split-off');
+  if (tab) el.setAttribute('tabindex', tab);
+  else el.removeAttribute('tabindex');
+  const aria = el.getAttribute('data-split-aria');
+  if (aria !== null) {
+    if (aria) el.setAttribute('aria-hidden', aria);
+    else el.removeAttribute('aria-hidden');
+  }
+  el.removeAttribute('data-split-off');
+  el.removeAttribute('data-split-aria');
 }
 
 const WIDE = '(min-width: 64rem)';
@@ -74,6 +107,12 @@ export function initSplit(scope: ParentNode, still: boolean) {
     );
     if (!stage || !intro || !steps.length) return;
     split.setAttribute('data-split-on', '');
+    // the step copies are hidden visually: their controls leave the tab order and the reading of
+    // buttons (the pictures' alt text stays with the step); the stage's clones get them back
+    steps.forEach((step) =>
+      step.querySelectorAll<HTMLElement>('[data-stage-media] :is(a[href], button, video[controls], [tabindex])').forEach(disable),
+    );
+    const filmSync = () => document.dispatchEvent(new CustomEvent('film:sync'));
 
     const layers = new Map<HTMLElement, HTMLElement>();
     const fades = new Map<HTMLElement, Animation>();
@@ -91,7 +130,31 @@ export function initSplit(scope: ParentNode, still: boolean) {
       return layer;
     };
 
+    /** Pictures of a layer that are not decoded yet (a lazy one just switched to eager). */
+    const ready = (layer: HTMLElement) => {
+      const pending = Array.from(layer.querySelectorAll('img')).filter((img) => !img.complete || !img.naturalWidth);
+      if (!pending.length) return null;
+      return Promise.race([
+        Promise.all(pending.map((img) => img.decode().catch(() => undefined))),
+        new Promise((done) => setTimeout(done, 800)),
+      ]);
+    };
+    let wanted: HTMLElement = intro;
+
     const show = (layer: HTMLElement, forward: boolean) => {
+      wanted = layer;
+      const wait = ready(layer);
+      if (wait) {
+        // keep the outgoing picture until the incoming one can be painted
+        void wait.then(() => {
+          if (wanted === layer) swap(layer, forward);
+        });
+        return;
+      }
+      swap(layer, forward);
+    };
+
+    const swap = (layer: HTMLElement, forward: boolean) => {
       if (layer === current) return;
       const previous = current;
       current = layer;
@@ -99,6 +162,7 @@ export function initSplit(scope: ParentNode, still: boolean) {
       // and the seam stay above all of them)
       for (const other of [intro, ...layers.values()]) other.style.zIndex = other === layer ? '2' : other === previous ? '1' : '0';
       layer.setAttribute('data-entering', '');
+      filmSync();
       // the incoming layer is fully opaque (a fade from an earlier swap may still hold it)
       fades.get(layer)?.cancel();
       fades.delete(layer);
@@ -139,6 +203,7 @@ export function initSplit(scope: ParentNode, still: boolean) {
           fades.get(other)?.cancel();
           fades.delete(other);
         }
+        filmSync();
       };
       // the old layer stays visible under the new one until the wipe ends
       previous.setAttribute('data-active', '');

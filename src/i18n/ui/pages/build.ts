@@ -4,7 +4,7 @@
 import type { Pair } from './types';
 
 export const build = {
-  'build.scene.en': { ko: 'Architectural engineering *projects*', en: 'Architectural engineering *projects*' },
+  'build.scene.en': { ko: 'BIM models, load *tests* and energy runs', en: 'BIM models, load *tests* and energy runs' },
   /** Accessible name of the sideways gallery. */
   'build.gallery': { ko: '건축공학 프로젝트 목록', en: 'Engineering projects' },
   /** Villa Savoye: the two clash reports added up (66 + 101, both in the content facts). */

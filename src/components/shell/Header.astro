@@ -21,10 +21,6 @@ interface Props {
   lang?: Lang;
   /** True on the page that holds the chapters. Default: the home page. */
   home?: boolean;
-  /** @deprecated UI v1 passed the chapters for the menu; the dock has them now. Ignored. */
-  chapters?: readonly { id: string; no: string }[];
-  /** @deprecated Pre-overhaul pages pass this; it is ignored. */
-  back?: string;
 }
 
 const path = Astro.url.pathname;
@@ -78,7 +74,7 @@ const contactHref = home ? '#contact' : `${homePath}#contact`;
 <style>
   .hd {
     position: fixed;
-    top: var(--frame-inset);
+    top: calc(var(--frame-inset) + env(safe-area-inset-top, 0px));
     left: var(--frame-inset);
     right: var(--frame-inset);
     z-index: var(--z-header);
@@ -132,11 +128,26 @@ const contactHref = home ? '#contact' : `${homePath}#contact`;
     letter-spacing: -0.01em;
   }
 
-  /* home: the hero's h1 is the name while it is on screen */
-  .hd[data-hero-name] .hd__name {
+  /* home: the hero's h1 is the name while it is on screen. A keyboard user who tabs onto it still
+     sees where the focus is */
+  .hd[data-hero-name] .hd__name:not(:focus-visible) {
     opacity: 0;
     translate: 0 -6px;
     pointer-events: none;
+  }
+
+  /* touch: at least 44px to hit */
+  @media (pointer: coarse) {
+    .hd__name {
+      display: inline-flex;
+      align-items: center;
+      min-height: 2.75rem;
+    }
+
+    .hd :global(.hd__lang .seg__item) {
+      min-width: 2.75rem;
+      justify-content: center;
+    }
   }
 
   /* KO / EN: no box, 13px mono, a slash between, the gold underline under the current one */

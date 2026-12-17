@@ -8,6 +8,8 @@
 //      steps set straight on the world, rising to the right, the two upper steps carrying their event
 //      photo (the photos open the Lightbox). One line under the title: MAGNO entry, team of three,
 //      MAGNO founder and development lead.
+//   1b the department-scholar spotlight (./proof/Scholar.astro): the alumni year-end night talk as
+//      the representative scholar of Architectural Engineering, its stage photo and three proofs.
 //   2  talks (./proof/Talks.astro): two photos of him presenting and the list of MAGNO talks.
 //   3  earlier (./proof/Earlier.astro): one tile for the Air Force (service and the 2022 startup
 //      award), the programs as a compact row on the world, and the contests without an award as one
@@ -17,10 +19,12 @@
 // are not used here: the robot-arm photo belongs to the first screen only.
 import SceneTitle from '../../ui/SceneTitle.astro';
 import Climb from './proof/Climb.astro';
+import Scholar from './proof/Scholar.astro';
+import Cheer from './proof/Cheer.astro';
 import Talks from './proof/Talks.astro';
 import Earlier from './proof/Earlier.astro';
-import { t, type Lang } from '../../../i18n';
-import { chapterNo, chapterTitleId } from '../../../lib/content';
+import { formatPeriod, t, type Lang } from '../../../i18n';
+import { activitiesFor, chapterNo, chapterTitleId, yearOf } from '../../../lib/content';
 
 interface Props {
   lang: Lang;
@@ -28,20 +32,28 @@ interface Props {
 
 const { lang } = Astro.props;
 const id = 'proof';
+
+// the scene kicker: the years the chapter spans ('2022 – 2026'), not the title a second time
+const years = (await activitiesFor(id)).filter((e) => e.data.weight !== 'line').map(yearOf);
+const span = years.length ? formatPeriod(String(Math.min(...years)), String(Math.max(...years)), lang) : undefined;
 ---
 
 <section id={id} data-chapter={id} class="chapter pf" aria-labelledby={chapterTitleId(id)}>
-  <SceneTitle no={chapterNo(id)} title={t(lang, 'chapter.proof')} en={t(lang, 'proof.scene.en')} id={chapterTitleId(id)} lang={lang} />
+  <SceneTitle
+    no={chapterNo(id)}
+    title={t(lang, 'chapter.proof')}
+    kicker={span}
+    en={t(lang, 'proof.scene.en')}
+    id={chapterTitleId(id)}
+    lang={lang}
+  />
 
   <div class="shell chapter__body pf-body">
     <Climb lang={lang} />
+    <Cheer lang={lang} />
+    <Scholar lang={lang} />
     <Talks lang={lang} />
     <Earlier lang={lang} />
   </div>
 </section>
 
-<style>
-  .pf-body {
-    gap: clamp(5rem, 14vh, 9rem);
-  }
-</style>

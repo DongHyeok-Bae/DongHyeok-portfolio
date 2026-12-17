@@ -37,7 +37,7 @@ const kinds = [
 <header class="arc-head">
   <div class="arc-head__words" style={`--arc-fit:${fit.toFixed(2)}cqi`}>
     <h1 class="arc-head__title" data-sandtext="settle">{title}</h1>
-    <p class="arc-head__en t-en" set:html={enHtml} data-gather data-gather-delay="0.5" />
+    <p class="arc-head__en t-en" lang={lang === 'en' ? undefined : 'en'} set:html={enHtml} data-gather data-gather-delay="0.5" />
   </div>
 
   <div class="arc-console glass glass--lg" data-arc-console>
@@ -160,6 +160,37 @@ const kinds = [
 
   .arc-console :global(.ya) {
     grid-area: axis;
+  }
+
+  /* no script, no filtering: the controls would only take focus and do nothing */
+  :global(html:not(.js)) .arc-console :global(:is(.arc-kinds, .ya)) {
+    display: none;
+  }
+
+  /* phones: the kind filter scrolls sideways; its edge fades so the hidden segments are announced */
+  @media (max-width: 47.99rem) {
+    .arc-console :global(.arc-kinds) {
+      -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 3rem), transparent);
+      mask-image: linear-gradient(to right, #000 calc(100% - 3rem), transparent);
+    }
+
+    .arc-console :global(.arc-kinds[data-at-end]) {
+      -webkit-mask-image: none;
+      mask-image: none;
+    }
+  }
+
+  /* below wide screens the eight segments tighten (they still scroll sideways where they must) */
+  @media (max-width: 79.99rem) {
+    .arc-console :global(.arc-kinds .seg__item) {
+      padding-inline: 0.6rem;
+      font-size: var(--fs-small);
+    }
+
+    .arc-console :global(.arc-kinds .seg__item::after) {
+      left: 0.6rem;
+      right: 0.6rem;
+    }
   }
 
   .arc-count {

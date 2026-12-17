@@ -201,9 +201,24 @@ const { label, lang = 'ko', reverse = false, fit, class: className, ...rest } = 
       object-fit: contain;
     }
 
-    /* with the script, the steps' own media move onto the stage */
+    /* with the script, the steps' own media move onto the stage. The copies in the flow are hidden
+       visually, never display: none, so screen readers still read each picture with its step */
     .split[data-split-on] .split__flow [data-stage-media] {
-      display: none;
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      margin: -1px;
+      padding: 0;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    /* not wired (no script, or wiring failed): each step's own media stays a designed size */
+    .split:not([data-split-on]) .split__flow [data-stage-media] :is(img, video) {
+      max-height: 60vh;
+      object-fit: contain;
     }
 
     .split__flow {

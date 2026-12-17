@@ -83,11 +83,3 @@ export function splitCaption(caption: string): SplitCaption {
   if (!m || brackets !== 1 || !m[1].trim()) return { text };
   return { text: m[1].trim(), note: m[2].trim() };
 }
-
-/**
- * @deprecated Labels no longer carry brackets; put the unit on the value and use splitValue().
- * Kept so the home MAGNO chapter (sections/home/Magno.astro) still builds until it moves over.
- */
-export function splitLabel(label: string): { text: string; unit?: string; note?: string } {
-  return { text: label.trim() };
-}

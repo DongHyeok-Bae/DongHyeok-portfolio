@@ -11,8 +11,8 @@ title:
   ko: '2200 · 출판 마케팅 채널 탐색'
   en: '2200: channel finder for book marketing'
 line:
-  ko: '책 정보로 AI가 검색어를 제안하고, 사람이 확정한 검색어로 인스타그램 채널을 찾아 근거와 함께 추천 10곳·예비 10곳을 정리하는 웹 서비스.'
-  en: 'From a book''s details, AI suggests search terms; with the confirmed terms it finds Instagram channels and lists 10 picks and 10 reserves with evidence.'
+  ko: '책 정보로 인스타그램 홍보 채널을 찾아 근거와 함께 추천 10곳·예비 10곳을 정리하는 웹 서비스.'
+  en: 'Finds Instagram channels for a book and lists 10 picks and 10 reserves, with evidence.'
 role:
   ko: '기획 · 개발 · 운영'
   en: 'Planning, development, operations'
@@ -23,8 +23,8 @@ client:
 facts:
   - value: '146'
     label:
-      ko: '검토 채널 → 추천 10·예비 10 (E2E 시험)'
-      en: 'Channels reviewed for 10 picks + 10 reserves'
+      ko: '추천 10곳·예비 10곳을 고른 검토 채널'
+      en: 'Channels reviewed to pick 10, plus 10 reserves'
     source: 'V/50_프로젝트/2200/Project_2200/검증/시행/261201_02/요약.md; 캡처/015_S6_실행-끝.jpg (가상 책 1권, 2026-12-01)'
   - value: '7'
     label:
@@ -33,8 +33,8 @@ facts:
     source: 'V/50_프로젝트/2200/Project_2200/문서/기획/master PRD.md (03 탐색)'
   - value: '3'
     label:
-      ko: '기술 파트너십 계약 기간(년)'
-      en: 'Partnership term (years)'
+      ko: '기술 파트너십 계약 기간'
+      en: 'Technology partnership term'
     source: 'V/60_사업/4_MAGNO(매그노)/2200_출판마케팅AX_비욘드콘택트/00_한눈에보기.md'
 photos:
   - src: ../../assets/photos/p2200/v1-landing.webp

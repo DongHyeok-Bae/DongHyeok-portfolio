@@ -21,13 +21,13 @@ team:
 facts:
   - value: '2,000'
     label:
-      ko: '계산 최대 인원(명)'
-      en: 'Max occupants per run'
+      ko: '한 번에 계산하는 최대 인원'
+      en: 'Most people in one run'
     source: 'V/50_프로젝트/MAGNO BIM/발표자료모음/2026_창의적종합설계/2026_컨소시엄_창의적종합설계_전국경진대회/PM/전략/06_근거_자료.md (인원 상한 2,000명)'
-  - value: '6–16'
+  - value: '6–16 s'
     label:
-      ko: '2,000명 계산 시간(초)'
-      en: 'Compute time for 2,000 people (s)'
+      ko: '2,000명을 계산하는 데 걸리는 시간'
+      en: 'Time to compute 2,000 people'
     source: 'V/50_프로젝트/MAGNO BIM/발표자료모음/2026_창의적종합설계/2026_컨소시엄_창의적종합설계_전국경진대회/PM/전략/06_근거_자료.md (2026-10-16 실제 건물 6동, 2,000명 6~16초)'
 photos:
   - src: ../../assets/photos/magno/evac-cns-exits-12.webp

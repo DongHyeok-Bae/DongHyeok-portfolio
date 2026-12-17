@@ -5,19 +5,22 @@
 // What the rest of the site can rely on:
 //   <html data-world-tier="high|mid|low|off">   chosen quality tier
 //   <html data-world-scene="top|magno|…">       the station the climb is nearest to (config.ts SCENE_P)
-//   <html style="--world-progress: 0..1">        how far up the stairs the page is
-//   <html style="--world-glow: 0..1">            gold strength of the scene as seen now
-//   <html style="--world-star-x: 0-100%;          where the guide star is on screen (with the % unit;
-//               --world-star-y: 0-100%">          off screen: the edge point in its direction)
-//   <html data-world-ready="live|still">         the light above is measured from the live 3D, or
-//                                                 is the still's (tier off, reduced motion: config.ts
+//   <html style="--world-glow: 0..1">            gold strength of the scene as seen now, in steps of
+//                                                 0.05, at most 4 writes a second (CSS reads it)
+//   <html data-world-ready="live|still">         the light is measured from the live 3D, or is the
+//                                                 still's (tier off, reduced motion: config.ts
 //                                                 STATION_LIGHT for the station in view)
 //   window events  world:ready  { tier }         first 3D frame is on screen
 //                  world:tier   { tier, previous }
-//   window.__world { tier, progress, scene, setTier(tier), engine }
+//                  world:light  { glow, x, y }   the light moved: x, y = where the guide star is on
+//                                                 screen (0-100, percent of the viewport; off screen:
+//                                                 the edge point in its direction), ≤ 20 a second
+//   window.__world { tier, progress, scene, star: { x, y }, glow, setTier(tier), engine }
 //
-// The world light changes at most 20 times a second, and only when it moves (a style write on
-// <html> makes the browser recompute styles). What listens the other way, on document:
+// Progress and the star's place are NOT written to the DOM: any inline custom property on <html>
+// invalidates the style of the whole document, and every script that reads layout in that frame
+// then pays for a full recalculation (12 ms on a fast desktop, over 100 ms on a phone). Scripts
+// read them from window.__world or the world:light event. What listens the other way, on document:
 //   world:pulse  { x, y, strength? }   x, y in viewport px: a pulse down the nearest light ribbon,
 //                                       sparks in that direction (a tile under the pointer)
 //   world:burst  { strength? }         0..1: dreamsand thrown out from the stairs (a chapter opens)
@@ -38,6 +41,10 @@ interface WorldApi {
   engine: Engine | null;
   /** the GPU as the browser names it ('' if unknown) */
   gpu: string;
+  /** where the guide star is on screen (percent of the viewport) */
+  star: { x: number; y: number };
+  /** gold strength of the scene as seen now (0..1) */
+  glow: number;
 }
 declare global {
   interface Window {
@@ -111,7 +118,9 @@ function mobileTier(gpu: string, mem: number): Tier {
   let level = 1; // 0 high, 1 mid, 2 low
   const adreno = /adreno[^\d]*(\d{3})/.exec(g);
   const mali = /mali-g(\d{2,3})/.exec(g);
-  if (/apple/.test(g)) level = 0; // iPhone / iPad (the browser does not say which)
+  // iPhone / iPad: the browser does not say which chip, so an A11 and an A18 look the same. Start at
+  // mid (dpr ≤ 1.25); the frame-time probe lowers it further on an older phone
+  if (/apple/.test(g)) level = 1;
   else if (/immortalis|xclipse/.test(g)) level = 0;
   else if (adreno) {
     const n = Number(adreno[1]);
@@ -138,12 +147,19 @@ function detectTier(): Detected {
 
   const mem = nav.deviceMemory ?? 8;
   const cores = nav.hardwareConcurrency ?? 4;
+  // a phone or tablet by its browser and its pointer, not by the screen size (a touch laptop at 150%
+  // scaling has a small screen.width but a fine pointer, and a desktop GPU)
   const mobile =
-    /Android|iPhone|iPad|iPod|Mobile/i.test(nav.userAgent) || (nav.maxTouchPoints > 1 && Math.min(screen.width, screen.height) < 820);
+    /Android|iPhone|iPad|iPod|Mobile/i.test(nav.userAgent) ||
+    (nav.maxTouchPoints > 1 && matchMedia('(pointer: coarse)').matches && !matchMedia('(any-pointer: fine)').matches);
+  // integrated graphics (Intel UHD / Iris, AMD 'Radeon Graphics' / Vega): the high tier's shaders
+  // take 20 s and more to compile there and then miss 60 fps, so they start at mid
+  const integrated = /intel(?!.*\barc\b)|\buhd\b|iris|radeon\(tm\) graphics|radeon graphics|radeon vega|vega \d+ graphics/i.test(gpu);
   let tier: Tier;
   if (!hardware) tier = 'low';
   else if (mobile) tier = mobileTier(gpu, mem);
   else if (/(hd graphics [2-5]\d{3}|gma|hd graphics$|radeon hd [2-7]\d{3})/i.test(gpu) || cores <= 2) tier = 'mid'; // a decade old or older
+  else if (integrated) tier = 'mid';
   else tier = 'high';
 
   // a downgrade this machine had to make in the last half hour
@@ -229,26 +245,47 @@ function showPoster(scene: StationId) {
   img.src = url;
 }
 
-// ── world light on <html> (UI v2: the tiles are lit from the star) ────────
-const LIGHT_MS = 50; // at most 20 writes a second
+// ── world light (UI v2: the tiles are lit from the star) ─────────────────
+// The star's place goes out as an event (≤ 20 a second); only the glow is a CSS variable on <html>,
+// in 0.05 steps and at most 4 writes a second, because each write restyles the whole document.
+const LIGHT_MS = 50; // at most 20 light events a second
+const GLOW_MS = 250; // at most 4 style writes a second
+const GLOW_STEP = 0.05;
 let lightAt = -1e9;
 let lightTimer = 0;
+let glowAt = -1e9;
+let glowTimer = 0;
+let glowShown = NaN;
 const shownLight = { glow: NaN, x: NaN, y: NaN };
 const wantLight = { glow: 0, x: 0, y: 0 };
+let lightApi: WorldApi | null = null;
+
+function writeGlow() {
+  glowTimer = 0;
+  glowAt = performance.now();
+  const g = Math.round(wantLight.glow / GLOW_STEP) * GLOW_STEP;
+  if (g === glowShown) return;
+  glowShown = g;
+  html.style.setProperty('--world-glow', g.toFixed(2));
+}
 
 function writeLight() {
   lightTimer = 0;
   lightAt = performance.now();
   const { glow, x, y } = wantLight;
-  if (Math.abs(glow - shownLight.glow) >= 0.01 || !(shownLight.glow === shownLight.glow)) {
-    shownLight.glow = glow;
-    html.style.setProperty('--world-glow', glow.toFixed(2));
+  shownLight.glow = glow;
+  shownLight.x = x;
+  shownLight.y = y;
+  if (lightApi) {
+    lightApi.star = { x, y };
+    lightApi.glow = glow;
   }
-  if (Math.abs(x - shownLight.x) >= 0.25 || Math.abs(y - shownLight.y) >= 0.25 || !(shownLight.x === shownLight.x)) {
-    shownLight.x = x;
-    shownLight.y = y;
-    html.style.setProperty('--world-star-x', `${x.toFixed(1)}%`);
-    html.style.setProperty('--world-star-y', `${y.toFixed(1)}%`);
+  window.dispatchEvent(new CustomEvent('world:light', { detail: { glow, x, y } }));
+  const g = Math.round(glow / GLOW_STEP) * GLOW_STEP;
+  if (g !== glowShown && !glowTimer) {
+    const wait = GLOW_MS - (performance.now() - glowAt);
+    if (wait <= 0) writeGlow();
+    else glowTimer = window.setTimeout(writeGlow, wait);
   }
 }
 
@@ -284,20 +321,24 @@ function boot() {
     scene: 'top',
     engine: null,
     gpu: '',
+    star: { x: 64, y: 14 },
+    glow: 0.6,
     setTier,
   };
   window.__world = api;
+  lightApi = api;
 
-  let cssP = -1;
   let ticking = false;
+  /** the chapter boxes are read once the first frame is painted (a layout read before it stalls it) */
+  let measured = false;
   function update() {
     ticking = false;
+    if (!measured) {
+      measured = true;
+      measure();
+    }
     const p = progressAt(window.scrollY);
     api.progress = p;
-    if (Math.abs(p - cssP) >= 0.002 || (p !== cssP && (p === 0 || p === 1))) {
-      cssP = p;
-      html.style.setProperty('--world-progress', p.toFixed(3));
-    }
     const scene = nearestScene(p);
     if (scene !== api.scene) {
       api.scene = scene;
@@ -316,6 +357,7 @@ function boot() {
   function onLayout() {
     clearTimeout(remeasure);
     remeasure = window.setTimeout(() => {
+      measured = true;
       measure();
       update();
     }, 120);
@@ -401,11 +443,14 @@ function boot() {
     else void loadEngine();
   }
 
-  measure();
-  api.progress = progressAt(window.scrollY);
-  api.scene = nearestScene(api.progress);
+  // first paint first: the chapter boxes (a full layout) are measured right after it
+  if (isScene(root.dataset.scene)) api.scene = root.dataset.scene as StationId;
   html.dataset.worldScene = api.scene;
-  update();
+  requestAnimationFrame(() =>
+    setTimeout(() => {
+      if (!measured) update();
+    }, 0),
+  );
 
   // the UI throws sand into the world (only the live 3D answers; reduced motion never)
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');

@@ -7,8 +7,10 @@
 // Each step: the date (mono), the level set large in thin Hahmlet (Instrument Serif in English),
 // the award, and one fact. The light rises with the steps: sand, then glow, then the lit gold top.
 // The level, not the award grade, is what climbs: in Korean 대상 usually ranks above 최우수상, so a
-// row of grades would read downhill. Photos stand on the treads of the two upper steps and grow with
-// them (the campus round has no event photo); they open the Lightbox.
+// row of grades would read downhill. On the top step the level is the national rank ('전국 2위', the
+// climb's one gold headline) and the award line names the finals (no separate rank line, 2026-12-17:
+// two gold headlines stacked there). Photos stand on the treads of the two upper steps and grow with
+// them (owner photos added 2026-12-17: the campus talk and the SKKU stage); they open the Lightbox.
 //
 // Wide screens (≥ 64rem): a grid of 3 : 4 : 5 columns. The title sits in the open sky above the first
 // (lowest) step; the steps list is a subgrid over the same columns and rows, so the title can never
@@ -19,8 +21,9 @@
 //
 // Team and role ('3인 팀', 'MAGNO 대표·개발 총괄') come from the activities; numbers from their facts.
 import ZoomTile from './ZoomTile.astro';
+import Film from '../../../ui/Film.astro';
 import { formatDate, pick, t, type Lang, type UiKey } from '../../../../i18n';
-import { allActivities, factsOf, type Activity, type ContentPhoto } from '../../../../lib/content';
+import { allActivities, factsOf, filmOf, type Activity, type ContentPhoto } from '../../../../lib/content';
 import { emWidth } from '../../work/fit';
 
 interface Props {
@@ -30,14 +33,17 @@ interface Props {
 const { lang } = Astro.props;
 
 const STEPS = [
-  { id: 'award-capstone-khu', key: 'khu', photo: null, position: undefined },
-  { id: 'award-capstone-skku', key: 'skku', photo: 'skku-booth', position: '62% 42%' },
+  { id: 'award-capstone-khu', key: 'khu', photo: 'khu-internal-talk', position: '28% 40%' },
+  { id: 'award-capstone-skku', key: 'skku', photo: 'skku-stage-wide', position: '58% 48%' },
   { id: 'award-engineering-festival', key: 'festa', photo: 'festa-ceremony-handover', position: '72% 30%' },
 ] as const;
 /** Column shares of the steps on wide screens (of 12). */
 const SHARE = [3, 4, 5];
 
 const all = await allActivities();
+// the top step shows the award moment itself when the clip is in (owner, 2026-12-17: "윙크하는 저 5초는
+// 꼭 사용해줘"): a silent loop from the ceremony broadcast, in place of the still
+const wink = filmOf('festa-wink');
 /** A photo of an activity by its file name (dev and build URLs both keep the name before the dot). */
 const photoNamed = (e: Activity, name: string): ContentPhoto | undefined => e.data.photos.find((p) => p.src.src.includes(`${name}.`));
 
@@ -53,7 +59,8 @@ const steps = STEPS.flatMap((s, i) => {
       date: formatDate(entry.data.start, lang),
       datetime: entry.data.start.replaceAll('.', '-'),
       level: t(lang, `proof.step.${s.key}.level` as UiKey),
-      award: t(lang, `proof.step.${s.key}.award` as UiKey),
+      // a line never ends on a middle dot ('최우수상 · 산업통상부장관상'): the dot leads the next line
+      award: t(lang, `proof.step.${s.key}.award` as UiKey).replace(/ · /g, ' · '),
       fact: n ? t(lang, `proof.step.${s.key}.fact` as UiKey, { n }) : undefined,
       photo: s.photo ? photoNamed(entry, s.photo) : undefined,
       position: s.position,
@@ -68,8 +75,7 @@ const shared = [
   t(lang, 'proof.climb.entry'),
   topEntry?.data.team ? pick(topEntry.data.team, lang) : '',
   topEntry?.data.role ? pick(topEntry.data.role, lang) : '',
-]
-  .filter(Boolean);
+].filter(Boolean);
 
 // One size for the three levels: the largest at which every level fits its own column.
 // Column i is SHARE[i]/12 of the climb (cqi of .pf-climb); its body pads about 3.5rem.
@@ -84,7 +90,7 @@ const lvlMax = `min(${steps
   .join(', ')})`;
 ---
 
-<div class="pf-climb" style={`--n:${steps.length};--lvl-max:${lvlMax}`}>
+<div class="pf-climb" style={`--lvl-max:${lvlMax}`}>
   <header class="pf-climb__head" data-rise>
     <h3 class="pf-climb__title">{t(lang, 'proof.climb.title')}</h3>
     {
@@ -92,8 +98,8 @@ const lvlMax = `min(${steps
         <p class="pf-climb__shared">
           {shared.map((part, i) => (
             <>
-              {i > 0 && ' · '}
-              <span class="pf-climb__part">{part}</span>
+              {i > 0 && ' '}
+              <span class="pf-climb__part">{i > 0 ? `· ${part}` : part}</span>
             </>
           ))}
         </p>
@@ -106,7 +112,7 @@ const lvlMax = `min(${steps
       steps.map((s) => (
         <li class="pf-step" style={`--i:${s.i}`} data-step={s.key} data-top={s.top ? '' : undefined} data-rise>
           <div class="pf-step__body">
-            <div class="pf-step__words">
+            <div class="pf-step__words on-world">
               <time class="pf-step__date" datetime={s.datetime}>
                 {s.date}
               </time>
@@ -115,12 +121,17 @@ const lvlMax = `min(${steps
               {s.fact && <p class="pf-step__fact">{s.fact}</p>}
             </div>
           </div>
-          {s.photo && (
+          {s.top && wink ? (
+            <div class="pf-step__photo pf-step__film" style={`aspect-ratio:${wink.size[0]} / ${wink.size[1]}${wink.size[0] < wink.size[1] ? ';--film-w:20rem' : ''}`}>
+              <Film id="festa-wink" lang={lang} caption={false} />
+            </div>
+          ) : s.photo && (
             <ZoomTile
               class="pf-step__photo"
               photo={s.photo}
               lang={lang}
               position={s.position}
+              rise={false}
               ratio={s.top ? '16 / 9' : '3 / 2'}
               sizes={s.top ? '(min-width: 64rem) 36vw, 88vw' : '(min-width: 64rem) 28vw, 84vw'}
             />
@@ -167,7 +178,10 @@ const lvlMax = `min(${steps
       0 0 18px rgb(5 11 36 / 0.6);
   }
 
-  .pf-climb__part {
+  /* Korean: each part stays whole ('MAGNO 대표·개발 총괄' never breaks at its middle dot). English
+     parts are longer and wrap at their spaces, so the narrow first column never grows. In both, the
+     separating dot is glued to the part after it: a line never ends on '·' */
+  :global(:lang(ko)) .pf-climb__part {
     white-space: nowrap;
   }
 
@@ -221,13 +235,10 @@ const lvlMax = `min(${steps
     min-width: 0;
   }
 
-  .pf-step__words::before {
-    content: '';
-    position: absolute;
-    inset: -2.5rem -3rem -2.5rem -3.5rem;
-    z-index: -1;
-    background: radial-gradient(closest-side, var(--veil-70), rgb(7 18 53 / 0.5) 45%, rgb(7 18 53 / 0.22) 72%, transparent);
-    pointer-events: none;
+  /* the pool itself is .on-world (base.css): a feathered night rectangle, not a plate */
+  .pf-step__words {
+    --on-world-inset: -3rem -4.5rem;
+    --on-world-alpha: 0.58;
   }
 
   /* the tread (top) and the riser (left) */
@@ -270,7 +281,7 @@ const lvlMax = `min(${steps
     margin: 0.15rem 0 0 -0.04em;
     font-family: var(--font-display);
     font-size: clamp(3rem, 1.6rem + 6vw, 5rem);
-    font-weight: var(--fw-thin);
+    font-weight: var(--fw-light);
     line-height: 0.95;
     letter-spacing: -0.04em;
     white-space: nowrap;
@@ -318,7 +329,7 @@ const lvlMax = `min(${steps
     max-width: 30ch;
     font-size: clamp(1rem, 0.96rem + 0.2vw, 1.125rem);
     line-height: 1.5;
-    color: var(--ink-2);
+    color: var(--ink);
     text-wrap: pretty;
     text-shadow:
       0 1px 2px rgb(5 11 36 / 0.9),
@@ -345,6 +356,8 @@ const lvlMax = `min(${steps
   .pf-climb :global(.pf-step__photo) {
     order: -1;
     width: auto;
+    /* one column (tablets): a photo no wider than a reading column */
+    max-width: 34rem;
     min-height: 0;
     margin: 0 0 1.25rem var(--pad-l);
     aspect-ratio: 3 / 2;
@@ -354,10 +367,27 @@ const lvlMax = `min(${steps
     aspect-ratio: 16 / 9;
   }
 
+  /* the award clip on the top step: its own ratio (set inline), a vertical one held narrow. Its width
+     is the column less its margins (auto, stretched): 100% plus the left margin ran past the shell */
+  .pf-climb .pf-step__film {
+    position: relative;
+    align-self: stretch;
+    width: auto;
+    max-width: min(34rem, var(--film-w, 34rem));
+    overflow: hidden;
+    border-radius: var(--r-tile);
+    box-shadow: 0 18px 48px rgb(5 11 36 / 0.45);
+  }
+
+  .pf-climb .pf-step__film :global(.film),
+  .pf-climb .pf-step__film :global(.film__stage) {
+    height: 100%;
+  }
+
   /* ── wide screens: three columns rising to the right ───────────────── */
   @media (min-width: 64rem) {
     .pf-climb {
-      grid-template-columns: 3fr 4fr 5fr;
+      grid-template-columns: minmax(0, 3fr) minmax(0, 4fr) minmax(0, 5fr);
       grid-template-rows: auto auto;
       gap: 0;
     }
@@ -369,6 +399,12 @@ const lvlMax = `min(${steps
       max-width: none;
       padding-right: 1.5rem;
       padding-bottom: 2.5rem;
+    }
+
+    /* English: the competition's name is long; smaller, so it holds two or three lines in the column */
+    :global(:lang(en)) .pf-climb__title {
+      font-size: clamp(1.375rem, 1rem + 0.7vw, 1.75rem);
+      line-height: 1.22;
     }
 
     .pf-climb__steps {
@@ -406,6 +442,7 @@ const lvlMax = `min(${steps
     }
 
     .pf-climb :global(.pf-step__photo) {
+      max-width: none;
       margin-right: clamp(1rem, 2vw, 2rem);
     }
   }

@@ -6,10 +6,14 @@
 //
 //   wide screens, motion allowed   the frame pins and the row moves sideways while the page scrolls
 //                                  down (src/scripts/ui/hgallery.ts, data-hgallery). The scroll
-//                                  direction never changes.
+//                                  direction never changes. Speed 0.7: the four projects take about
+//                                  three screens of scroll.
 //   phones, reduced motion, no JS  a plain vertical stack (two columns from 48rem, the lead full width)
 //
-// One item per project, in content order (activities with nature 'build', `order` ↑):
+// One item per project, in content order: the four strongest building projects (2026-12-17 review:
+// Villa Savoye, the structure tests, the container energy model, the materials tests). The field
+// survey and Harvest Hill stay in /archive; their pictures are snapshots and small-text diagrams,
+// and tables or diagrams with sub-12px text are never tile media. Each item:
 //   a media tile (picture, period · team, title, one line; the whole tile links to /work/<id> when
 //   the work exists), and for the three projects with one strong number, that number set straight on
 //   the world before the tile (Villa Savoye's clashes, the beam's load, the cooling cut).
@@ -40,8 +44,9 @@ interface Props {
 
 const { lang } = Astro.props;
 const id = 'build';
+const HOME = new Set(['build-villa-savoye', 'build-structure-lab', 'build-energy-sim', 'build-materials-program']);
 const items = (await allActivities())
-  .filter((e) => e.data.nature === 'build')
+  .filter((e) => e.data.nature === 'build' && HOME.has(e.id))
   .sort((a, b) => a.data.order - b.data.order || a.id.localeCompare(b.id));
 
 // ── the chapter's years ──
@@ -55,7 +60,7 @@ const span = starts.length ? formatPeriod(starts[0].slice(0, 4), ends[ends.lengt
 type Look = { photo?: string; k: number; ar: string; print?: boolean; fit?: 'cover' | 'contain'; position?: string; clip?: string };
 const LOOK: Record<string, Look> = {
   'build-villa-savoye': { photo: 'revit-exterior-axon', k: 1.62, ar: '16 / 10', position: '50% 46%' },
-  'build-structure-lab': { photo: 'seismic-tower-annotated', k: 1.78, ar: '16 / 10', clip: 'seismic-test-2-taped' },
+  'build-structure-lab': { photo: 'seismic-shake-table', k: 1.4, ar: '16 / 10', position: '50% 40%', clip: 'seismic-test-2-taped' },
   'build-energy-sim': { photo: 'equest-container-3d', k: 1.5, ar: '16 / 10', position: '50% 55%' },
   'build-field-studies': { photo: 'city-hall-greywater-heat-pump', k: 0.86, ar: '4 / 5', position: '50% 40%' },
   'build-materials-program': { photo: 'mortar-cube-crushed', k: 1.12, ar: '4 / 3', position: '50% 60%' },
@@ -133,15 +138,15 @@ const widthsFor = (w: number) => {
     lang={lang}
   />
 
-  <div class="bd-gal" data-hgallery data-hgallery-speed="1" aria-label={t(lang, 'build.gallery')} role="region">
+  <div class="bd-gal" data-hgallery data-hgallery-speed="0.7" aria-label={t(lang, 'build.gallery')} role="region">
     <span class="bd-bar" aria-hidden="true"><span class="bd-bar__fill"></span></span>
     <ul class="bd-track" data-hgallery-track role="list">
       {
         panels.map(({ entry, look, photo, clip, num, href, kicker }) => (
           <li class="bd-item" data-lead={entry.id === 'build-villa-savoye' ? '' : undefined} style={`--bd-k:${look.k};--bd-ar:${look.ar}`}>
             {num && (
-              <p class="bd-num">
-                <span class="bd-num__value">
+              <p class="bd-num on-world">
+                <span class="bd-num__value on-world-num">
                   {num.value}
                   {num.unit && <small class="bd-num__unit">{num.unit}</small>}
                 </span>
@@ -204,7 +209,9 @@ const widthsFor = (w: number) => {
 <style>
   /* ── the frame ─────────────────────────────────────────────────────── */
   .bd-gal {
-    --bd-h: min(calc(100svh - var(--chrome-header, 5rem) - var(--dock-clear, 7rem) - 2.5rem), 46rem);
+    /* the row height: what the screen leaves between the header and the dock, and never so tall on a
+       narrow (portrait tablet) screen that one tile is wider than the screen */
+    --bd-h: min(calc(100svh - var(--chrome-header, 5rem) - var(--dock-clear, 7rem) - 2.5rem), 46rem, 58vw);
     position: relative;
   }
 
@@ -269,7 +276,7 @@ const widthsFor = (w: number) => {
 
   .bd-gal:global([data-hgallery-on]) .bd-item :global(.bd-tile) {
     flex: none;
-    width: calc(var(--bd-h) * var(--bd-k, 1.2));
+    width: min(calc(var(--bd-h) * var(--bd-k, 1.2)), calc(100vw - 2 * var(--gutter)));
     height: 100%;
     aspect-ratio: auto;
   }
@@ -300,6 +307,8 @@ const widthsFor = (w: number) => {
 
   /* ── the number on the world ───────────────────────────────────────── */
   .bd-num {
+    /* the pool keeps off the tile beside the number */
+    --on-world-inset: -2rem -1rem -2rem -3rem;
     display: flex;
     flex-direction: column;
     gap: 0.9rem;
@@ -320,7 +329,7 @@ const widthsFor = (w: number) => {
     gap: 0.06em;
     font-family: var(--font-display);
     font-size: clamp(4rem, 2.6rem + 4.2vw, 8.5rem);
-    font-weight: var(--fw-thin);
+    font-weight: var(--fw-light);
     line-height: 0.82;
     letter-spacing: -0.05em;
     font-variant-numeric: lining-nums tabular-nums;

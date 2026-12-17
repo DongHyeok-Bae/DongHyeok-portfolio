@@ -11,6 +11,9 @@ import '../styles/motion.css';
 // data-gather / data-sand, the data-hgallery layouts, Lenis rules, @view-transition and --chrome-*.
 import '../components/chrome/effects.css';
 import { profile } from '../data/profile';
+// the two subsets every page sets its first words in: preloaded, so text lays out once (src/styles/fonts/)
+import hahmletSite from '../styles/fonts/hahmlet-site.woff2?url';
+import ptdSite from '../styles/fonts/ptd-site-subset.woff2?url';
 import { type Lang, pick, htmlLang, ogLocale, switchPath, t } from '../i18n';
 
 interface Props {
@@ -29,14 +32,16 @@ const {
   lang = 'ko',
   title,
   description = pick(profile.description, lang),
-  image = '/og.jpg',
+  image,
   noindex = false,
   bilingual = true,
 } = Astro.props;
 const name = pick(profile.name, lang);
 const pageTitle = title ? `${title} — ${name}` : `${name} — ${pick(profile.role, lang)}`;
 const canonical = new URL(Astro.url.pathname, Astro.site);
-const ogImage = new URL(image, Astro.site);
+// the link-preview card, one per language (public/og.jpg, public/og-en.jpg, 1200 × 630)
+const ownCard = image === undefined;
+const ogImage = new URL(image ?? (lang === 'en' ? '/og-en.jpg' : '/og.jpg'), Astro.site);
 const altKo = new URL(switchPath(Astro.url.pathname, 'ko'), Astro.site);
 const altEn = new URL(switchPath(Astro.url.pathname, 'en'), Astro.site);
 ---
@@ -45,7 +50,9 @@ const altEn = new URL(switchPath(Astro.url.pathname, 'en'), Astro.site);
 <html lang={htmlLang[lang]} data-lang={lang}>
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <link rel="preload" href={ptdSite} as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href={hahmletSite} as="font" type="font/woff2" crossorigin />
     <!--
       Remembered language (set by the KO|EN switch): when a visitor who chose the other language
       lands on this page, go to its counterpart before anything paints. Only when the choice was
@@ -83,8 +90,9 @@ const altEn = new URL(switchPath(Astro.url.pathname, 'en'), Astro.site);
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonical} />
     <meta property="og:image" content={ogImage} />
-    {image === '/og.jpg' && <meta property="og:image:width" content="1200" />}
-    {image === '/og.jpg' && <meta property="og:image:height" content="630" />}
+    {ownCard && <meta property="og:image:width" content="1200" />}
+    {ownCard && <meta property="og:image:height" content="630" />}
+    {ownCard && <meta property="og:image:alt" content={`${name} — ${pick(profile.role, lang)}`} />}
     <meta property="og:locale" content={ogLocale[lang]} />
     <meta property="og:locale:alternate" content={ogLocale[lang === 'ko' ? 'en' : 'ko']} />
     <meta name="twitter:card" content="summary_large_image" />

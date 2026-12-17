@@ -14,8 +14,8 @@ line:
 facts:
   - value: '15'
     label:
-      ko: '최대 층수(2026.11 상향)'
-      en: 'Max storeys (raised in Nov 2026)'
+      ko: '2026.11에 올린 한 건물 최대 층수'
+      en: 'Most storeys per building, raised in Nov 2026'
     source: 'V/50_프로젝트/MAGNO BIM/Project_Magno/MAGNO/magno_kr_ver0/문서/기록/보관/PM_원본/INDEX.md (v2r3 2026-11-25 운영 배포, 천장 15층)'
 photos:
   - src: ../../assets/photos/magno/vera2-select-version.webp

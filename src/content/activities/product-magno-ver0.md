@@ -6,8 +6,8 @@ start: '2026.02'
 sort: 20260201
 status: done
 title:
-  ko: 'MAGNO ver0'
-  en: 'MAGNO ver0'
+  ko: 'MAGNO BIM ver0'
+  en: 'MAGNO BIM ver0'
 line:
   ko: 'DeepLabV3+ 분할 모델과 LLM 에이전트 4개로 평면도에서 벽·문·계단 정보를 뽑는 첫 판.'
   en: 'First version: DeepLabV3+ segmentation and four LLM agents pull walls, doors and stairs out of a plan.'

@@ -19,7 +19,7 @@ const labelId = 'products-stopped-label';
 
 {
   list.length > 0 && (
-    <div class:list={['p0', className]} data-rise>
+    <div class:list={['p0', 'on-world', className]} data-rise>
       <p class="p0__label" id={labelId}>
         <Icon name="nature-stopped" size={20} class="p0__icon" draw />
         {t(lang, 'products.stopped.label')}
@@ -63,7 +63,7 @@ const labelId = 'products-stopped-label';
     margin: 0;
     font-size: var(--fs-body);
     font-weight: 500;
-    color: var(--ink-2);
+    color: var(--ink);
     white-space: nowrap;
   }
 
@@ -82,7 +82,7 @@ const labelId = 'products-stopped-label';
     font-size: var(--fs-body);
     font-weight: 400;
     line-height: 1.7;
-    color: var(--ink-2);
+    color: var(--ink);
   }
 
   .p0__item {
@@ -98,12 +98,12 @@ const labelId = 'products-stopped-label';
     font-size: 0.82em;
     letter-spacing: 0.04em;
     font-variant-numeric: tabular-nums;
-    color: var(--ink-2);
+    color: var(--ink);
   }
 
   .p0__sep {
     white-space: pre;
-    color: var(--ink-3);
+    color: var(--ink-2);
   }
 
   /* keep a name and its year together on one line */

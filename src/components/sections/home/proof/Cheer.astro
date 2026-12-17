@@ -1,0 +1,85 @@
+---
+// The award night in sound (owner, 2026-12-17: "함성 구간을 잘 살려 사용해 보자"). One wide clip from the
+// audience at the NEW:TURN 2026 ceremony, the national 최우수상 being handed over and the hall's cheer.
+// It plays muted like every film; its sound button turns the cheer on (src/scripts/ui/film.ts).
+// Renders nothing until the clip exists (src/data/films/festa-cheer.json).
+import Film from '../../../ui/Film.astro';
+import { filmOf } from '../../../../lib/content';
+import { t, type Lang } from '../../../../i18n';
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const cheer = filmOf('festa-cheer');
+// a line never ends on a middle dot: the dot is glued to the word after it and leads the next line
+const glueDots = (s: string) => s.replace(/ · /g, ' · ');
+---
+
+{
+  cheer && (
+    <figure class="pf-cheer" data-rise>
+      <div class="pf-cheer__film">
+        <Film id="festa-cheer" lang={lang} caption={false} />
+      </div>
+      <figcaption class="pf-cheer__words on-world">
+        <span class="pf-cheer__kicker">{glueDots(t(lang, 'proof.cheer.kicker'))}</span>
+        <span class="pf-cheer__line">{glueDots(t(lang, 'proof.cheer.line'))}</span>
+        <span class="pf-cheer__hint">{t(lang, 'proof.cheer.hint')}</span>
+      </figcaption>
+    </figure>
+  )
+}
+
+<style>
+  .pf-cheer {
+    display: grid;
+    gap: clamp(1rem, 3vh, 1.75rem);
+    margin: 0;
+  }
+
+  .pf-cheer__film {
+    overflow: hidden;
+    border-radius: var(--r-tile-lg, 28px);
+    box-shadow: 0 24px 64px rgb(5 11 36 / 0.5);
+  }
+
+  .pf-cheer__words {
+    display: grid;
+    gap: 0.4rem;
+    max-width: 44rem;
+    text-shadow:
+      0 1px 2px rgb(5 11 36 / 0.9),
+      0 0 12px rgb(5 11 36 / 0.8);
+  }
+
+  .pf-cheer__kicker {
+    font-family: var(--font-mono);
+    font-size: var(--fs-note);
+    letter-spacing: var(--ls-note);
+    color: var(--gold-hi);
+  }
+
+  .pf-cheer__line {
+    font-size: var(--fs-lead);
+    font-weight: 500;
+    line-height: 1.45;
+    color: var(--ink);
+    word-break: keep-all;
+    text-wrap: pretty;
+  }
+
+  .pf-cheer__hint {
+    font-size: var(--fs-small);
+    color: var(--ink-2);
+  }
+
+  @media (min-width: 64rem) {
+    .pf-cheer {
+      grid-template-columns: minmax(0, 8fr) minmax(0, 4fr);
+      align-items: end;
+      column-gap: var(--bento-gap);
+    }
+  }
+</style>

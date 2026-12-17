@@ -1,0 +1,799 @@
+<template>
+  <style>
+    #root {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+    }
+    #aj-ground {
+      --glow-x: 50%;
+      --glow-y: 46%;
+    }
+    #aj-dust > i {
+      position: absolute;
+      display: block;
+      border-radius: 50%;
+      background: var(--gold-glow);
+      box-shadow: 0 0 6px 1px rgb(255 194 61 / 0.55);
+      opacity: 0;
+    }
+
+    /* ── lineup: five phones, 270 px, 50 px apart, 185 px side margins ── */
+    .aj-side {
+      top: 262.5px;
+      --phone-w: 270px;
+      --phone-ar: 9 / 18.5;
+    }
+    #aj-ph-1 { left: 185px; }
+    #aj-ph-2 { left: 505px; }
+    #aj-ph-3 { left: 825px; z-index: 3; }
+    #aj-ph-4 { left: 1145px; }
+    #aj-ph-5 { left: 1465px; }
+
+    /* the hood phone on the stage: 370 px; hidden in the lineup, where #aj-ph-3 stands in */
+    #aj-phone {
+      left: 775px;
+      top: 52px;
+      --phone-w: 370px;
+      --phone-ar: 9 / 18.5;
+      z-index: 3;
+    }
+    /* 064-2 / 064-4 were captured with the sticky header half under the browser bar: lay the
+       whole header from 064-1 over it (rows 0–143 of the 866-wide capture) */
+    .aj-sticky {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 100%;
+      aspect-ratio: 866 / 144;
+      overflow: hidden;
+    }
+    .aj-sticky > img {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+    #aj-flash {
+      position: absolute;
+      inset: 0;
+      z-index: 5;
+      background: #fff;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    /* ── the two cards: photo in (left), score out (right); 400 × 556, 95 px from the phone ── */
+    .aj-card {
+      position: absolute;
+      top: 154px;
+      width: 400px;
+      height: 556px;
+      border-radius: 10px;
+      z-index: 1;
+    }
+    #aj-photo-card {
+      left: 280px;
+    }
+    #aj-score-card {
+      left: 1240px;
+      padding: 34px 36px 0;
+      background:
+        radial-gradient(110% 70% at 50% 0%, rgb(255 227 154 / 0.06), transparent 60%),
+        rgb(14 27 82 / 0.5);
+      box-shadow:
+        inset 0 0 0 1.5px rgb(255 227 154 / 0.16),
+        0 50px 90px -40px rgb(2 5 20 / 0.9);
+    }
+    #aj-photo-box {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      border-radius: 10px;
+      background: #0a1440;
+      box-shadow:
+        inset 0 0 0 1.5px rgb(255 227 154 / 0.16),
+        0 50px 90px -40px rgb(2 5 20 / 0.9);
+    }
+    #aj-photo-box > img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    #aj-finder {
+      position: absolute;
+      inset: 0;
+      color: var(--ink-3);
+    }
+    #aj-finder svg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 2;
+      stroke-linecap: round;
+    }
+    #aj-photo-rim {
+      position: absolute;
+      inset: 0;
+      border-radius: 10px;
+      box-shadow: inset 0 0 0 1.5px rgb(255 227 154 / 0.2);
+      pointer-events: none;
+    }
+    #aj-photo-flash {
+      position: absolute;
+      inset: 0;
+      background: #fff;
+      opacity: 0;
+    }
+    #aj-scan {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 0;
+      height: 96px;
+      opacity: 0;
+      background: linear-gradient(to bottom, rgb(255 194 61 / 0), rgb(255 194 61 / 0.18));
+      border-bottom: 2px solid var(--gold-hi);
+      box-shadow: 0 8px 18px -4px rgb(255 194 61 / 0.6);
+    }
+    #aj-sp-panel {
+      left: 24%;
+      top: 30%;
+      width: 52%;
+      height: 26%;
+    }
+
+    /* score card */
+    #aj-big {
+      position: relative;
+      display: flex;
+      align-items: baseline;
+      gap: 14px;
+      height: 150px;
+    }
+    #aj-big-n {
+      display: inline-block;
+      min-width: 1.16em; /* two digits, so "/40" does not move while the count runs */
+      font-family: var(--font-display);
+      font-weight: 200;
+      font-size: 168px;
+      line-height: 0.9;
+      letter-spacing: -0.04em;
+      color: var(--gold-hi);
+      font-variant-numeric: lining-nums tabular-nums;
+    }
+    #aj-big-ph {
+      position: absolute;
+      left: 4px;
+      bottom: 16px;
+      font-family: var(--font-mono);
+      font-weight: 500;
+      font-size: 64px;
+      letter-spacing: 0.08em;
+      color: var(--ink-3);
+    }
+    #aj-big-d {
+      font-family: var(--font-mono);
+      font-weight: 500;
+      font-size: 32px;
+      letter-spacing: 0.08em;
+      color: var(--ink-3);
+    }
+    #aj-rule {
+      height: 1.5px;
+      margin: 26px 0 8px;
+      background: var(--line-10);
+    }
+    #aj-rows {
+      position: relative;
+    }
+    .aj-row {
+      display: flex;
+      align-items: center;
+      gap: 22px;
+      height: 78px;
+      color: var(--ink-3);
+    }
+    .aj-row svg {
+      flex: none;
+      width: 44px;
+      height: 44px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 2.2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+    .aj-bar {
+      position: relative;
+      flex: 1 1 auto;
+      height: 6px;
+      border-radius: 3px;
+      background: var(--line-20);
+      overflow: hidden;
+    }
+    .aj-bar > i {
+      position: absolute;
+      inset: 0;
+      display: block;
+      border-radius: 3px;
+      background: currentColor;
+      transform-origin: 0 50%;
+    }
+    .aj-row .kit-roll {
+      flex: none;
+      width: 106px;
+      text-align: right;
+      font-family: var(--font-mono);
+      font-weight: 500;
+      font-size: 30px;
+      letter-spacing: 0.04em;
+      font-variant-numeric: tabular-nums;
+    }
+    #aj-shimmer {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 0;
+      width: 140px;
+      opacity: 0;
+      background: radial-gradient(50% 50% at 50% 50%, rgb(255 211 110 / 0.22), rgb(255 211 110 / 0));
+      pointer-events: none;
+    }
+
+    /* ── laptop: the client's admin portal ── */
+    #aj-laptop {
+      left: 370px;
+      top: 64px;
+      --laptop-w: 1180px;
+      z-index: 2;
+    }
+    #aj-laptop .kit-laptop__lid {
+      aspect-ratio: 16 / 9.2816; /* 2000×1050 captures fill the screen under the browser bar */
+    }
+    #aj-modal {
+      position: absolute;
+      left: 32.786%;
+      top: 25.595%;
+      width: 48.378%;
+      height: 68.527%;
+      overflow: hidden;
+      background: #fff;
+      border-radius: 0 0 7px 7px;
+    }
+    #aj-page {
+      position: absolute;
+      left: -67.771%;
+      top: -37.351%;
+      width: 206.704%;
+      height: 145.928%;
+    }
+    #aj-page > img {
+      position: absolute;
+      display: block;
+    }
+    #aj-page-base {
+      left: 0;
+      top: 0;
+      width: 100%;
+      height: 100%;
+    }
+    #aj-page-crit {
+      left: 33.959%;
+      top: 73.512%;
+      width: 46.698%;
+      height: 52.083%;
+    }
+    /* the blurred OS desktop-switch toast under the result window, painted over with the dimmed list colour */
+    #aj-toast-cover {
+      position: absolute;
+      left: 44.94%;
+      top: 94.12%;
+      width: 10.55%;
+      height: 5.88%;
+      background: linear-gradient(#686b70, #7b7b7b 45%, #7f7f7f);
+    }
+    #aj-thumb-cover,
+    #aj-thumb {
+      position: absolute;
+      left: 81.204%;
+      top: 19.717%;
+      width: 0.625%;
+      height: 37.798%;
+      background: #fff;
+    }
+    #aj-thumb {
+      background: #8b8b8b;
+    }
+
+    /* ── HUD: five steps, centred under the devices ── */
+    #aj-steps {
+      left: 660px;
+      top: 846px;
+      --steps-w: 600px;
+      --step-w: 72px;
+    }
+    #aj-steps .kit-step {
+      gap: 14px;
+    }
+    #aj-steps .kit-steps__track {
+      top: 56px;
+    }
+    .aj-sic {
+      width: 34px;
+      height: 34px;
+      color: var(--ink-3);
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 2.2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      overflow: visible;
+    }
+  </style>
+
+  <div id="root" data-composition-id="scene-1" data-width="1920" data-height="1080">
+    <div class="kit-ground" id="aj-ground"></div>
+    <div id="aj-dust" class="kit-dust"></div>
+
+    <div class="kit-cam" id="aj-cam" data-layout-allow-overflow>
+      <!-- ───────── lineup: four more items' camera guides ───────── -->
+      <div class="kit-phone aj-side" id="aj-ph-1" data-layout-allow-overflow>
+        <div class="kit-phone__screen">
+          <div class="kit-screen" style="--screen-bg: linear-gradient(#40423a 50%, #2a2c24 50%)">
+            <div class="kit-status"></div>
+            <div class="kit-shot" style="--ar: 866 / 1600">
+              <img src="assets/g-gas.webp" alt="" />
+              <div class="kit-sparkles" id="aj-sp-1" style="left: 34%; top: 14%; width: 32%; height: 48%"></div>
+            </div>
+          </div>
+          <div class="kit-phone__home kit-phone__home--light"></div>
+        </div>
+      </div>
+      <div class="kit-phone aj-side" id="aj-ph-2" data-layout-allow-overflow>
+        <div class="kit-phone__screen">
+          <div class="kit-screen" style="--screen-bg: linear-gradient(#444647 50%, #70695f 50%)">
+            <div class="kit-status"></div>
+            <div class="kit-shot" style="--ar: 866 / 1600">
+              <img src="assets/g-ext.webp" alt="" />
+              <div class="kit-sparkles" id="aj-sp-2" style="left: 22%; top: 12%; width: 56%; height: 56%"></div>
+            </div>
+          </div>
+          <div class="kit-phone__home kit-phone__home--light"></div>
+        </div>
+      </div>
+      <!-- the hood in the lineup: a 270 px phone like the others; it grows to the stage size and hands over to #aj-phone -->
+      <div class="kit-phone aj-side" id="aj-ph-3" data-layout-allow-overflow>
+        <div class="kit-phone__screen">
+          <div class="kit-screen" style="--screen-bg: linear-gradient(#a4a59d 50%, #bec4c8 50%)">
+            <div class="kit-status"></div>
+            <div class="kit-shot" style="--ar: 866 / 1600">
+              <img src="assets/g-hood.webp" alt="" />
+              <div class="kit-ring" id="aj-r-filter" style="--x: 18.5; --y: 53.5; --w: 63; --h: 19.5; --r: 8"></div>
+              <div class="kit-sparkles" id="aj-sp-3" style="left: 20%; top: 22%; width: 62%; height: 50%"></div>
+            </div>
+          </div>
+          <div class="kit-phone__home kit-phone__home--light"></div>
+        </div>
+      </div>
+      <div class="kit-phone aj-side" id="aj-ph-4" data-layout-allow-overflow>
+        <div class="kit-phone__screen">
+          <div class="kit-screen" style="--screen-bg: linear-gradient(#393b3b 50%, #000 50%)">
+            <div class="kit-status"></div>
+            <div class="kit-shot" style="--ar: 866 / 1600">
+              <img src="assets/g-outlet1.webp" alt="" />
+              <div class="kit-sparkles" id="aj-sp-4" style="left: 14%; top: 10%; width: 72%; height: 52%"></div>
+            </div>
+          </div>
+          <div class="kit-phone__home kit-phone__home--light"></div>
+        </div>
+      </div>
+      <div class="kit-phone aj-side" id="aj-ph-5" data-layout-allow-overflow>
+        <div class="kit-phone__screen">
+          <div class="kit-screen" style="--screen-bg: linear-gradient(#363635 50%, #000 50%)">
+            <div class="kit-status"></div>
+            <div class="kit-shot" style="--ar: 866 / 1600">
+              <img src="assets/g-outlet2.webp" alt="" />
+              <div class="kit-sparkles" id="aj-sp-5" style="left: 14%; top: 10%; width: 72%; height: 52%"></div>
+            </div>
+          </div>
+          <div class="kit-phone__home kit-phone__home--light"></div>
+        </div>
+      </div>
+
+      <!-- ───────── left card: the photo that was sent ───────── -->
+      <div class="aj-card" id="aj-photo-card" data-layout-allow-overflow>
+        <div id="aj-photo-box">
+          <div id="aj-finder">
+            <svg viewBox="0 0 400 556" preserveAspectRatio="none">
+              <path d="M22 62V22h40M338 22h40v40M378 494v40h-40M62 534H22v-40" />
+              <rect x="70" y="110" width="260" height="336" rx="6" stroke-dasharray="7 9" opacity="0.7" />
+              <path d="M200 262v32M184 278h32" opacity="0.7" />
+            </svg>
+          </div>
+          <img id="aj-photo" src="assets/c-photo.webp" alt="" />
+          <div class="kit-ring" id="aj-r-panel" style="--x: 27.2; --y: 33.6; --w: 44.7; --h: 19.2; --r: 4"></div>
+          <div class="kit-sparkles" id="aj-sp-panel"></div>
+          <div id="aj-scan"></div>
+          <div id="aj-photo-flash"></div>
+          <div id="aj-photo-rim"></div>
+        </div>
+      </div>
+
+      <!-- ───────── right card: what came back (24/40, four criteria) ───────── -->
+      <div class="aj-card" id="aj-score-card" data-layout-allow-overflow>
+        <div id="aj-big" data-layout-allow-overlap><span id="aj-big-n">0</span><span id="aj-big-ph">--</span><span id="aj-big-d">/40</span></div>
+        <div id="aj-rule"></div>
+        <div id="aj-rows">
+          <div class="aj-row" id="aj-row-1">
+            <!-- grease filter under the hood -->
+            <svg viewBox="0 0 48 48"><path d="M8 18l7-10h18l7 10z" /><rect x="8" y="22" width="32" height="18" rx="2" /><path d="M16 22v18M24 22v18M32 22v18M8 31h32" /></svg>
+            <div class="aj-bar"><i id="aj-bar-1"></i></div>
+            <span class="kit-roll" id="aj-v-1">--/10</span>
+          </div>
+          <div class="aj-row" id="aj-row-2">
+            <!-- grease round the exhaust intake -->
+            <svg viewBox="0 0 48 48"><path d="M8 20l7-12h18l7 12z" /><path d="M8 20h32v5H8z" /><path d="M24 30c-3.4 4.4-5 6.9-5 9a5 5 0 0 0 10 0c0-2.1-1.6-4.6-5-9z" /></svg>
+            <div class="aj-bar"><i id="aj-bar-2"></i></div>
+            <span class="kit-roll" id="aj-v-2">--/10</span>
+          </div>
+          <div class="aj-row" id="aj-row-3">
+            <!-- grease on the filter -->
+            <svg viewBox="0 0 48 48"><rect x="5" y="10" width="26" height="24" rx="2" /><path d="M13.7 10v24M22.3 10v24M5 22h26" /><path d="M37 24c-3 3.9-4.4 6.1-4.4 8a4.4 4.4 0 0 0 8.8 0c0-1.9-1.4-4.1-4.4-8z" /></svg>
+            <div class="aj-bar"><i id="aj-bar-3"></i></div>
+            <span class="kit-roll" id="aj-v-3">--/10</span>
+          </div>
+          <div class="aj-row" id="aj-row-4">
+            <!-- filter wear -->
+            <svg viewBox="0 0 48 48"><rect x="6" y="10" width="36" height="28" rx="2" /><path d="M18 10v28M30 10v28M6 24h36" /><path d="M35 6l-5 8 4 3-5 8" /></svg>
+            <div class="aj-bar"><i id="aj-bar-4"></i></div>
+            <span class="kit-roll" id="aj-v-4">--/10</span>
+          </div>
+          <div id="aj-shimmer"></div>
+        </div>
+      </div>
+
+      <!-- ───────── the hood phone (centre) ───────── -->
+      <div class="kit-phone" id="aj-phone" data-layout-allow-overflow>
+        <div class="kit-phone__screen">
+          <div class="kit-screen" id="aj-p-guide" style="--screen-bg: linear-gradient(#a4a59d 50%, #bec4c8 50%)">
+            <div class="kit-status"></div>
+            <div class="kit-shot" style="--ar: 866 / 1600">
+              <img src="assets/g-hood.webp" alt="" />
+              <div class="kit-sparkles" id="aj-sp-guide" style="left: 20%; top: 22%; width: 62%; height: 50%"></div>
+            </div>
+          </div>
+          <div class="kit-screen" id="aj-p-shot" style="--screen-bg: #000">
+            <div class="kit-status"></div>
+            <div class="kit-shot" style="--ar: 866 / 1600">
+              <img src="assets/m-shot.webp" alt="" />
+              <div class="kit-ring" id="aj-r-submit" style="--x: 52.2; --y: 89.4; --w: 42.2; --h: 7.5; --r: 7"></div>
+              <div class="kit-tap" id="aj-t-submit" style="--x: 73.3; --y: 93.1; --tap: 40px"></div>
+            </div>
+          </div>
+          <div class="kit-screen" id="aj-p-check" style="--screen-bg: #fafbf8">
+            <div class="kit-status"></div>
+            <div class="kit-shot" style="--ar: 866 / 1600">
+              <img src="assets/m-check.webp" alt="" />
+              <div class="kit-ring" id="aj-r-check" style="--x: 52.7; --y: 51.3; --w: 41.6; --h: 23.4; --r: 9"></div>
+            </div>
+          </div>
+          <div class="kit-screen" id="aj-p-board" style="--screen-bg: #fafbf8">
+            <div class="kit-status"></div>
+            <div class="kit-shot" style="--ar: 866 / 1600">
+              <img src="assets/m-board.webp" alt="" />
+              <div class="kit-ring" id="aj-r-board" style="--x: 52.7; --y: 58.9; --w: 41.6; --h: 22.5; --r: 9"></div>
+              <div class="kit-tap" id="aj-t-board" style="--x: 73.5; --y: 70; --tap: 40px"></div>
+            </div>
+          </div>
+          <div class="kit-screen" id="aj-p-score" style="--screen-bg: linear-gradient(#f3f5f7 50%, #ffffff 50%)">
+            <div class="kit-status"></div>
+            <div class="kit-shot" style="--ar: 866 / 1600">
+              <img src="assets/m-res-score.webp" alt="" />
+              <div class="kit-ring" id="aj-r-gauge" style="--x: 30.5; --y: 22.5; --w: 39; --h: 36; --r: 18"></div>
+            </div>
+          </div>
+          <div class="kit-screen" id="aj-p-crit" style="--screen-bg: linear-gradient(#f3f5f7 50%, #ffffff 50%)">
+            <div class="kit-status"></div>
+            <div class="kit-shot" style="--ar: 905 / 1600">
+              <img src="assets/m-res-criteria.webp" alt="" />
+              <div class="aj-sticky"><img src="assets/m-res-score.webp" alt="" /></div>
+              <div class="kit-ring" id="aj-r-row1" style="--x: 4.7; --y: 53.4; --w: 90.6; --h: 15; --r: 10"></div>
+              <div class="kit-ring" id="aj-r-row2" style="--x: 4.7; --y: 70.3; --w: 90.6; --h: 14.9; --r: 10"></div>
+            </div>
+          </div>
+          <div class="kit-screen" id="aj-p-action" style="--screen-bg: #f3f5f7">
+            <div class="kit-status"></div>
+            <div class="kit-shot" style="--ar: 905 / 1600">
+              <img src="assets/m-res-action.webp" alt="" />
+              <div class="aj-sticky"><img src="assets/m-res-score.webp" alt="" /></div>
+              <div class="kit-ring" id="aj-r-action" style="--x: 4.4; --y: 17.6; --w: 90.9; --h: 28.8; --r: 8"></div>
+              <div class="kit-ring" id="aj-r-law" style="--x: 4.4; --y: 62; --w: 90.9; --h: 20.4; --r: 8"></div>
+            </div>
+          </div>
+          <div id="aj-flash"></div>
+          <div class="kit-phone__home" id="aj-home"></div>
+        </div>
+      </div>
+
+      <!-- ───────── laptop: the admin portal receives the same judgement ───────── -->
+      <div class="kit-laptop" id="aj-laptop">
+        <div class="kit-laptop__lid">
+          <div class="kit-laptop__screen">
+            <div class="kit-screen" id="aj-l-result" style="--screen-bg: #8c8d91">
+              <div class="kit-browserbar"><i></i><i></i><i></i><b></b></div>
+              <div class="kit-shot" style="--ar: 2000 / 1050">
+                <img src="assets/a-result.webp" alt="" />
+                <div id="aj-modal">
+                  <div id="aj-page">
+                    <img id="aj-page-base" src="assets/a-result.webp" alt="" />
+                    <img id="aj-page-crit" src="assets/a-criteria.webp" alt="" />
+                  </div>
+                </div>
+                <div id="aj-toast-cover"></div>
+                <div id="aj-thumb-cover"></div>
+                <div id="aj-thumb"></div>
+                <div class="kit-ring" id="aj-r-admin" style="--x: 34.27; --y: 74.4; --w: 45.25; --h: 7.82; --r: 5"></div>
+                <div class="kit-ring" id="aj-r-reason" style="--x: 34.27; --y: 50.74; --w: 45.25; --h: 11.24; --r: 3"></div>
+              </div>
+            </div>
+            <div class="kit-screen" id="aj-l-map" style="--screen-bg: #edf0fe">
+              <div class="kit-browserbar"><i></i><i></i><i></i><b></b></div>
+              <div class="kit-shot" style="--ar: 2000 / 1057">
+                <img src="assets/a-map.webp" alt="" />
+                <div class="kit-ring" id="aj-r-legend" style="--x: 87.5; --y: 14.9; --w: 10.4; --h: 20.7; --r: 5"></div>
+                <div class="kit-sparkles" id="aj-sp-m1" style="left: 43.6%; top: 25.6%; width: 2.4%; height: 4%"></div>
+                <div class="kit-sparkles" id="aj-sp-m2" style="left: 47.1%; top: 44.9%; width: 2.4%; height: 4%"></div>
+                <div class="kit-sparkles" id="aj-sp-m3" style="left: 58.3%; top: 36.3%; width: 2.4%; height: 4%"></div>
+                <div class="kit-sparkles" id="aj-sp-m4" style="left: 48.5%; top: 52.7%; width: 2.4%; height: 4%"></div>
+                <div class="kit-sparkles" id="aj-sp-m5" style="left: 46.6%; top: 69.8%; width: 2.4%; height: 4%"></div>
+                <div class="kit-sparkles" id="aj-sp-m6" style="left: 72%; top: 76.5%; width: 2.4%; height: 4%"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="kit-laptop__base"></div>
+      </div>
+    </div>
+
+    <!-- ───────── HUD: five steps ───────── -->
+    <div class="kit-steps" id="aj-steps">
+      <div class="kit-steps__track"><div class="kit-steps__fill"></div></div>
+      <div class="kit-step">
+        <!-- camera with a dashed guide -->
+        <svg class="aj-sic" id="aj-sic-1" viewBox="0 0 48 48"><path d="M5 17a3 3 0 0 1 3-3h6.5l3-4.5h13l3 4.5H40a3 3 0 0 1 3 3v20a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3z" /><circle cx="24" cy="26.5" r="7.5" stroke-dasharray="3 3" /></svg>
+        <span class="kit-step__dot"></span><span class="kit-step__n">01</span>
+      </div>
+      <div class="kit-step">
+        <!-- AI glint over a photo frame -->
+        <svg class="aj-sic" id="aj-sic-2" viewBox="0 0 48 48"><rect x="6" y="12" width="30" height="28" rx="2.5" /><path d="M6 33l9-8 7 6 5-4 9 7" /><path d="M38 4l2 5.6L45.6 12 40 14l-2 5.6L36 14l-5.6-2L36 9.6z" /></svg>
+        <span class="kit-step__dot"></span><span class="kit-step__n">02</span>
+      </div>
+      <div class="kit-step">
+        <!-- gauge -->
+        <svg class="aj-sic" id="aj-sic-3" viewBox="0 0 48 48"><path d="M7 34a17 17 0 0 1 34 0" /><path d="M24 34l8-10" /><circle cx="24" cy="34" r="2.6" /><path d="M7 40h34" /></svg>
+        <span class="kit-step__dot"></span><span class="kit-step__n">03</span>
+      </div>
+      <div class="kit-step">
+        <!-- warning: action guide -->
+        <svg class="aj-sic" id="aj-sic-4" viewBox="0 0 48 48"><path d="M24 6l20 35H4z" /><path d="M24 19v11" /><path d="M24 35.5v.5" /></svg>
+        <span class="kit-step__dot"></span><span class="kit-step__n">04</span>
+      </div>
+      <div class="kit-step">
+        <!-- monitor with a map pin -->
+        <svg class="aj-sic" id="aj-sic-5" viewBox="0 0 48 48"><rect x="4" y="7" width="40" height="28" rx="2.5" /><path d="M17 42h14M24 35v7" /><path d="M24 12.5a6 6 0 0 1 6 6c0 4.5-6 10-6 10s-6-5.5-6-10a6 6 0 0 1 6-6z" /><circle cx="24" cy="18.5" r="1.8" /></svg>
+        <span class="kit-step__dot"></span><span class="kit-step__n">05</span>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const D = 26.5;
+      const tl = gsap.timeline({ paused: true });
+      const GOLD = "#ffd36e";
+      const DONE = "#e9c27a";
+      const DIM = "#8f9ccb";
+      const INK2 = "#c3cef0";
+      const EMBER = "#f2811d";
+      const AMBER = "#ffa62b";
+      const at = (sel, from, to, t, first) => tl.fromTo(sel, from, Object.assign({}, to, { immediateRender: !!first }), t);
+
+      // ── dreamsand dust that loops with the film: each grain travels one period per loop and is
+      //    invisible at its wrap, so the last frame meets the first.
+      (function loopDust() {
+        const box = document.getElementById("aj-dust");
+        const r = KIT.rng(23);
+        for (let i = 0; i < 46; i++) {
+          const g = document.createElement("i");
+          const px = 1.6 + r() * 2.0;
+          g.style.left = (r() * 100).toFixed(2) + "%";
+          g.style.top = (r() * 100).toFixed(2) + "%";
+          g.style.width = g.style.height = px.toFixed(2) + "px";
+          box.appendChild(g);
+          const phase = r();
+          const rise = 90 + r() * 160;
+          const drift = (r() - 0.5) * 40;
+          const amp = 0.18 + r() * 0.52;
+          const k = 2 + Math.floor(r() * 4);
+          const ph2 = r();
+          const s = { p: 0 };
+          const apply = () => {
+            const q = (s.p + phase) % 1;
+            const env = Math.sin(Math.PI * q);
+            const tw = 0.62 + 0.38 * Math.sin(2 * Math.PI * (k * s.p + ph2));
+            g.style.transform = "translate(" + (drift * q).toFixed(2) + "px," + (-rise * q).toFixed(2) + "px)";
+            g.style.opacity = (amp * env * tw).toFixed(3);
+          };
+          apply();
+          tl.fromTo(s, { p: 0 }, { p: 1, duration: D, ease: "none", immediateRender: false, onUpdate: apply }, 0);
+        }
+      })();
+
+      // ── lineup state (frame 0 = poster = loop seam): hood phone scaled to 270 px, centred at y 540
+      // The lineup hood phone (#aj-ph-3) is a plain 270 px phone like the other four, so frame 0 and the last
+      // frame are painted identically; it grows to the 370 px stage phone and hands over once it lands.
+      const GROW = { scale: 370 / 270, y: -107.7 };
+      at("#aj-ph-3", { scale: 1, y: 0 }, { scale: GROW.scale, y: GROW.y, duration: 1.2, ease: "power2.inOut" }, 2.35, true);
+      at("#aj-phone", { opacity: 0 }, { opacity: 1, duration: 0.2, ease: "none" }, 3.55, true);
+      at("#aj-ph-3", { opacity: 1 }, { opacity: 0, duration: 0.01, ease: "none" }, 3.75, true);
+
+      // symmetric glints: outer pair, inner pair, centre
+      KIT.sparkle(tl, "#aj-sp-1", { at: 0.35, count: 3, seed: 11, spread: 0.3, size: [12, 22] });
+      KIT.sparkle(tl, "#aj-sp-5", { at: 0.35, count: 3, seed: 15, spread: 0.3, size: [12, 22] });
+      KIT.sparkle(tl, "#aj-sp-2", { at: 0.7, count: 3, seed: 12, spread: 0.3, size: [12, 22] });
+      KIT.sparkle(tl, "#aj-sp-4", { at: 0.7, count: 3, seed: 14, spread: 0.3, size: [12, 22] });
+      KIT.sparkle(tl, "#aj-sp-3", { at: 1.05, count: 3, seed: 13, spread: 0.3, size: [14, 26] });
+      KIT.ring(tl, "#aj-r-filter", { at: 1.2, draw: 0.5, hold: 0.5, out: 0.2 });
+
+      // side phones leave in mirrored pairs
+      const sideOut = (sel, dx, t, first) => {
+        at(sel, { x: 0 }, { x: dx, duration: 0.6, ease: "power3.in" }, t, first);
+        at(sel, { opacity: 1 }, { opacity: 0, duration: 0.4, ease: "power2.in" }, t + 0.2, first);
+        at(sel, { filter: "blur(0px)" }, { filter: "blur(8px)", duration: 0.6, ease: "power2.in" }, t, first);
+      };
+      sideOut("#aj-ph-1", -560, 2.2, true);
+      sideOut("#aj-ph-5", 560, 2.2, true);
+      sideOut("#aj-ph-2", -420, 2.28, true);
+      sideOut("#aj-ph-4", 420, 2.28, true);
+
+      // the two cards open outward from behind the phone
+      at("#aj-photo-card", { x: 200, opacity: 0, filter: "blur(10px)" }, { x: 0, opacity: 1, filter: "blur(0px)", duration: 1.0, ease: "expo.out" }, 3.0, true);
+      at("#aj-score-card", { x: -200, opacity: 0, filter: "blur(10px)" }, { x: 0, opacity: 1, filter: "blur(0px)", duration: 1.0, ease: "expo.out" }, 3.0, true);
+      KIT.enter(tl, "#aj-steps", { at: 3.2, duration: 0.5, blur: 8, y: 12 });
+
+      // steps and their icons
+      const T = [3.5, 5.6, 7.3, 14.0, 17.7];
+      KIT.steps(tl, "#aj-steps", T);
+      T.forEach((t, i) => {
+        const ic = "#aj-sic-" + (i + 1);
+        at(ic, { color: DIM }, { color: GOLD, duration: 0.3, ease: "power2.out" }, t, true);
+        if (T[i + 1]) at(ic, { color: GOLD }, { color: DONE, duration: 0.3, ease: "power2.out" }, T[i + 1], false);
+      });
+
+      // ── 01 capture ──
+      KIT.sparkle(tl, "#aj-sp-guide", { at: 3.7, count: 5, seed: 21, spread: 0.5 });
+      const flash = (sel, t, peak) => {
+        at(sel, { opacity: 0 }, { opacity: peak, duration: 0.06, ease: "power1.out" }, t, false);
+        at(sel, { opacity: peak }, { opacity: 0, duration: 0.34, ease: "power2.out" }, t + 0.06, false);
+      };
+      tl.set("#aj-flash", { opacity: 0, immediateRender: true }, 0);
+      tl.set("#aj-photo-flash", { opacity: 0, immediateRender: true }, 0);
+      flash("#aj-flash", 4.45, 0.85);
+      KIT.screenSwap(tl, "#aj-p-guide", "#aj-p-shot", { at: 4.55, dir: "fade" });
+      at("#aj-home", { backgroundColor: "rgba(255,255,255,0.7)" }, { backgroundColor: "rgba(255,255,255,0.7)", duration: 0.01 }, 0, true);
+      at("#aj-home", { backgroundColor: "rgba(255,255,255,0.7)" }, { backgroundColor: "rgba(20,24,40,0.55)", duration: 0.3 }, 5.55, false);
+      at("#aj-photo", { opacity: 0, filter: "blur(12px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.5, ease: "power2.out" }, 4.6, true);
+      flash("#aj-photo-flash", 4.6, 0.7);
+      KIT.ring(tl, "#aj-r-submit", { at: 5.05, draw: 0.4, hold: 0.25, out: 0.2 });
+      let p = KIT.tap(tl, "#aj-t-submit", { at: 5.15, settle: 0.3, hold: 0.12 });
+      KIT.screenSwap(tl, "#aj-p-shot", "#aj-p-check", { at: p + 0.1, dir: "fade" });
+
+      // ── 02 AI check: slow ring on the card, scan over the photo, shimmer over the rows ──
+      KIT.ring(tl, "#aj-r-check", { at: 5.75, draw: 1.2, hold: 0.05, out: 0.2 });
+      at("#aj-scan", { y: -96 }, { y: 556, duration: 1.25, ease: "power1.inOut" }, 5.8, true);
+      at("#aj-scan", { opacity: 0 }, { opacity: 1, duration: 0.2, ease: "power1.out" }, 5.8, true);
+      at("#aj-scan", { opacity: 1 }, { opacity: 0, duration: 0.25, ease: "power1.in" }, 6.85, false);
+      at("#aj-shimmer", { x: -140 }, { x: 330, duration: 1.25, ease: "power1.inOut" }, 5.8, true);
+      at("#aj-shimmer", { opacity: 0 }, { opacity: 1, duration: 0.2 }, 5.8, true);
+      at("#aj-shimmer", { opacity: 1 }, { opacity: 0, duration: 0.25 }, 6.85, false);
+
+      // ── 03 judged: 24/40, the four criteria ──
+      KIT.screenSwap(tl, "#aj-p-check", "#aj-p-board", { at: 7.2, duration: 0.3, dir: "fade" });
+      KIT.ring(tl, "#aj-r-board", { at: 7.35, draw: 0.45, hold: 0.55, out: 0.2 });
+      (function bigCount() {
+        const el = document.getElementById("aj-big-n");
+        const st = { v: 0 };
+        tl.fromTo(st, { v: 0 }, {
+          v: 24, duration: 1.1, ease: "power2.out", immediateRender: false,
+          onUpdate() { el.textContent = String(Math.round(st.v)); },
+        }, 7.4);
+        // before the judgement: a quiet mono placeholder instead of a score
+        at("#aj-big-n", { opacity: 0 }, { opacity: 1, duration: 0.3, ease: "power2.out" }, 7.4, true);
+        at("#aj-big-ph", { opacity: 1 }, { opacity: 0, duration: 0.2, ease: "power2.in" }, 7.4, true);
+      })();
+      const ROWS = [
+        { v: "0/10", f: 0, c: EMBER },
+        { v: "4/10", f: 0.4, c: AMBER },
+        { v: "10/10", f: 1, c: INK2 },
+        { v: "10/10", f: 1, c: INK2 },
+      ];
+      ROWS.forEach((row, i) => {
+        const n = i + 1;
+        const t = 7.45 + i * 0.12;
+        KIT.roll(tl, "#aj-v-" + n, ["--/10", row.v], [t], { duration: 0.45 });
+        at("#aj-row-" + n, { color: DIM }, { color: row.c, duration: 0.35, ease: "power2.out" }, t, true);
+        at("#aj-bar-" + n, { scaleX: 0 }, { scaleX: row.f, duration: 0.7, ease: "power3.out" }, t, true);
+      });
+
+      p = KIT.tap(tl, "#aj-t-board", { at: 8.5, settle: 0.3, hold: 0.12 });
+      KIT.screenSwap(tl, "#aj-p-board", "#aj-p-score", { at: p + 0.1, dir: "left" });
+      KIT.ring(tl, "#aj-r-gauge", { at: 9.55, draw: 0.5, hold: 0.6, out: 0.2 });
+      KIT.screenSwap(tl, "#aj-p-score", "#aj-p-crit", { at: 10.9, dir: "up", duration: 0.6 });
+
+      // criterion 1: no grease filter (0/10) — same row on the card, the intake panel in the photo
+      KIT.ring(tl, "#aj-r-row1", { at: 11.6, draw: 0.45, hold: 0.5, out: 0.2 });
+      at("#aj-row-1", { color: EMBER }, { color: GOLD, duration: 0.3, ease: "power2.out" }, 11.65, false);
+      at("#aj-row-1", { color: GOLD }, { color: EMBER, duration: 0.3, ease: "power2.out" }, 12.6, false);
+      KIT.ring(tl, "#aj-r-panel", { at: 11.65, draw: 0.5, hold: 0.45, out: 0.2 });
+      // criterion 2: grease round the intake (4/10)
+      KIT.ring(tl, "#aj-r-row2", { at: 12.8, draw: 0.45, hold: 0.5, out: 0.2 });
+      at("#aj-row-2", { color: AMBER }, { color: GOLD, duration: 0.3, ease: "power2.out" }, 12.85, false);
+      at("#aj-row-2", { color: GOLD }, { color: AMBER, duration: 0.3, ease: "power2.out" }, 13.8, false);
+      KIT.sparkle(tl, "#aj-sp-panel", { at: 12.85, count: 6, seed: 31, spread: 0.6 });
+
+      // ── 04 action guide and the related law ──
+      KIT.screenSwap(tl, "#aj-p-crit", "#aj-p-action", { at: 14.0, dir: "up", duration: 0.6 });
+      KIT.push(tl, "#aj-cam", { at: 14.0, duration: 1.1, from: { scale: 1, y: 0 }, to: { scale: 1.06, y: 0 }, ease: "power2.inOut" });
+      KIT.ring(tl, "#aj-r-action", { at: 14.75, draw: 0.5, hold: 0.55, out: 0.2 });
+      KIT.ring(tl, "#aj-r-law", { at: 16.05, draw: 0.45, hold: 0.45, out: 0.2 });
+
+      // ── 05 the admin portal ──
+      KIT.push(tl, "#aj-cam", { at: 17.1, duration: 0.9, from: { scale: 1.06, y: 0 }, to: { scale: 1, y: 0 }, ease: "power2.inOut" });
+      at("#aj-photo-card", { x: 0 }, { x: -260, duration: 0.55, ease: "power3.in" }, 17.15, false);
+      at("#aj-score-card", { x: 0 }, { x: 260, duration: 0.55, ease: "power3.in" }, 17.15, false);
+      at("#aj-photo-card", { opacity: 1, filter: "blur(0px)" }, { opacity: 0, filter: "blur(8px)", duration: 0.4, ease: "power2.in" }, 17.25, false);
+      at("#aj-score-card", { opacity: 1, filter: "blur(0px)" }, { opacity: 0, filter: "blur(8px)", duration: 0.4, ease: "power2.in" }, 17.25, false);
+      at("#aj-phone", { y: 0 }, { y: 560, duration: 0.6, ease: "power3.in" }, 17.2, true);
+      at("#aj-phone", { opacity: 1 }, { opacity: 0, duration: 0.35, ease: "power2.in" }, 17.45, false);
+
+      KIT.deviceIn(tl, "#aj-laptop", { at: 17.5, from: "bottom", distance: 440, duration: 1.25, tilt: 8, blur: 10 });
+      KIT.ring(tl, "#aj-r-admin", { at: 18.7, draw: 0.5, hold: 0.5, out: 0.2 });
+      at("#aj-page", { yPercent: 0 }, { yPercent: -31.473, duration: 1.2, ease: "power2.inOut" }, 19.85, true);
+      at("#aj-thumb", { yPercent: 0 }, { yPercent: 45.87, duration: 1.2, ease: "power2.inOut" }, 19.85, true);
+      KIT.ring(tl, "#aj-r-reason", { at: 21.1, draw: 0.5, hold: 0.55, out: 0.2 });
+      KIT.screenSwap(tl, "#aj-l-result", "#aj-l-map", { at: 22.3, dir: "fade", duration: 0.45 });
+      KIT.ring(tl, "#aj-r-legend", { at: 22.75, draw: 0.5, hold: 0.6, out: 0.2 });
+      ["#aj-sp-m1", "#aj-sp-m2", "#aj-sp-m3", "#aj-sp-m4", "#aj-sp-m5", "#aj-sp-m6"].forEach((s, i) =>
+        KIT.sparkle(tl, s, { at: 22.9 + i * 0.12, count: 1, seed: 41 + i, life: 0.8, spread: 0, size: [16, 24] }),
+      );
+
+      // ── back to the five guides ──
+      KIT.leave(tl, "#aj-steps", { at: 24.0, duration: 0.3 });
+      KIT.deviceOut(tl, "#aj-laptop", { at: 24.05, to: "bottom", distance: 440, duration: 0.6 });
+
+      // the lineup hood phone shrinks back to 270 px while hidden, then all five rise in a mirrored stagger
+      tl.set("#aj-ph-3", { scale: 1, immediateRender: false }, 24.2);
+      const rise = (sel, t, noFilter) => {
+        at(sel, { x: 0, y: 380 }, { x: 0, y: 0, duration: 1.1, ease: "expo.out" }, t, false);
+        if (noFilter) at(sel, { opacity: 0 }, { opacity: 1, duration: 0.4, ease: "power2.out" }, t, false);
+        else at(sel, { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.4, ease: "power2.out" }, t, false);
+      };
+      rise("#aj-ph-3", 24.35, true); // never filtered at frame 0, so no filter here either
+      rise("#aj-ph-2", 24.43);
+      rise("#aj-ph-4", 24.43);
+      rise("#aj-ph-1", 24.51);
+      rise("#aj-ph-5", 24.51);
+
+      window.__timelines["scene-1"] = tl;
+    })();
+  </script>
+</template>

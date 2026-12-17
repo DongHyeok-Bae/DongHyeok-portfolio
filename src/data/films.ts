@@ -17,7 +17,13 @@ export type FilmId =
   | 'magno-evac'
   | 'magno-versions'
   | 'p2200'
-  | 'talksensei';
+  | 'talksensei'
+  | 'ax-judge'
+  | 'festa-wink'
+  | 'festa-cheer'
+  // GIF-style short loops (one step each) and TalkSensei reels, 2026-12-17
+  | `loop-${string}`
+  | `talksensei-reel-${string}`;
 
 export interface FilmSource {
   /** Site path under /films/ */
@@ -39,6 +45,9 @@ export interface Film {
   /** First-frame still, /films/<id>/poster.webp, same size ratio. */
   poster: `/films/${string}`;
   sources: FilmSource[];
+  /** The file keeps its sound (owner, 2026-12-17: the award-night cheer). It still starts muted;
+      a sound button lets the viewer turn it on. Films without it are silent files. */
+  audio?: boolean;
 }
 
 const files = import.meta.glob<Film>('./films/*.json', { eager: true, import: 'default' });

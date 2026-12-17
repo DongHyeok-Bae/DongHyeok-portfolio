@@ -23,7 +23,7 @@ facts:
   - value: '192'
     label:
       ko: 'Revit 애드인으로 만든 남산 1층 벽 수'
-      en: 'Walls generated in Revit (Namsan 1F)'
+      en: 'Walls a Revit add-in built for Namsan 1F'
     source: 'V/40_학습/대학/경희대학교/2026/학부연구생/연구연수활동/배동혁_연구연수활동_결과보고서.md'
   - value: '2 · 50'
     label:

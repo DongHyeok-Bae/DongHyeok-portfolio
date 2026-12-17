@@ -1,0 +1,112 @@
+<template>
+  <style>
+    #root {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+    }
+    #ar-phone {
+      left: 60px;
+      top: 83px;
+      --phone-w: 600px;
+      --phone-ar: 600 / 1115;
+    }
+    .ar-status {
+      flex: none;
+      height: 34px;
+    }
+    .ar-shot {
+      --ar: 1080 / 1998;
+    }
+    /* the retake sheet as it rises over the dimmed board (AX 2nd round, 2026-12-11 captures 098 → 099) */
+    #ar-dim {
+      position: absolute;
+      inset: 0;
+      background: rgb(81 91 95);
+      opacity: 0;
+    }
+    #ar-dim img {
+      position: absolute;
+      left: 0;
+      top: 34px;
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+    #ar-sheet {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 489px;
+      height: 589px;
+    }
+    #ar-sheet .kit-shot {
+      --ar: 1080 / 1127;
+    }
+  </style>
+
+  <div id="root" data-composition-id="loop" data-width="720" data-height="1280">
+    <div class="kit-ground" id="ar-ground" style="--glow-x: 50%; --glow-y: 50%"></div>
+    <div class="kit-dust" id="ar-dust"></div>
+    <div class="kit-phone" id="ar-phone" data-layout-allow-overflow>
+      <div class="kit-phone__screen">
+        <!-- board + sheet move together when the camera pushes in -->
+        <div class="kit-screen" id="ar-stack" style="--screen-bg: #fafafa">
+          <div class="ar-status"></div>
+          <div class="kit-shot ar-shot">
+            <img src="assets/r-board.webp" alt="" />
+            <div class="kit-ring" id="ar-ring-card" style="--x: 52.4; --y: 58.9; --w: 42; --h: 22.7; --r: 17"></div>
+            <div class="kit-tap" id="ar-tap-card" style="--x: 73.4; --y: 70.2"></div>
+          </div>
+          <div id="ar-dim"><img src="assets/r-dim.webp" alt="" /></div>
+          <div id="ar-sheet" data-layout-allow-overflow>
+            <div class="kit-shot">
+              <img src="assets/r-sheet.webp" alt="" />
+              <div class="kit-ring" id="ar-ring-why" style="--x: 40.6; --y: 29.6; --w: 53; --h: 37.6; --r: 8"></div>
+              <div class="kit-tap" id="ar-tap-retake" style="--x: 73.1; --y: 87.2"></div>
+            </div>
+          </div>
+        </div>
+        <div class="kit-screen" id="ar-cam" style="--screen-bg: #2a2c2e">
+          <div class="ar-status"></div>
+          <div class="kit-shot ar-shot">
+            <img src="assets/r-camera.webp" alt="" />
+            <div class="kit-ring" id="ar-ring-filter" style="--x: 19.6; --y: 54.6; --w: 66.4; --h: 18.1; --r: 10"></div>
+          </div>
+        </div>
+        <div class="kit-screen" id="ar-board2" style="--screen-bg: #fafafa; opacity: 0">
+          <div class="ar-status"></div>
+          <div class="kit-shot ar-shot" style="background: url(assets/r-board.webp) 0 0 / 100% 100% no-repeat"></div>
+        </div>
+        <div class="kit-phone__home"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      // 7 s: the hood card asks for a retake → tap → the sheet rises with the AI's reason (too dark to see the
+      // grease filter) → tap "다시 촬영하기" → the camera guide for the inside of the hood → back to the board.
+      const D = 7;
+      const tl = gsap.timeline({ paused: true });
+      LOOP.dust(tl, "#ar-dust", { duration: D, seed: 17, count: 30 });
+
+      KIT.ring(tl, "#ar-ring-card", { at: 0.3, draw: 0.5, hold: 0.35, out: 0.2 });
+      const p1 = KIT.tap(tl, "#ar-tap-card", { at: 0.75, settle: 0.3, hold: 0.2, out: 0.2 });
+
+      tl.fromTo("#ar-dim", { opacity: 0 }, { opacity: 1, duration: 0.3, ease: "power2.out", immediateRender: true }, p1 + 0.1);
+      tl.fromTo("#ar-sheet", { yPercent: 102 }, { yPercent: 0, duration: 0.5, ease: "power3.out", immediateRender: true }, p1 + 0.1);
+
+      KIT.ring(tl, "#ar-ring-why", { at: 1.9, draw: 0.55, hold: 1.15, out: 0.25 });
+      const p2 = KIT.tap(tl, "#ar-tap-retake", { at: 3.55, settle: 0.3, hold: 0.2, out: 0.2 });
+
+      tl.set("#ar-cam", { opacity: 1, immediateRender: true }, 0);
+      KIT.screenSwap(tl, "#ar-stack", "#ar-cam", { at: p2 + 0.15, duration: 0.6, dir: "left" });
+      KIT.ring(tl, "#ar-ring-filter", { at: 4.85, draw: 0.5, hold: 0.55, out: 0.2 });
+
+      // back to the board, which is frame 0
+      tl.fromTo("#ar-board2", { opacity: 0 }, { opacity: 1, duration: 0.6, ease: "power1.inOut", immediateRender: true }, 6.15);
+      window.__timelines["loop"] = tl;
+    })();
+  </script>
+</template>

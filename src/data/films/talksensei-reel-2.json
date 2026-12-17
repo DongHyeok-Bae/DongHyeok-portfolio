@@ -1,0 +1,32 @@
+{
+  "id": "talksensei-reel-2",
+  "label": {
+    "ko": "톡센세 릴스: 뭐라고 답장하지?",
+    "en": "TalkSensei reel: what do I reply?"
+  },
+  "alt": {
+    "ko": "톡센세 쇼츠·릴스 일부. \"오늘 뭐 했어?\"에 대한 답장 고민, 톡센세 추천 답장 화면, 카톡·DM 답장 추천 서비스 소개.",
+    "en": "Part of a TalkSensei short: struggling to answer \"What did you do today?\", TalkSensei’s suggested replies, and the service card for KakaoTalk and DM replies."
+  },
+  "seconds": 14.5,
+  "size": [
+    720,
+    1280
+  ],
+  "poster": "/films/talksensei-reel-2/poster.webp",
+  "sources": [
+    {
+      "src": "/films/talksensei-reel-2/talksensei-reel-2-1080.webm",
+      "type": "video/webm"
+    },
+    {
+      "src": "/films/talksensei-reel-2/talksensei-reel-2-720.mp4",
+      "type": "video/mp4",
+      "media": "(max-width: 760px)"
+    },
+    {
+      "src": "/films/talksensei-reel-2/talksensei-reel-2-1080.mp4",
+      "type": "video/mp4"
+    }
+  ]
+}

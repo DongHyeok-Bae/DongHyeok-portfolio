@@ -1,0 +1,11 @@
+{
+  "id": "loop-bim-ifc",
+  "label": {
+    "ko": "MAGNO BIM: IFC4 받기와 BIM 도구",
+    "en": "MAGNO BIM: IFC4 download and BIM tools"
+  },
+  "alt": {
+    "ko": "magno.kr 결과 화면의 IFC4 받기 누름, 받은 파일(model.ifc, 2.8MB), 같은 경희대 공학관의 온라인 IFC 뷰어 화면과 Revit 3D 와이어프레임.",
+    "en": "The IFC4 download button is pressed on the magno.kr result page, the downloaded model.ifc (2.8 MB) appears, then the same Kyung Hee engineering hall is shown in an online IFC viewer and as a 3D wireframe in Revit."
+  }
+}

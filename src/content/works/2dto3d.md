@@ -6,7 +6,7 @@ order: 5
 nature: product
 status: done
 start: '2025.10'
-end: '2025.12'
+end: '2026.01'
 role:
   ko: '팀장'
   en: 'Team lead'
@@ -23,8 +23,8 @@ approach:
   ko: 'Gemini가 도면을 정규화·구조·개구부·공간·치수·Master JSON 6단계로 분석하고, Three.js가 그 데이터로 3D를 그리는 구조.'
   en: 'Gemini analyses the plan in six steps (normalise, structure, openings, spaces, dimensions, Master JSON); Three.js draws 3D from that data.'
 result:
-  ko: '2dto3d-khu.kr 배포. 9가지 형식 내보내기, 같은 Master JSON으로 Revit 모델 자동 생성 시연.'
-  en: 'Deployed at 2dto3d-khu.kr: nine export formats, and a demo that builds a Revit model from the same Master JSON.'
+  ko: '웹 배포. 9가지 형식 내보내기, 같은 Master JSON으로 Revit 모델 자동 생성 시연.'
+  en: 'Deployed on the web: nine export formats, and a demo that builds a Revit model from the same Master JSON.'
 facts:
   - value: '6'
     label:
@@ -65,14 +65,14 @@ versions:
   - name: '분할 모델 시험'
     date: '2026.01'
     note:
-      ko: 'DeepLabV3+ 분할 모델로 좌표 보정 시험, MAGNO로 이어짐'
-      en: 'DeepLabV3+ masks tried for coordinates; continued in MAGNO'
+      ko: 'DeepLabV3+ 분할 모델로 좌표 보정 시험, MAGNO BIM으로 이어짐'
+      en: 'DeepLabV3+ masks tried for coordinates; continued in MAGNO BIM'
 stack: ['Next.js', 'React', 'TypeScript', 'Tailwind CSS', 'Zustand', 'Three.js', 'React Three Fiber', 'Gemini API', 'Vercel', 'Python', 'OpenCV', 'pyRevit']
 tools: ['Revit', 'Dynamo', 'Figma', 'Claude Code']
 links:
   - label:
-      ko: '2dto3d-khu.kr'
-      en: '2dto3d-khu.kr'
+      ko: '2Dto3D 웹 서비스'
+      en: '2Dto3D web app'
     href: 'https://2dto3d-khu.kr'
 cover: ../../assets/photos/2dto3d/viewer-door-info.webp
 coverAlt:

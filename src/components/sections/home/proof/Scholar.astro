@@ -1,0 +1,206 @@
+---
+// The department-scholar spotlight of the proof chapter (owner, 2026-12-17): he was selected as the
+// representative scholar of Architectural Engineering and gave a 20-minute MAGNO talk to the alumni at
+// the Kyung Hee architecture alumni year-end night (2026-12-16, L Tower, Yangjae).
+//
+//   <Scholar lang={lang} />
+//
+// Desktop: the title block on the world (left, 5 of 12), the stage photo large (right, 7 of 12), and
+// under the title three small proofs that open the Lightbox: the BIM slide, the MAGNO key-flow slide
+// and the programme line that names the talk. Phones: title, big photo, then the three in a row.
+// Words come from the activity talk-alumni-night (grade, host, line, facts) and ui/pages/proof.ts.
+import ZoomTile from './ZoomTile.astro';
+import { formatDate, pickOpt, t, type Lang } from '../../../../i18n';
+import { allActivities, factsOf, type ContentPhoto } from '../../../../lib/content';
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const entry = (await allActivities()).find((e) => e.id === 'talk-alumni-night');
+const named = (name: string): ContentPhoto | undefined => entry?.data.photos.find((p) => p.src.src.includes(`${name}.`));
+
+const stage = named('alumni-night-title');
+const proofs = [named('alumni-night-bim'), named('alumni-night-keyflow'), named('alumni-night-program')].filter(
+  (p): p is ContentPhoto => Boolean(p),
+);
+const fact = entry ? factsOf(entry, lang)[0] : undefined;
+---
+
+{
+  entry && stage && (
+    <section class="pf-scholar" aria-labelledby="pf-scholar-title" data-zoom-group>
+      <div class="pf-scholar__words on-world">
+        <p class="pf-scholar__kicker">
+          <time datetime={entry.data.start.replaceAll('.', '-')}>{formatDate(entry.data.start, lang)}</time>
+          <span aria-hidden="true"> · </span>
+          {pickOpt(entry.data.host, lang)}
+        </p>
+        <h3 id="pf-scholar-title" class="pf-scholar__title">
+          {pickOpt(entry.data.grade, lang)}
+        </h3>
+        <p class="pf-scholar__line">{pickOpt(entry.data.line, lang)}</p>
+        {fact && (
+          <p class="pf-scholar__fact">
+            <span class="pf-scholar__n on-world-num">{fact.value}</span>
+            <span class="pf-scholar__unit">{fact.label}</span>
+          </p>
+        )}
+        <p class="pf-scholar__venue">{t(lang, 'proof.scholar.venue')}</p>
+      </div>
+
+      <ZoomTile
+        class="pf-scholar__stage"
+        photo={stage}
+        lang={lang}
+        position="62% 52%"
+        ratio="4 / 3"
+        sizes="(min-width: 64rem) 56vw, 92vw"
+        widths={[640, 960, 1280, 1600]}
+      />
+
+      {
+        proofs.length > 0 && (
+          <ul class="pf-scholar__proofs" aria-label={t(lang, 'proof.scholar.proofs')}>
+            {proofs.map((p) => (
+              <ZoomTile
+                as="li"
+                class="pf-scholar__proof"
+                photo={p}
+                lang={lang}
+                ratio="4 / 3"
+                position={p.kind === 'document' ? '50% 72%' : '60% 55%'}
+                sizes="(min-width: 64rem) 12vw, 30vw"
+                widths={[320, 480, 640]}
+              />
+            ))}
+          </ul>
+        )
+      }
+    </section>
+  )
+}
+
+<style>
+  .pf-scholar {
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    grid-template-areas:
+      'words stage'
+      'proofs stage';
+    grid-template-rows: auto 1fr;
+    gap: clamp(1rem, 2vw, 1.5rem) clamp(1.25rem, 3vw, 2.5rem);
+    align-items: start;
+  }
+
+  .pf-scholar__words {
+    grid-area: words;
+    display: grid;
+    gap: clamp(0.75rem, 1.6vh, 1.1rem);
+    align-content: start;
+    padding-top: clamp(0.5rem, 2vh, 1.5rem);
+  }
+
+  .pf-scholar__kicker {
+    font-family: var(--font-mono);
+    font-size: 0.875rem;
+    letter-spacing: 0.04em;
+    color: var(--gold-hi);
+  }
+
+  .pf-scholar__title {
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: clamp(2.5rem, 1.4rem + 3.4vw, 4.75rem);
+    line-height: 1.02;
+    letter-spacing: -0.025em;
+    color: var(--ink);
+    text-wrap: balance;
+    word-break: keep-all;
+    text-shadow: var(--text-halo);
+  }
+
+  :global(:lang(en)) .pf-scholar__title {
+    font-family: var(--font-serif-en);
+    font-weight: 400;
+    font-size: clamp(2.375rem, 1.3rem + 3.1vw, 4.25rem);
+    letter-spacing: -0.01em;
+  }
+
+  .pf-scholar__line {
+    font-size: clamp(1.125rem, 1rem + 0.4vw, 1.3125rem);
+    line-height: 1.6;
+    color: var(--ink);
+    max-width: 30ch;
+    word-break: keep-all;
+    text-shadow: var(--text-halo);
+  }
+
+  .pf-scholar__fact {
+    display: flex;
+    align-items: baseline;
+    gap: 0.6rem;
+    margin-top: 0.25rem;
+  }
+
+  .pf-scholar__n {
+    font-family: var(--font-display);
+    font-weight: 300;
+    font-size: clamp(3.5rem, 2rem + 4vw, 6rem);
+    line-height: 0.9;
+    color: var(--gold-hi);
+  }
+
+  .pf-scholar__unit {
+    font-size: 1.0625rem;
+    color: var(--ink);
+    text-shadow: var(--text-halo);
+  }
+
+  .pf-scholar__venue {
+    font-size: 0.9375rem;
+    color: var(--ink-2);
+    text-shadow: var(--text-halo);
+  }
+
+  .pf-scholar :global(.pf-scholar__stage) {
+    grid-area: stage;
+    aspect-ratio: 4 / 3;
+    min-height: 0;
+    height: auto;
+  }
+
+  .pf-scholar__proofs {
+    grid-area: proofs;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.75rem;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    align-self: end;
+  }
+
+  .pf-scholar :global(.pf-scholar__proof) {
+    aspect-ratio: 4 / 3;
+    min-height: 0;
+    height: auto;
+  }
+
+  /* tablets and phones: title, big photo, then the three proofs in a row */
+  @media (max-width: 63.99rem) {
+    .pf-scholar {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-areas:
+        'words'
+        'stage'
+        'proofs';
+      grid-template-rows: auto;
+    }
+
+    .pf-scholar__line {
+      max-width: 36ch;
+    }
+  }
+</style>

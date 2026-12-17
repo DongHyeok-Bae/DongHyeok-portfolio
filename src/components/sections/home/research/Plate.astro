@@ -157,6 +157,13 @@ const frameVars = [`--ar:${ratio.toFixed(4)}`, crop ? `--cx:${cx};--cy:${cy};--c
     color: var(--gold-hi);
   }
 
+  /* Korean: no mono face for Hangul, so the sans, untracked (as tiles.css does for .tile__kicker) */
+  :global(:lang(ko)) .plate__kicker {
+    font-family: var(--font-sans);
+    font-weight: 500;
+    letter-spacing: 0.01em;
+  }
+
   .plate__caption {
     max-width: 40ch;
     font-size: clamp(1.125rem, 1.02rem + 0.32vw, 1.375rem);

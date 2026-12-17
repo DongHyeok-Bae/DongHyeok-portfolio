@@ -1,0 +1,270 @@
+---
+// The speech-synthesis study (BUD, 2024) in the research chapter. Added 2026-12-17 (owner: show the
+// technical side: training the acoustic model and the vocoder, fine-tuning).
+//
+//   ┌ period · role ───────────────┐ ┌──────── training curves (night print) ────────┐
+//   │ title / one line              │ │                                               │
+//   │ numbers on the world          │ └───────────────────────────────────────────────┘
+//   └ → the whole study            ┘   samples: recorded voice, and the model's synthesis
+//
+// What the records show, and so what the words say: Glow-TTS (acoustic model) and HiFi-GAN
+// (vocoder) fine-tuned per speaker from pretrained checkpoints. The records show no reinforcement
+// learning, so the word is never used. The samples play only when pressed; the synthesized ones are
+// labelled as AI synthesis for research (owner's decision on the public speech data, 2026-12-17).
+// The samples listed are the files in public/audio/bud/ (README there). The synthesized halves are made
+// from the owner's trained models later: add them to READY when their files are in place. Until then
+// only original recordings play, and the heading says '원음' / 'original recordings' (research.ts).
+// The curves are a dark TensorBoard capture, so the plate shows them as they are (no night print).
+import Tile from '../../../ui/Tile.astro';
+import LinkTile from '../../../ui/LinkTile.astro';
+import VoiceSample, { type Sample } from '../../../ui/VoiceSample.astro';
+import Plate from './Plate.astro';
+import { pick, t, type Lang, type UiKey } from '../../../../i18n';
+import { allActivities, periodOf, work, workHref } from '../../../../lib/content';
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const entry = (await allActivities()).find((e) => e.id === 'research-voice-tts');
+const study = entry?.data.work ? await work(entry.data.work) : undefined;
+const curves = entry?.data.photos.find((p) => p.src.src.includes('speech-data-curves')) ?? entry?.data.photos[0];
+
+/** A bracket never breaks inside or from the word before it: '문장(1시간 9분)', 'recorded (9 min)',
+ * '연설(학습 데이터)' stay whole, so no single word is left alone on the last line. (A word joiner
+ * where the bracket touches a Korean word: Chrome breaks there even under keep-all.) */
+const glue = (s: string) =>
+  s
+    .replace(/\s\(/g, ' (')
+    .replace(/([^\s ])\(/g, '$1⁠(')
+    .replace(/\(([^)]*)\)/g, (m) => m.replace(/\s/g, ' '));
+
+// the numbers: the step counts and the data, from the entry's facts (each has its source there). Two
+// columns; a long value ('26,000 → 33,000') takes the whole row, and so does an odd short one left
+// alone on its row, so the grid never leaves an empty cell
+const raw = (entry?.data.facts ?? []).slice(0, 4).map((f) => ({ value: f.value, label: glue(pick(f.label, lang)), wide: f.value.length > 9 }));
+const shortOnes = raw.filter((f) => !f.wide);
+const facts = raw.map((f) => ({ ...f, full: f.wide || (shortOnes.length % 2 === 1 && f === shortOnes[shortOnes.length - 1]) }));
+
+const k = (key: string) => t(lang, `research.voice.${key}` as UiKey);
+/** Files present in public/audio/bud/ (.m4a and .ogg each). */
+const READY = new Set(['own-voice-real-01', 'speech-real-01', 'speech-real-02']);
+const has = (name: string) => READY.has(name);
+const PLAN: { name: string; kind: Sample['kind']; label: string; seconds: number }[] = [
+  { name: 'own-voice-real-01', kind: 'real', label: k('own.1'), seconds: 5 },
+  { name: 'own-voice-tts-01', kind: 'synth', label: k('own.1'), seconds: 5 },
+  { name: 'speech-real-01', kind: 'real', label: k('speech.1'), seconds: 6 },
+  { name: 'speech-tts-01', kind: 'synth', label: k('speech.1'), seconds: 6 },
+  { name: 'speech-real-02', kind: 'real', label: k('speech.2'), seconds: 3 },
+  { name: 'speech-tts-02', kind: 'synth', label: k('speech.2'), seconds: 3 },
+];
+// Until a synthesized file is in READY, only original recordings play, and the heading and the note
+// (research.ts) say so. When a '-tts-' file is added, it is paired under its recording by PLAN.
+const samples: Sample[] = PLAN.filter((s) => has(s.name)).map((s) => ({
+  src: `/audio/bud/${s.name}`,
+  label: glue(s.label),
+  tag: glue(k(s.kind === 'real' ? `tag.real.${s.name.startsWith('own') ? 'own' : 'speech'}` : 'tag.synth')),
+  kind: s.kind,
+  seconds: s.seconds,
+}));
+---
+
+{
+  entry && (
+    <article class="rs-voice" aria-labelledby="rs-voice-title">
+      <Tile as="div" span="custom" align="top" strong class="rs-voice__head">
+        <p class="tile__kicker">{[periodOf(entry, lang), entry.data.role ? pick(entry.data.role, lang) : ''].filter(Boolean).join(' · ')}</p>
+        <h3 class="rs-voice__title" id="rs-voice-title">
+          {pick(entry.data.title, lang)}
+        </h3>
+        {entry.data.line && <p class="rs-voice__line">{pick(entry.data.line, lang)}</p>}
+      </Tile>
+
+      {curves && (
+        <Plate
+          class="rs-voice__plate"
+          src={curves.src}
+          alt={pick(curves.alt, lang)}
+          caption={curves.caption ? pick(curves.caption, lang) : ''}
+          sizes="(min-width: 64rem) 58vw, 100vw"
+          invert={false}
+        />
+      )}
+
+      {facts.length > 0 && (
+        <dl class="rs-voice__facts on-world" data-rise>
+          {facts.map((f) => (
+            <div class="rs-voice__fact" data-full={f.full ? '' : undefined}>
+              <dt class="rs-voice__fact-label">{f.label}</dt>
+              <dd class="rs-voice__fact-value on-world-num">{f.value}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
+
+      {samples.length > 0 && (
+        <div class="rs-voice__listen">
+          <p class="rs-voice__listen-title">{k('listen')}</p>
+          <VoiceSample lang={lang} samples={samples} label={k('listen')} />
+          <p class="rs-voice__note">{k('note')}</p>
+        </div>
+      )}
+
+      {study && (
+        <LinkTile
+          class="rs-voice__link"
+          span="custom"
+          href={workHref(lang, study.id)}
+          icon="mic"
+          title={k('more')}
+          line={k('moreLine')}
+          lang={lang}
+        />
+      )}
+    </article>
+  )
+}
+
+<style>
+  .rs-voice {
+    display: grid;
+    gap: var(--bento-gap);
+  }
+
+  .rs-voice :global(.rs-voice__head) {
+    min-height: 0;
+  }
+
+  .rs-voice__title {
+    margin: 0;
+    font-size: var(--fs-tile);
+    font-weight: 700;
+    line-height: 1.2;
+    letter-spacing: -0.025em;
+    color: var(--ink);
+    word-break: keep-all;
+    text-wrap: balance;
+  }
+
+  .rs-voice__line {
+    margin: 0;
+    max-width: 40ch;
+    font-size: var(--fs-body);
+    line-height: 1.6;
+    color: var(--ink-2);
+    word-break: keep-all;
+    text-wrap: pretty;
+  }
+
+  .rs-voice__facts {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.75rem 1.5rem;
+    margin: clamp(1rem, 3vh, 2rem) 0;
+  }
+
+  .rs-voice__fact {
+    display: flex;
+    flex-direction: column-reverse;
+    justify-content: flex-end;
+    gap: 0.5rem;
+    min-width: 0;
+  }
+
+  /* a long value, or a short one alone on its row, takes the whole row */
+  .rs-voice__fact[data-full] {
+    grid-column: 1 / -1;
+  }
+
+  .rs-voice__fact-value {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: clamp(1.75rem, 1.3rem + 1.4vw, 2.75rem);
+    font-weight: var(--fw-light);
+    line-height: 1;
+    letter-spacing: -0.03em;
+    font-variant-numeric: lining-nums tabular-nums;
+    white-space: nowrap;
+    color: var(--gold-hi);
+  }
+
+  .rs-voice__fact-label {
+    font-size: var(--fs-small);
+    line-height: 1.4;
+    color: var(--ink);
+    word-break: keep-all;
+    text-wrap: pretty;
+    text-shadow:
+      0 1px 2px rgb(5 11 36 / 0.9),
+      0 0 12px rgb(5 11 36 / 0.8);
+  }
+
+  .rs-voice__listen {
+    display: grid;
+    gap: var(--space-3);
+    align-content: start;
+  }
+
+  .rs-voice__listen-title {
+    margin: 0;
+    font-family: var(--font-mono);
+    font-size: var(--fs-note);
+    letter-spacing: var(--ls-note);
+    color: var(--gold-hi);
+    text-shadow: 0 1px 2px rgb(5 11 36 / 0.9);
+  }
+
+  /* it frames the real-person recordings, so it reads at the secondary size with the chapter's
+     on-world halo (it sits on the lit stairs and sand) */
+  .rs-voice__note {
+    max-width: 60ch;
+    margin: 0;
+    font-size: var(--fs-small);
+    line-height: 1.55;
+    color: var(--ink-2);
+    word-break: keep-all;
+    text-wrap: pretty;
+    text-shadow:
+      0 1px 2px rgb(5 11 36 / 0.9),
+      0 0 12px rgb(5 11 36 / 0.8),
+      0 0 26px rgb(5 11 36 / 0.55);
+  }
+
+  .rs-voice :global(.rs-voice__link) {
+    min-height: 0;
+  }
+
+  @media (min-width: 64rem) {
+    .rs-voice {
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      align-items: start;
+    }
+
+    .rs-voice :global(.rs-voice__head) {
+      grid-column: 1 / span 5;
+      grid-row: 1;
+    }
+
+    .rs-voice :global(.rs-voice__plate) {
+      grid-column: 6 / span 7;
+      grid-row: 1 / span 2;
+    }
+
+    .rs-voice__facts {
+      grid-column: 1 / span 5;
+      grid-row: 2;
+    }
+
+    .rs-voice__listen {
+      grid-column: 1 / span 7;
+      grid-row: 3;
+    }
+
+    .rs-voice :global(.rs-voice__link) {
+      grid-column: 8 / span 5;
+      grid-row: 3;
+      align-self: end;
+    }
+  }
+</style>

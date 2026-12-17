@@ -10,13 +10,15 @@
  * All four are SIL OFL 1.1. Pretendard has the Reserved Font Name 'Pretendard': a pre-cut subset made by
  * scripts/subset-fonts.mjs must carry a different internal name (the script renames it).
  *
- * Site subsets (src/styles/fonts/site.css, generated after a build by `npm run fonts:subset`) are loaded
- * last so the small file wins for every character it covers; the package slices stay as the fallback.
+ * Only the site subsets are loaded (src/styles/fonts/site.css, generated after a build by
+ * `npm run fonts:subset`, which takes every character of every public page in both languages). The
+ * package files' unicode-range slices are not imported any more (2026-12-17 performance review): CSS is
+ * inlined into every page, and their 197 @font-face rules (37 KB gzip, 61% of the inline CSS) could not
+ * be cached and made the first text layouts about 2.4× slower.
+ *
+ * After page text changes, rebuild and run `npm run fonts:subset` again: a character missing from the
+ * subsets falls back to the next font in the stack (tokens.css), it is not fetched from the package.
+ * The packages stay installed; they are the source the subsets are cut from.
  */
 
-@import '@fontsource-variable/hahmlet/wght.css';
-@import 'pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css';
-@import '@fontsource/instrument-serif/latin-400.css';
-@import '@fontsource/instrument-serif/latin-400-italic.css';
-@import '@fontsource-variable/geist-mono/wght.css';
 @import './fonts/site.css';

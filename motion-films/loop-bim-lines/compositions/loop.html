@@ -1,0 +1,186 @@
+<template>
+  <style>
+    #root {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+    }
+    /* a window onto the core of the 남산 1F plan (all layers registered at 2000 × 1554, shown at 0.8) */
+    #bl-plate {
+      position: absolute;
+      left: 50px;
+      top: 26px;
+      width: 1180px;
+      height: 596px;
+      border-radius: 6px;
+      overflow: hidden;
+      background: #0a1338;
+      box-shadow:
+        0 0 0 1.5px rgb(255 211 110 / 0.38),
+        0 40px 90px -36px rgb(2 5 20 / 0.95),
+        0 18px 70px -26px rgb(255 166 43 / 0.2);
+    }
+    .bl-layer {
+      position: absolute;
+      inset: 0;
+    }
+    .bl-layer img {
+      position: absolute;
+      left: -322px;
+      top: -256px;
+      width: 1600px;
+      height: 1243px;
+      object-fit: fill;
+      display: block;
+    }
+    #bl-scan {
+      position: absolute;
+      left: -6px;
+      right: -6px;
+      top: 0;
+      height: 70px;
+      margin-top: -68px;
+      pointer-events: none;
+      opacity: 0;
+    }
+    #bl-scan::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(180deg, rgb(255 194 61 / 0), rgb(255 194 61 / 0.14) 70%, rgb(255 227 154 / 0.34));
+    }
+    #bl-scan::after {
+      content: '';
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 3px;
+      border-radius: 3px;
+      background: var(--gold-core);
+      box-shadow:
+        0 0 10px 2px rgb(255 211 110 / 0.85),
+        0 0 34px 6px rgb(255 166 43 / 0.45);
+    }
+    /* step index under the plate: 01 mask · 02 centreline · 03 master */
+    #bl-steps {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 648px;
+      display: flex;
+      justify-content: center;
+      gap: 64px;
+    }
+    .bl-step {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-family: var(--font-mono);
+      font-weight: 500;
+      font-size: 22px;
+      letter-spacing: 0.14em;
+      color: #8f9ccb;
+      font-variant-numeric: tabular-nums;
+    }
+    .bl-step i {
+      display: block;
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: #071235;
+      box-shadow: inset 0 0 0 2px #8f9ccb;
+    }
+  </style>
+
+  <div id="root" data-composition-id="loop" data-width="1280" data-height="720">
+    <div class="kit-ground" id="bl-ground" style="--glow-x: 50%; --glow-y: 52%"></div>
+    <div class="kit-dust" id="bl-dust"></div>
+    <div id="bl-plate" data-layout-allow-overflow>
+      <div class="bl-layer"><img src="assets/plan-night.webp" alt="" /></div>
+      <div class="bl-layer" id="bl-walls"><img src="assets/walls-gold.webp" alt="" /></div>
+      <div class="bl-layer" id="bl-skel"><img src="assets/skel-gold.webp" alt="" /></div>
+      <div class="bl-layer" id="bl-master"><img src="assets/master-sand.webp" alt="" /></div>
+      <div id="bl-scan"></div>
+    </div>
+    <div id="bl-steps">
+      <div class="bl-step" id="bl-s1"><i></i><span>01</span></div>
+      <div class="bl-step" id="bl-s2"><i></i><span>02</span></div>
+      <div class="bl-step" id="bl-s3"><i></i><span>03</span></div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      // 7.5 s cycle of one floor's results, each swept in by a scan line from the top:
+      // 02 centreline (frame 0) → 03 master redraw → 01 wall mask → 02 centreline.
+      const D = 7.5;
+      const PH = 596;
+      const T = 0.8; // sweep length
+      const tl = gsap.timeline({ paused: true });
+      LOOP.dust(tl, "#bl-dust", { duration: D, seed: 23, count: 26 });
+
+      const $ = (s) => document.querySelector(s);
+      const walls = $("#bl-walls"),
+        skel = $("#bl-skel"),
+        master = $("#bl-master"),
+        scan = $("#bl-scan");
+      const SHOWN = "inset(0% 0% 0% 0%)";
+      const HIDDEN_BELOW = "inset(0% 0% 100% 0%)"; // nothing shown yet; reveals top → bottom
+      const GONE_ABOVE = "inset(100% 0% 0% 0%)"; // hidden from the top down
+
+      // frame 0: centreline on, the wall mask as a faint ghost under it, master off
+      tl.set(skel, { clipPath: SHOWN, opacity: 1, immediateRender: true }, 0);
+      tl.set(walls, { clipPath: SHOWN, opacity: 0.2, immediateRender: true }, 0);
+      tl.set(master, { clipPath: HIDDEN_BELOW, opacity: 1, immediateRender: true }, 0);
+      tl.set(scan, { y: 0, opacity: 0, immediateRender: true }, 0);
+
+      function sweep(t0) {
+        tl.fromTo(scan, { y: 0 }, { y: PH + 68, duration: T, ease: "none", immediateRender: false }, t0);
+        tl.to(scan, { opacity: 1, duration: 0.12, ease: "none" }, t0);
+        tl.to(scan, { opacity: 0, duration: 0.14, ease: "none" }, t0 + T - 0.14);
+      }
+      const reveal = (el, t0) => tl.fromTo(el, { clipPath: HIDDEN_BELOW }, { clipPath: SHOWN, duration: T, ease: "none", immediateRender: false }, t0);
+      const cover = (el, t0) => tl.fromTo(el, { clipPath: SHOWN }, { clipPath: GONE_ABOVE, duration: T, ease: "none", immediateRender: false }, t0);
+
+      // 02 → 03: master in, centreline and ghost out
+      sweep(1.6);
+      reveal(master, 1.6);
+      cover(skel, 1.6);
+      tl.to(walls, { opacity: 0, duration: T, ease: "none" }, 1.6);
+      // 03 → 01: wall mask in at full strength, master out
+      sweep(4.1);
+      tl.set(walls, { clipPath: HIDDEN_BELOW, opacity: 1 }, 4.1);
+      reveal(walls, 4.1);
+      cover(master, 4.1);
+      // 01 → 02: centreline in, the mask fades to a ghost
+      sweep(6.6);
+      tl.set(skel, { clipPath: HIDDEN_BELOW }, 6.6);
+      reveal(skel, 6.6);
+      tl.to(walls, { opacity: 0.2, duration: T, ease: "none" }, 6.6);
+      tl.set(master, { clipPath: HIDDEN_BELOW }, 6.6);
+
+      // step index
+      const ON = { color: "#ffd36e" };
+      const OFF = { color: "#8f9ccb" };
+      const DOT_ON = { boxShadow: "inset 0 0 0 2px rgba(255,194,61,1), 0 0 14px 3px rgba(255,194,61,0.55)", backgroundColor: "#ffc23d" };
+      const DOT_OFF = { boxShadow: "inset 0 0 0 2px rgba(143,156,203,1), 0 0 0px 0px rgba(255,194,61,0)", backgroundColor: "#071235" };
+      const steps = ["#bl-s1", "#bl-s2", "#bl-s3"].map((s) => ({ el: $(s), dot: $(s + " i") }));
+      steps.forEach((s, i) => {
+        tl.set(s.el, { ...(i === 1 ? ON : OFF), immediateRender: true }, 0);
+        tl.set(s.dot, { ...(i === 1 ? DOT_ON : DOT_OFF), immediateRender: true }, 0);
+      });
+      const light = (on, off, t) => {
+        tl.to(steps[on].el, { ...ON, duration: 0.4, ease: "power2.out" }, t);
+        tl.to(steps[on].dot, { ...DOT_ON, duration: 0.4, ease: "power2.out" }, t);
+        tl.to(steps[off].el, { ...OFF, duration: 0.4, ease: "power2.out" }, t);
+        tl.to(steps[off].dot, { ...DOT_OFF, duration: 0.4, ease: "power2.out" }, t);
+      };
+      light(2, 1, 2.0);
+      light(0, 2, 4.5);
+      light(1, 0, 7.0);
+
+      window.__timelines["loop"] = tl;
+    })();
+  </script>
+</template>

@@ -1,0 +1,11 @@
+{
+  "id": "loop-bim-viewer",
+  "label": {
+    "ko": "MAGNO BIM: 경희대 공학관 3D 보기",
+    "en": "MAGNO BIM: KHU Engineering Hall in 3D"
+  },
+  "alt": {
+    "ko": "magno.kr 3D 뷰어 전체 화면의 실제 녹화. 경희대 공학관 변환 모델 위로 카메라가 낮은 시점에서 올라오는 움직임(속도를 늦춰 되감는 반복)과 오른쪽의 입력 평면도.",
+    "en": "A real screen recording of the magno.kr 3D viewer in full screen: the camera rises over the converted model of the Kyung Hee University engineering hall (slowed down, played forward and back), with the input floor plan on the right."
+  }
+}

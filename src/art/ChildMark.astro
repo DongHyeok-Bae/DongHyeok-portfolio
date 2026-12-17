@@ -114,6 +114,21 @@ const uid = `cm${(globalThis as { __cmN?: number }).__cmN = ((globalThis as { __
   {drift.map((l, i) => <path class={`cm-g cm-glow cm-drift cm-drift${i + 1}`} stroke-width={l.d.toFixed(2)} d={dotsPath(l.pts)} />)}
 </svg>
 
+<script>
+  // on screen only: the twinkle starts when the mark comes into view and stops when it leaves
+  const marks = document.querySelectorAll<SVGSVGElement>('.child-mark:not([data-watched])');
+  if (marks.length && 'IntersectionObserver' in window) {
+    const io = new IntersectionObserver(
+      (entries) => entries.forEach((e) => e.target.toggleAttribute('data-live', e.isIntersecting)),
+      { rootMargin: '10% 0px' },
+    );
+    marks.forEach((m) => {
+      m.setAttribute('data-watched', '');
+      io.observe(m);
+    });
+  }
+</script>
+
 <style is:global>
   .child-mark {
     flex: none;
@@ -163,17 +178,19 @@ const uid = `cm${(globalThis as { __cmN?: number }).__cmN = ((globalThis as { __
     stroke-linecap: round;
   }
 
+  /* the twinkle runs only while the mark is on screen (data-live, set by the script below): 22 infinite
+     animations kept a phone's main thread busy from page load even 26,000 px away */
   @media (prefers-reduced-motion: no-preference) {
-    .child-mark .cm-tw1 {
+    .child-mark[data-live] .cm-tw1 {
       animation: cm-twinkle 3.4s ease-in-out infinite alternate;
     }
-    .child-mark .cm-tw2 {
+    .child-mark[data-live] .cm-tw2 {
       animation: cm-twinkle 4.9s ease-in-out -2s infinite alternate;
     }
-    .child-mark .cm-drift {
+    .child-mark[data-live] .cm-drift {
       animation: cm-rise 5.5s linear infinite;
     }
-    .child-mark .cm-drift2 {
+    .child-mark[data-live] .cm-drift2 {
       animation-delay: -2.75s;
     }
   }

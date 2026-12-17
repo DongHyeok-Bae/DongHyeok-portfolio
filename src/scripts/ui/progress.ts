@@ -8,8 +8,6 @@
 //   onProgress((p) => …)   p = { page: 0..1, chapter: 0..total-1 (fractional) } on every scroll frame
 //
 // Both call the listener immediately with the present state. One scroll listener for the whole site.
-// The retired stair indicator (src/art/StairProgress.astro, nav[data-stair-progress]) still gets its
-// step states from here if a page shows one.
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 
@@ -46,7 +44,6 @@ function setChapter(index: number) {
   current = { id: el.id, index, total: sections.length };
   document.documentElement.dataset.uiChapter = el.id;
   chapterFns.forEach((fn) => fn(current!));
-  stairCompat(el.id);
 }
 
 function measure() {
@@ -132,23 +129,4 @@ export function currentChapter() {
 /** Ids of the chapter sections on this page, in order (index i ↔ ProgressState.chapter ≈ i). */
 export function sectionIds() {
   return sections.map((el) => el.id);
-}
-
-// ── retired stair indicator (src/art/StairProgress.astro) ───────────────────
-/** Set the step states of one stair indicator by level. Kept for the /concept sheet. */
-export function setProgress(nav: Element, level: number) {
-  nav.setAttribute('data-level', String(level));
-  nav.querySelectorAll<HTMLElement>('a[data-step]').forEach((link) => {
-    const n = Number(link.dataset.step);
-    link.dataset.state = n < level ? 'done' : n === level ? 'current' : 'todo';
-    if (n === level) link.setAttribute('aria-current', 'true');
-    else link.removeAttribute('aria-current');
-  });
-}
-
-function stairCompat(id: string) {
-  document.querySelectorAll('[data-stair-progress]:not([data-manual])').forEach((nav) => {
-    const link = nav.querySelector<HTMLElement>(`a[data-step][href$="#${CSS.escape(id)}"]`);
-    if (link) setProgress(nav, Number(link.dataset.step));
-  });
 }

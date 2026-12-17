@@ -64,14 +64,23 @@ const script = /[가-힣ㄱ-ㆎ]/.test(text) ? undefined : 'latin';
     letter-spacing: -0.045em;
   }
 
-  /* English display and Latin-only titles: Instrument Serif, editorial (Hahmlet's Latin at 800 read
-     retro, like Cooper) */
-  :lang(en) .otitle,
-  .otitle[data-script='latin'] {
+  /* English pages: Instrument Serif, editorial (Hahmlet's Latin at 800 read retro, like Cooper).
+     The face follows the page's language, not the title's script: on Korean pages a Latin-only name
+     ('MAGNO BIM', '2Dto3D', '2200') is set in Pretendard 700, so it stands as solid as the Korean
+     titles in Hahmlet 800 beside it (a hairline serif swung from ultra-bold to thin and fell to about
+     2:1 over lit sand) */
+  :lang(en) .otitle {
     font-family: var(--font-serif-en);
     font-weight: 400;
     line-height: 0.9;
     letter-spacing: -0.02em;
+  }
+
+  :lang(ko) .otitle[data-script='latin'] {
+    font-family: var(--font-sans);
+    font-weight: 700;
+    line-height: 0.95;
+    letter-spacing: -0.045em;
   }
 
   /* the ghost: the same words in faint starlight, no stroke */

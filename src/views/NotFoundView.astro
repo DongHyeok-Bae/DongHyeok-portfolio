@@ -4,8 +4,9 @@
 // the header, the chrome, the words and the footer; a tiny inline script picks one before the first
 // paint:
 //   path starts with /en  → English;  otherwise a remembered choice (localStorage 'lang') → that;
-//   otherwise Korean. It also sets <html lang>, data-lang and the title, then (in the body) removes
-//   the other variants so the header and chrome scripts wire the one that stays.
+//   otherwise Korean. It also sets <html lang>, data-lang, the title and the meta description, then
+//   (in the body) removes the other variants so the header and chrome scripts wire the one that
+//   stays, and puts the skip link in the chosen language.
 // Without scripts the Korean variant shows (CSS hides [data-nf-variant='en'] by default).
 //
 // The words sit in the dark sky, no plate: a large thin gold 404 with the small figure of gold sand
@@ -23,10 +24,13 @@ import { profile } from '../data/profile';
 import './layout.css';
 
 const titles = Object.fromEntries(LANGS.map((l) => [l, `${t(l, 'notfound.title')} — ${pick(profile.name, l)}`]));
+// the rest of the page's own words in each language: the meta description and the skip link
+const leads = Object.fromEntries(LANGS.map((l) => [l, t(l, 'notfound.lead')]));
+const skips = Object.fromEntries(LANGS.map((l) => [l, t(l, 'skip.main')]));
 ---
 
 <Base lang="ko" title={t('ko', 'notfound.title')} description={t('ko', 'notfound.lead')} noindex bilingual={false}>
-  <script is:inline slot="head" define:vars={{ titles }}>
+  <script is:inline slot="head" define:vars={{ titles, leads, skips }}>
     (function () {
       var lang = 'ko';
       try {
@@ -39,12 +43,20 @@ const titles = Object.fromEntries(LANGS.map((l) => [l, `${t(l, 'notfound.title')
         html.lang = lang;
         html.setAttribute('data-lang', lang);
         document.title = titles[lang];
+        var meta = document.querySelector('meta[name="description"]');
+        if (meta) meta.setAttribute('content', leads[lang]);
+        var og = document.querySelector('meta[property="og:locale"]');
+        if (og) og.setAttribute('content', 'en_US');
+        var oga = document.querySelector('meta[property="og:locale:alternate"]');
+        if (oga) oga.setAttribute('content', 'ko_KR');
       }
       // called right after each group of variants is parsed (header + chrome, words, footer)
       window.__nfPrune = function () {
         document.querySelectorAll('[data-nf-variant]').forEach(function (el) {
           if (el.getAttribute('data-nf-variant') !== lang) el.remove();
         });
+        var skip = document.querySelector('.skip-link');
+        if (skip && lang !== 'ko') skip.textContent = skips[lang];
       };
     })();
   </script>
@@ -75,7 +87,7 @@ const titles = Object.fromEntries(LANGS.map((l) => [l, `${t(l, 'notfound.title')
         <section class="shell nf nf-variant" data-nf-variant={l} lang={l} aria-labelledby={`nf-title-${l}`}>
           <div class="nf__code">
             <p class="nf__num">404</p>
-            <ChildMark size={132} ground star label={t(l, 'notfound.child')} class="nf__child" />
+            <ChildMark size={132} ground star class="nf__child" />
           </div>
           <h1 class="nf__title" id={`nf-title-${l}`}>
             {t(l, 'notfound.title')}
@@ -213,6 +225,21 @@ const titles = Object.fromEntries(LANGS.map((l) => [l, `${t(l, 'notfound.title')
     margin: clamp(0.5rem, 2vh, 1.25rem) 0 0;
     padding: 0;
     list-style: none;
+  }
+
+  /* phones: a little smaller, so the links stay in the sky above the dunes */
+  @media (max-width: 39.99rem) {
+    .nf__num {
+      font-size: 5.25rem;
+    }
+
+    .nf__code :global(.nf__child) {
+      height: 5.75rem;
+    }
+
+    .nf__go {
+      gap: 0.75rem 1.75rem;
+    }
   }
 
   .nf__go :global(.tlink) {

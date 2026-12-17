@@ -9,10 +9,25 @@ if (header && !header.dataset.wired) {
   header.dataset.wired = '';
 
   // ── language: remember the choice before the link navigates ──
+  // The hrefs are fixed at build time; at click time they follow the address as it is now, so the
+  // archive filters (?kind=, &year=), the chapter (#hash) and, on a 404, the requested path survive.
+  const counterpart = (to: 'ko' | 'en') => {
+    const bare = location.pathname.replace(/^\/en(?=\/|$)/, '') || '/';
+    const path = to === 'ko' ? bare : bare === '/' ? '/en/' : `/en${bare}`;
+    return path + location.search + location.hash;
+  };
   header.querySelectorAll<HTMLAnchorElement>('[data-lang-switch]').forEach((link) => {
+    const to = link.dataset.langSwitch === 'en' ? 'en' : 'ko';
+    const follow = () => {
+      if (link.hasAttribute('aria-current')) return;
+      link.setAttribute('href', counterpart(to));
+    };
+    link.addEventListener('pointerdown', follow);
+    link.addEventListener('focus', follow);
     link.addEventListener('click', () => {
+      follow();
       try {
-        localStorage.setItem('lang', link.dataset.langSwitch === 'en' ? 'en' : 'ko');
+        localStorage.setItem('lang', to);
       } catch {
         /* storage blocked: the link still goes there, the choice is just not kept */
       }

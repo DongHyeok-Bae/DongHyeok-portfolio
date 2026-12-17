@@ -1,27 +1,34 @@
 ---
-// Home chapter 01 · MAGNO (#magno). UI v2 prototype (U3), cut to three beats in U5.
+// Home chapter 01 · MAGNO (#magno). Rebuilt 2026-12-17 (owner: MAGNO is an AX consulting, advisory
+// and solution company; MAGNO BIM is one of its items, its own AX. The chapter must not lean on
+// MAGNO BIM, and the company and the item are never mixed).
 //
-// Scene opener: the world and a sand-formed title ('매그노' / 'MAGNO') with its English line, in the
-// dark sky at the top of the frame. Then three beats, read top to bottom (phones the same order):
+// Scene opener: the world and the sand-formed title ('매그노' / 'MAGNO') with its English line. Then:
 //
-//   1  one full-width film: the conversion film, the words (status kicker, 'MAGNO BIM') at the
-//      bottom-left; the whole tile is the link to /work/magno-bim. The film's own side numerals are
-//      cropped off and sunk into the night on the left, so only the device and our words show.
-//   2  three numbers set straight on the world, no glass: conversion time, storeys, people.
-//      Thin gold Hahmlet, the unit small on the number, gold hairlines between, a plain label.
-//   3  a row of two: the evacuation film with its words on the film's gradient, and the link to the
-//      company page.
+//   1  lead      what MAGNO does (the chapter's one large line) and how it works with a client, set on
+//                the world; beside it the photo at the client's (the follow-on contract in the KFPA
+//                lobby, 2026.11.12) as a glass media tile
+//   2  steps     the way of working in four steps on the world: number, title, one line, and the
+//                dated fact from a real project that backs it (no adjectives, no promises)
+//   3  cases     the three AX lines as three media tiles, each linking to its work page, with one
+//                number on the world under it: KFPA (AX 자율안전점검), Beyond Contact (2200, publishing
+//                system and publishing-marketing AX), and MAGNO's own AX, MAGNO BIM
+//   4  a text link to the company page (/magno)
 //
-// The version timeline and the AiAEL collaboration are not here any more: versions live on the work
-// page (the versions film and the staircase), the lab on the company page (/magno).
-// Facts come from the work entry (works/magno-bim); labels lose their brackets (../work/label.ts).
+// The details of each line (films, process, numbers) are in the next chapter (#clients). Words live in
+// src/i18n/ui/pages/magno.ts (with their sources); photos come from src/assets/photos.
 import SceneTitle from '../../ui/SceneTitle.astro';
 import Bento from '../../ui/Bento.astro';
 import MediaTile from '../../ui/MediaTile.astro';
-import LinkTile from '../../ui/LinkTile.astro';
-import { formatDate, localePath, pick, t, type Lang, type UiKey } from '../../../i18n';
-import { activitiesFor, chapterNo, chapterTitleId, company, filmOf, periodOf, work, workHref } from '../../../lib/content';
-import { splitLabel } from '../work/label';
+import TextLink from '../../ui/TextLink.astro';
+import type { ImageMetadata } from 'astro';
+import { localePath, t, type Lang, type UiKey } from '../../../i18n';
+import { activitiesFor, chapterNo, chapterTitleId, periodOf, workHref } from '../../../lib/content';
+// the KFPA tile: the laptop and phones without the report cover's own printed title (that title sat
+// under the tile's title and repeated it)
+import axCover from '../../../assets/photos/ax-safety/cover-admin-and-mobile.webp';
+import p2200Run from '../../../assets/photos/p2200/v1-run-summary.webp';
+import bimResult from '../../../assets/photos/magno/vera2-result-ifc-digeut.webp';
 
 interface Props {
   lang: Lang;
@@ -30,288 +37,464 @@ interface Props {
 const { lang } = Astro.props;
 const id = 'magno';
 
-const bim = await work('magno-bim');
-if (!bim) throw new Error('Magno.astro: works/magno-bim is missing');
 const items = await activitiesFor(id);
 const firm = items.find((e) => e.data.nature === 'company');
-const evac = items.find((e) => e.id === 'product-magno-evac');
-const { profile: companyProfile } = await company();
 
-// the three numbers, in reading order: time, storeys, people (the fourth fact, the engine
-// generations, is told by the versions on the work page)
-const [maxFloors, convertTime, evacPeople] = bim.data.facts;
-const numbers = [convertTime, maxFloors, evacPeople]
-  .filter((f): f is NonNullable<typeof f> => Boolean(f))
-  .map((f) => {
-    const { text, unit } = splitLabel(pick(f.label, lang));
-    return { value: f.value, unit, label: text };
-  });
+// the photo at the client's: the owner in the KFPA lobby with the follow-on contract (imported
+// 2026-12-17 from his collage); found by name so the chapter still builds without it
+const lobby = Object.entries(
+  import.meta.glob<ImageMetadata>('../../../assets/photos/ax-safety/kfpa-*contract*.webp', { eager: true, import: 'default' }),
+).sort(([a], [b]) => a.localeCompare(b))[0]?.[1];
 
-const hasConvert = Boolean(filmOf('magno-convert'));
-const hasEvac = Boolean(filmOf('magno-evac'));
-const liveLabel = `${periodOf(bim, lang)} · ${t(lang, `status.${bim.data.status}` as UiKey)}`;
-const evacKicker = evac ? [formatDate(evac.data.start, lang), evac.data.role ? pick(evac.data.role, lang) : ''].filter(Boolean).join(' · ') : '';
+const k = (key: string) => t(lang, `magno.${key}` as UiKey);
+
+// the evidence line, split so that it never breaks right after a middle dot (the dot is glued to the
+// word after it and leads the next line) and its closing date never stands alone: the last two words
+// and the date ('정식 경로로(2026.06)', 'route (Jun 2026)') stay together
+const evidenceParts = (s: string) => {
+  const glued = s.replace(/ · /g, ' · ');
+  const tail = /(\S+\s+\S*\([^)]*\))$/.exec(glued);
+  if (!tail) return { head: glued, tail: '' };
+  return { head: glued.slice(0, tail.index), tail: tail[1].replace(/\s+/g, ' ') };
+};
+
+const steps = [1, 2, 3, 4].map((n) => ({
+  no: String(n).padStart(2, '0'),
+  title: k(`step.${n}.title`),
+  line: k(`step.${n}.line`),
+  evidence: evidenceParts(k(`step.${n}.evidence`)),
+}));
+
+const cases = [
+  { key: 'kfpa', work: 'ax-safety', src: axCover, position: '50% 50%', alt: t(lang, 'company.ax.alt') },
+  { key: 'beyond', work: 'p2200', src: p2200Run, position: '30% 40%' },
+  { key: 'bim', work: 'magno-bim', src: bimResult, position: '35% 50%' },
+].map((c) => ({
+  ...c,
+  kicker: k(`case.${c.key}.kicker`),
+  title: k(`case.${c.key}.title`),
+  line: k(`case.${c.key}.line`),
+  value: k(`case.${c.key}.value`),
+  label: k(`case.${c.key}.label`),
+  alt: c.alt ?? k(`case.${c.key}.alt`),
+  href: workHref(lang, c.work),
+}));
 ---
 
 <section id={id} data-chapter={id} class="chapter mg" aria-labelledby={chapterTitleId(id)}>
   <SceneTitle
     no={chapterNo(id)}
     title={t(lang, 'magno.scene.title')}
-    kicker={t(lang, 'label.company')}
+    kicker={firm ? `${t(lang, 'label.company')} · ${periodOf(firm, lang)}` : t(lang, 'label.company')}
     en={t(lang, 'magno.scene.en')}
     id={chapterTitleId(id)}
     lang={lang}
   />
 
   <div class="shell chapter__body mg-body">
-    <!-- 1 · the film, the whole tile is the link -->
-    {
-      hasConvert && (
-        <Bento class="mg-bento" label={t(lang, 'magno.bento.label')}>
-          <MediaTile
-            class="mg-film mg-film--convert"
-            span="full"
-            film="magno-convert"
-            ratio="16 / 10"
-            href={workHref(lang, bim.id)}
-            kicker={liveLabel}
-            title={pick(bim.data.title, lang)}
-            heading="h3"
-            lang={lang}
-          />
-        </Bento>
-      )
-    }
-
-    <!-- 2 · three numbers on the world -->
-    {
-      numbers.length > 0 && (
-        <dl class="mg-nums" data-rise>
-          {numbers.map((n) => (
-            <div class="mg-num">
-              <dt class="mg-num__label">{n.label}</dt>
-              <dd class="mg-num__value">
-                {n.value}
-                {n.unit && <small class="mg-num__unit">{n.unit}</small>}
-              </dd>
-            </div>
-          ))}
-        </dl>
-      )
-    }
-
-    <!-- 3 · the evacuation film and the company page -->
-    <Bento class="mg-bento mg-row" label={t(lang, 'magno.more')}>
+    <!-- 1 · what MAGNO does, and the photo at the client's -->
+    <div class="mg-lead" data-zoom-group>
+      <div class="mg-lead__words on-world" data-rise>
+        <p class="mg-lead__kicker">{k('lead.kicker')}</p>
+        <h3 class="mg-lead__statement">{k('statement')}</h3>
+        <p class="mg-lead__intro">{k('intro')}</p>
+      </div>
       {
-        hasEvac && evac && (
+        lobby && (
           <MediaTile
-            class="mg-film mg-film--evac"
-            span="wide"
-            film="magno-evac"
-            ratio="16 / 10"
-            kicker={evacKicker}
-            title={pick(evac.data.title, lang)}
+            class="mg-lead__photo"
+            as="div"
+            span="custom"
+            src={lobby}
+            alt={k('lobby.alt')}
+            kicker={k('lobby.kicker')}
             lang={lang}
+            position="44% 40%"
+            ratio="1 / 1"
+            sizes="(min-width: 64rem) 32vw, (min-width: 40rem) 44vw, 92vw"
           />
         )
       }
-      <LinkTile
-        class="mg-company"
-        span="third"
-        href={localePath(lang, '/magno')}
-        icon="nature-company"
-        kicker={firm ? periodOf(firm, lang) : undefined}
-        title={t(lang, 'magno.more')}
-        line={pick(companyProfile.tagline, lang)}
-        lang={lang}
-      />
-    </Bento>
+    </div>
+
+    <!-- 2 · the way of working, each step backed by a dated fact -->
+    <section class="mg-way" aria-labelledby="mg-way-title">
+      <h3 class="mg-way__title on-world" id="mg-way-title" data-rise>{k('way.title')}</h3>
+      <ol class="mg-steps on-world">
+        {
+          steps.map((s) => (
+            <li class="mg-step" data-rise>
+              <span class="mg-step__no" aria-hidden="true">
+                {s.no}
+              </span>
+              <h4 class="mg-step__title">{s.title}</h4>
+              <p class="mg-step__line">{s.line}</p>
+              <p class="mg-step__evidence">
+                {s.evidence.head}
+                {s.evidence.tail && <span class="mg-step__date">{s.evidence.tail}</span>}
+              </p>
+            </li>
+          ))
+        }
+      </ol>
+    </section>
+
+    <!-- 3 · three lines of AX: two for clients, one of MAGNO's own -->
+    <section class="mg-cases" aria-labelledby="mg-cases-title">
+      <h3 class="mg-cases__title on-world" id="mg-cases-title" data-rise>{k('cases.title')}</h3>
+      <ul class="mg-cases__list">
+        {
+          cases.map((c) => (
+            <li class="mg-case" data-case={c.key}>
+              <Bento class="mg-case__bento">
+                <MediaTile
+                  class="mg-case__tile"
+                  as="div"
+                  span="custom"
+                  src={c.src}
+                  alt={c.alt}
+                  kicker={c.kicker}
+                  title={c.title}
+                  heading="h4"
+                  href={c.href}
+                  lang={lang}
+                  position={c.position}
+                  ratio="4 / 3"
+                  sizes="(min-width: 64rem) 28vw, (min-width: 40rem) 46vw, 92vw"
+                />
+              </Bento>
+              <div class="mg-case__words on-world" data-rise>
+                <p class="mg-case__num">
+                  <span class="mg-case__value on-world-num">{c.value}</span>
+                  <span class="mg-case__label">{c.label}</span>
+                </p>
+                <p class="mg-case__line">{c.line}</p>
+              </div>
+            </li>
+          ))
+        }
+      </ul>
+      <p class="mg-more" data-rise>
+        <TextLink href={localePath(lang, '/magno')} size="lg">
+          {t(lang, 'magno.more')}
+        </TextLink>
+      </p>
+    </section>
   </div>
 </section>
 
 <style>
   .mg-body {
     display: grid;
-    gap: clamp(4rem, 12vh, 8rem);
+    gap: clamp(5rem, 14vh, 9rem);
   }
 
-  /* ── films in tiles: cropped toward the device; the film's own side numerals fall off the left
-        edge, and what is left of them sinks into a night gradient under the words ── */
-  .mg-bento :global(.mg-film) {
-    aspect-ratio: 16 / 9;
-    justify-self: stretch;
-    align-self: stretch;
-    min-width: 0;
-  }
-
-  .mg-bento :global(.mg-film--convert) {
-    max-height: 78svh;
-  }
-
-  .mg-bento :global(.mg-film .film__video) {
-    object-fit: cover;
-  }
-
-  .mg-bento :global(.mg-film--convert .film__video) {
-    scale: 1.14;
-    transform-origin: 100% 52%;
-  }
-
-  .mg-bento :global(.mg-film--convert .tile__media::after) {
-    content: '';
-    position: absolute;
-    inset: 0;
-    z-index: 1;
-    background: linear-gradient(to right, rgb(6 12 38) 0%, rgb(6 12 38 / 0.98) 19%, rgb(6 12 38 / 0.6) 24%, transparent 30%);
-    pointer-events: none;
-  }
-
-  .mg-bento :global(.mg-film .tile__title) {
-    font-size: clamp(2rem, 1.4rem + 1.8vw, 3.25rem);
-  }
-
-  .mg-bento :global(.mg-film .tile__words) {
-    max-width: min(34rem, 60%);
-  }
-
-  /* ── 2 · numbers straight on the world ─────────────────────────────── */
-  .mg-nums {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: 2.5rem;
-    margin: 0;
-  }
-
-  .mg-num {
-    display: flex;
-    flex-direction: column-reverse;
-    justify-content: flex-end;
-    gap: 0.9rem;
-    min-width: 0;
-    /* the numerals are sized against their own column (cqi) */
-    container-type: inline-size;
-  }
-
-  .mg-num__value {
-    display: flex;
-    align-items: baseline;
-    gap: 0.06em;
-    margin: 0;
-    font-family: var(--font-display);
-    font-size: var(--fs-stat);
-    font-weight: var(--fw-thin);
-    line-height: 0.82;
-    letter-spacing: -0.055em;
-    font-variant-numeric: lining-nums tabular-nums;
-    white-space: nowrap;
-    color: var(--gold-hi);
-    text-shadow:
-      0 1px 2px rgb(5 11 36 / 0.55),
-      0 0 0.35em rgb(255 194 61 / calc(0.1 + 0.18 * var(--world-glow, 0.6)));
-  }
-
-  .mg-num__unit {
-    font-size: 0.3em;
-    font-weight: var(--fw-light);
-    letter-spacing: 0;
-    color: var(--ink-2);
-  }
-
-  .mg-num__label {
-    max-width: 28ch;
-    font-size: 1.125rem;
-    font-weight: 500;
-    line-height: 1.4;
-    color: var(--ink-2);
-    text-wrap: balance;
+  /* words on the world: a close dark halo keeps them legible over lit sand */
+  .mg-body :is(.mg-lead__kicker, .mg-lead__statement, .mg-lead__intro, .mg-way__title, .mg-cases__title, .mg-step, .mg-case__words) {
     text-shadow:
       0 1px 2px rgb(5 11 36 / 0.9),
       0 0 12px rgb(5 11 36 / 0.8),
-      0 0 24px rgb(5 11 36 / 0.55);
+      0 0 26px rgb(5 11 36 / 0.55);
   }
 
-  /* desktop and tablets: one row, a 1px gold hairline between the numbers */
+  /* ── 1 · lead ─────────────────────────────────────────────────────── */
+  .mg-lead {
+    display: grid;
+    gap: clamp(2rem, 5vh, 3rem);
+    align-items: end;
+  }
+
+  .mg-lead__words {
+    display: grid;
+    gap: clamp(1rem, 2.4vh, 1.5rem);
+    min-width: 0;
+  }
+
+  .mg-lead__kicker {
+    margin: 0;
+    font-family: var(--font-mono);
+    font-size: var(--fs-note);
+    letter-spacing: var(--ls-note);
+    color: var(--gold-hi);
+  }
+
+  .mg-lead__statement {
+    max-width: 16ch;
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: var(--fs-h2);
+    font-weight: var(--fw-black);
+    line-height: 1.08;
+    letter-spacing: -0.035em;
+    color: var(--ink);
+    word-break: keep-all;
+    text-wrap: balance;
+  }
+
+  :global(:lang(en)) .mg-lead__statement {
+    max-width: 18ch;
+    font-family: var(--font-serif-en);
+    font-weight: 400;
+    line-height: 1;
+    letter-spacing: -0.015em;
+  }
+
+  .mg-lead__intro {
+    max-width: 36ch;
+    margin: 0;
+    font-size: var(--fs-lead);
+    font-weight: 450;
+    line-height: var(--lh-lead);
+    color: var(--ink);
+    word-break: keep-all;
+    text-wrap: pretty;
+  }
+
+  :global(:lang(en)) .mg-lead__intro {
+    max-width: 44ch;
+  }
+
+  /* square: the photo is about 1.06 : 1, so the owner and the whole KFPA sign both stay in */
+  .mg-lead :global(.mg-lead__photo) {
+    width: min(100%, 26rem);
+    aspect-ratio: 1 / 1;
+    justify-self: end;
+    min-height: 0;
+  }
+
+  @media (min-width: 64rem) {
+    .mg-lead {
+      grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+      column-gap: var(--bento-gap);
+    }
+
+    .mg-lead :global(.mg-lead__photo) {
+      width: 100%;
+      max-height: 78svh;
+    }
+  }
+
+  /* ── 2 · the way of working ───────────────────────────────────────── */
+  .mg-way {
+    display: grid;
+    gap: clamp(2rem, 5vh, 3rem);
+  }
+
+  .mg-way__title,
+  .mg-cases__title {
+    margin: 0;
+    font-size: var(--fs-tile);
+    font-weight: 650;
+    line-height: 1.2;
+    letter-spacing: -0.025em;
+    color: var(--ink);
+  }
+
+  .mg-steps {
+    display: grid;
+    gap: 2.75rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .mg-step {
+    display: grid;
+    align-content: start;
+    gap: 0.7rem;
+    min-width: 0;
+  }
+
+  .mg-step__no {
+    font-family: var(--font-display);
+    font-size: clamp(3rem, 2rem + 2.5vw, 4.5rem);
+    font-weight: var(--fw-thin);
+    line-height: 0.85;
+    letter-spacing: -0.04em;
+    font-variant-numeric: lining-nums tabular-nums;
+    color: var(--gold-hi);
+  }
+
+  .mg-step__title {
+    margin: 0.35rem 0 0;
+    font-size: clamp(1.375rem, 1.2rem + 0.5vw, 1.625rem);
+    font-weight: 700;
+    line-height: 1.3;
+    letter-spacing: -0.02em;
+    color: var(--ink);
+    word-break: keep-all;
+  }
+
+  .mg-step__line {
+    margin: 0;
+    font-size: var(--fs-body);
+    line-height: 1.55;
+    color: var(--ink);
+    word-break: keep-all;
+    text-wrap: pretty;
+  }
+
+  /* the fact that backs the step: mono, set apart by a short gold rule */
+  .mg-step__evidence {
+    position: relative;
+    margin: 0.35rem 0 0;
+    padding-top: 0.85rem;
+    font-family: var(--font-mono);
+    font-size: var(--fs-small);
+    line-height: 1.55;
+    letter-spacing: 0.01em;
+    color: var(--ink-2);
+    word-break: keep-all;
+    text-wrap: pretty;
+  }
+
+  /* the last words and the date stay on one line */
+  .mg-step__date {
+    white-space: nowrap;
+  }
+
+  .mg-step__evidence::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 2rem;
+    height: 1px;
+    background: var(--gold-40);
+  }
+
   @media (min-width: 40rem) {
-    .mg-nums {
-      grid-template-columns: repeat(3, minmax(0, 1fr));
+    .mg-steps {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 3rem clamp(1.5rem, 3vw, 3rem);
+    }
+  }
+
+  /* four in a row, a gold hairline between them */
+  @media (min-width: 64rem) {
+    .mg-steps {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
       gap: 0;
     }
 
-    .mg-num {
-      padding-inline: clamp(1.25rem, 3vw, 3rem);
+    .mg-step {
+      padding-inline: clamp(1.25rem, 2vw, 2rem);
     }
 
-    .mg-num:first-child {
+    .mg-step:first-child {
       padding-left: 0;
     }
 
-    .mg-num + .mg-num {
-      border-left: 1px solid rgb(255 194 61 / 0.4);
-    }
-
-    /* one size for the three: the widest ('17–40분') fits its column */
-    .mg-num__value {
-      font-size: min(var(--fs-stat), 28cqi);
+    .mg-step + .mg-step {
+      border-left: 1px solid rgb(255 194 61 / 0.3);
     }
   }
 
-  /* ── 3 · a row of two ──────────────────────────────────────────────── */
-  .mg-row :global(.mg-film--evac) {
-    aspect-ratio: auto;
-    min-height: clamp(20rem, 24vw + 10rem, 32rem);
+  /* ── 3 · three lines of AX ────────────────────────────────────────── */
+  .mg-cases {
+    display: grid;
+    gap: clamp(2rem, 5vh, 3rem);
   }
 
-  .mg-row :global(.mg-company) {
-    min-height: clamp(20rem, 24vw + 10rem, 32rem);
+  .mg-cases__list {
+    display: grid;
+    gap: 3rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
   }
 
-  /* tablets (6 columns): both full width */
+  .mg-case {
+    display: grid;
+    align-content: start;
+    gap: 1.25rem;
+    min-width: 0;
+  }
+
+  .mg-case :global(.mg-case__bento) {
+    display: block;
+  }
+
+  .mg-case :global(.mg-case__tile) {
+    aspect-ratio: 4 / 3;
+    min-height: 0;
+    border-radius: var(--r-tile-lg);
+  }
+
+  /* the words sit on screenshots (2200's is white): a deeper night from the foot than the tile
+     default, so the kicker and the title read on all three */
+  .mg-case :global(.mg-case__tile[data-words]::after) {
+    background:
+      linear-gradient(to top, rgb(5 11 36 / 0.94), rgb(5 11 36 / 0.86) 30%, rgb(5 11 36 / 0.5) 52%, rgb(5 11 36 / 0.12) 70%, transparent 82%),
+      radial-gradient(80% 60% at 0% 100%, rgb(5 11 36 / 0.5), transparent 70%);
+  }
+
+  .mg-case__words {
+    display: grid;
+    gap: 0.6rem;
+  }
+
+  .mg-case__num {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.25rem 0.75rem;
+    margin: 0;
+  }
+
+  .mg-case__value {
+    font-family: var(--font-display);
+    font-size: clamp(2.75rem, 2rem + 2vw, 3.75rem);
+    font-weight: var(--fw-light);
+    line-height: 0.9;
+    letter-spacing: -0.04em;
+    font-variant-numeric: lining-nums tabular-nums;
+    color: var(--gold-hi);
+  }
+
+  .mg-case__label {
+    font-size: var(--fs-small);
+    font-weight: 500;
+    line-height: 1.4;
+    color: var(--ink);
+  }
+
+  .mg-case__line {
+    max-width: 34ch;
+    margin: 0;
+    font-size: var(--fs-body);
+    line-height: 1.55;
+    color: var(--ink-2);
+    word-break: keep-all;
+    text-wrap: pretty;
+  }
+
+  @media (min-width: 40rem) {
+    .mg-cases__list {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 3rem var(--bento-gap);
+    }
+  }
+
+  /* two columns: a third case alone on its row takes the whole row (no empty cell beside it); its
+     picture keeps a sensible height */
   @media (min-width: 40rem) and (max-width: 63.99rem) {
-    .mg-row :global(:is(.mg-film--evac, .mg-company)) {
-      grid-column: span 6;
+    .mg-case:nth-child(3):last-child {
+      grid-column: 1 / -1;
     }
 
-    .mg-row :global(.mg-company) {
-      min-height: 16rem;
+    .mg-case:nth-child(3):last-child :global(.mg-case__tile) {
+      aspect-ratio: 16 / 9;
     }
   }
 
-  /* phones: the film on top, the words under it on the tile's own glass (never over a bright screen) */
-  @media (max-width: 39.99rem) {
-    .mg-bento :global(.mg-film) {
-      aspect-ratio: auto;
-      min-height: 0;
+  @media (min-width: 64rem) {
+    .mg-cases__list {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
     }
+  }
 
-    .mg-bento :global(.mg-film .tile__media) {
-      position: relative;
-      inset: auto;
-      aspect-ratio: 16 / 10;
-      margin: calc(-1 * var(--tile-pad)) calc(-1 * var(--tile-pad)) 0;
-      border-radius: inherit;
-      border-bottom-left-radius: 0;
-      border-bottom-right-radius: 0;
-    }
-
-    .mg-bento :global(.mg-film[data-words]::after) {
-      content: none;
-    }
-
-    .mg-bento :global(.mg-film .tile__words) {
-      max-width: none;
-      padding-top: 1.25rem;
-    }
-
-    .mg-bento :global(.mg-film .tile__title) {
-      font-size: var(--fs-tile);
-    }
-
-    .mg-row :global(:is(.mg-film--evac, .mg-company)) {
-      min-height: 0;
-    }
-
-    .mg-num__value {
-      font-size: min(var(--fs-stat), 21vw);
-    }
+  .mg-more {
+    margin: 0;
   }
 </style>

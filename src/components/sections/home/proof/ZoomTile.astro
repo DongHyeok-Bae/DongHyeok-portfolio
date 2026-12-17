@@ -33,6 +33,8 @@ interface Props {
   title?: string;
   line?: string;
   heading?: 'h3' | 'h4';
+  /** Rise in on its own (default). Off when a parent already rises (a climb step). */
+  rise?: boolean;
   class?: string;
 }
 
@@ -52,6 +54,7 @@ const {
   title,
   line,
   heading,
+  rise = true,
   class: className,
 } = Astro.props;
 
@@ -60,7 +63,7 @@ const caption = pickOpt(photo.caption, lang) ?? alt;
 const src = photo.src;
 const usable = widths.filter((w) => w <= src.width);
 if (usable.length === 0 || usable[usable.length - 1] < Math.min(src.width, 1600)) usable.push(Math.min(src.width, 1600));
-const large = await getImage({ src, width: Math.min(src.width, 2400), format: 'webp' });
+const large = await getImage({ src, width: Math.min(src.width, 1920), format: 'webp' });
 ---
 
 <MediaTile
@@ -75,6 +78,7 @@ const large = await getImage({ src, width: Math.min(src.width, 2400), format: 'w
   title={title}
   line={line}
   heading={heading}
+  rise={rise}
   lang={lang}
   class={['pf-zt', className].filter(Boolean).join(' ')}
 >

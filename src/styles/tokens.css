@@ -15,9 +15,6 @@
  *     No generic drop shadows: depth comes from the glass, the hairline and the inner top light.
  *   - type is large and sparse: body 18-19px, one-liners 20-22px, tile titles 28-36px, the smallest
  *     text on screen 13px (captions, legal). Mono only for kickers and dates.
- *
- * The block marked "compatibility" keeps the pre-overhaul variable names alive until the old
- * sections are removed in the assembly step. New code uses the new names only.
  */
 
 :root {
@@ -208,29 +205,4 @@
   /* ── sand hatch (gold dots) ─────────────────────────────────────────── */
   --hatch-size: 96px;
   --hatch-sand: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='96'%3E%3Cg fill='none' stroke='%23e9c27a' stroke-linecap='round'%3E%3Cpath stroke-width='1.4' d='M1.1 5.9h0M53.2 59.7h0M11.2 50.9h0M60.5 1.4h0M82.7 70.6h0M76.6 39.6h0M36.8 28.4h0M21.7 94h0M9.8 27.5h0M29.1 66.4h0M74.8 15.6h0M88.4 26.2h0M40.2 90.7h0M4.1 67.3h0M55.2 74.6h0M58.5 37.1h0M89.7 85.3h0M74.1 83.1h0M87.4 50.7h0M63.2 22.6h0M21.2 14.1h0M85.9 7.1h0M35.5 47.5h0M7.3 88.9h0M49 5.5h0M49.2 68.2h0M44.9 37.5h0M48.2 24.9h0M32.2 8.5h0M16.2 80.5h0M71.1 61.7h0M26.6 84.2h0M24.9 40.3h0M39.7 79.1h0M50.4 50.1h0M72.2 50.1h0M17.4 59.5h0M20 28h0M76 30.6h0M58.8 12.3h0M97.1 5.9h0M60.5 97.4h0'/%3E%3Cpath stroke-width='2' d='M2.5 38.5h0M10.1 15.2h0M51.4 89.7h0M70.8 71.7h0M20.8 71.8h0M80.1 91.7h0M31.9 56.6h0M27.6 20.9h0M72 0.1h0M87.9 62h0M14.9 35.5h0M93.7 17.1h0M63.5 49.5h0M41.4 17.1h0M34.3 73.7h0M63.3 65.4h0M8.5 2.7h0M3.5 58.9h0M34 0.7h0M43.8 46.1h0M0.4 77h0M72 96.1h0M34 96.7h0M96.4 77h0'/%3E%3Cpath stroke-width='2.7' d='M41.7 55.6h0M1 30.8h0M22.5 51.2h0M49.9 78.9h0M40.7 64.1h0M80 21.8h0M13.7 74.6h0M54.1 19.3h0M83.6 78.7h0M31 79.1h0M41.8 72.5h0M97 30.8h0'/%3E%3C/g%3E%3C/svg%3E");
-
-  /* ── compatibility: pre-overhaul names, mapped onto the new palette ────
-     Remove together with the old sections in the assembly step. */
-  --night-deep: var(--indigo);
-  --night-rise: var(--royal);
-  --night-60: var(--veil-70);
-  --night-80: var(--veil-85);
-  --night-92: var(--veil-94);
-  --surface: var(--panel);
-  --surface-raised: var(--panel-raised);
-  --star: var(--ink);
-  --star-80: rgb(238 243 255 / 0.8);
-  --star-60: rgb(238 243 255 / 0.62);
-  --star-40: rgb(238 243 255 / 0.4);
-  --star-20: var(--line-20);
-  --star-10: var(--line-10);
-  --star-05: var(--line-05);
-  --river: var(--gold);
-  --river-40: var(--gold-40);
-  --river-12: rgb(255 194 61 / 0.12);
-  --sand: var(--sand-lit);
-  --sand-60: rgb(233 194 122 / 0.6);
-  --sand-30: rgb(233 194 122 / 0.3);
-  --z-world-compat: var(--z-world);
-  --ease-stack: var(--ease-gather);
 }

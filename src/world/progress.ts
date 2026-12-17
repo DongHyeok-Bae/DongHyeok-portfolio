@@ -37,7 +37,7 @@ function increasing(list: Anchor[]): Anchor[] {
 
 /**
  * Where on the page each station of the climb is reached.
- *  - ids that are not scenes (e.g. the pre-overhaul work / path / craft) are ignored; so is a
+ *  - ids that are not scenes are ignored; so is a
  *    second section with the same id.
  *  - a chapter's station is reached as its top comes into view (18% down the screen), so its
  *    opening scene plays on the right part of the climb.
